@@ -32,12 +32,6 @@
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }
-      ],
-      [
-        "expo-sensors",
-        {
-          "motionPermission": "Tilt your phone to switch between Track and Social."
-        }
       ]
     ],
     "experiments": {
