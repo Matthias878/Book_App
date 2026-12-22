@@ -1,5 +1,5 @@
 // path: src/app/add-by-isbn/[id].tsx
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { BookOpenText as BookIcon } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -23,6 +23,7 @@ export default function AddByIsbnScreen() {
   const scannedIsbn = Array.isArray(params.isbn) ? params.isbn[0] : params.isbn;
 
   const library = libraries.find(l => l.id === libraryId);
+  const isFocused = useIsFocused(); // wait with leaving while the feed is open
 
   // What the user is typing vs. the ISBN we actually looked up.
   // A scanned ISBN is pre-filled AND looked up immediately.
@@ -40,12 +41,12 @@ export default function AddByIsbnScreen() {
 
   // Once the lookup for the submitted ISBN succeeds, add the book and leave.
   useEffect(() => {
-    if (!submittedIsbn || !data || !library || added.current) return;
+    if (!submittedIsbn || !data || !library || !isFocused || added.current) return;
 
     added.current = true;
     addBook(library.id, { title: data.title, author: data.author });
     router.back();
-  }, [submittedIsbn, data, library]);
+  }, [submittedIsbn, data, library, isFocused]);
 
   function handleChange(text: string) {
     setInput(text);

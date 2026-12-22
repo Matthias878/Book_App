@@ -1,7 +1,7 @@
 // path: src/app/scanner.tsx
 import TextRecognition from '@react-native-ml-kit/text-recognition';
 import { CameraView, useCameraPermissions } from 'expo-camera';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -21,6 +21,7 @@ export default function AddEntryScreen() {
 
   const [permission, requestPermission] = useCameraPermissions();
   const [cameraReady, setCameraReady] = useState(false);
+  const isFocused = useIsFocused(); // pause scanning while the feed is open
 
   const cameraRef = useRef<CameraView>(null);
   const handled = useRef(false); // make sure we navigate only once
@@ -41,7 +42,7 @@ export default function AddEntryScreen() {
 
   // Poll the camera: take a picture -> OCR -> look for "ISBN <number>".
   useEffect(() => {
-    if (!permission?.granted || !cameraReady) return;
+    if (!permission?.granted || !cameraReady || !isFocused) return;
 
     let cancelled = false;
 
@@ -57,7 +58,7 @@ export default function AddEntryScreen() {
           if (photo?.uri && !cancelled) {
             const result = await TextRecognition.recognize(photo.uri);
             const isbn = extractIsbnFromText(result.text);
-            if (isbn) {
+            if (isbn && !cancelled) {
               handleFound(isbn);
               return;
             }
@@ -73,7 +74,7 @@ export default function AddEntryScreen() {
     return () => {
       cancelled = true;
     };
-  }, [permission?.granted, cameraReady, handleFound]);
+  }, [permission?.granted, cameraReady, isFocused, handleFound]);
 
   // --- Permission states ---------------------------------------------------
   if (!permission) {
@@ -104,7 +105,7 @@ export default function AddEntryScreen() {
         // Bonus: the barcode on the back cover is far more reliable than OCR.
         barcodeScannerSettings={{ barcodeTypes: ['ean13'] }}
         onBarcodeScanned={({ data }) => {
-          if (isBookEan(data)) handleFound(data);
+          if (isFocused && isBookEan(data)) handleFound(data);
         }}
       />
 
