@@ -11,10 +11,10 @@ SplashScreen.preventAutoHideAsync();
 export default function RootLayout() {
   const onFeed = usePathname() === '/feed';
 
-  // Tilt right opens the feed, tilt left returns to the screen before it.
-  useTilt(side => {
-    if (side === 'right' && !onFeed) router.push('/feed');
-    if (side === 'left' && onFeed) router.back();
+  // A quick tilt opens the feed, the next one returns to the screen before it.
+  useTilt(() => {
+    if (onFeed) router.back();
+    else router.push('/feed');
   });
 
   useEffect(() => {
