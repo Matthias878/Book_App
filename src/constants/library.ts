@@ -1,3 +1,4 @@
+// path: src/constants/library.ts
 import type { Book } from '@/constants/book';
 
 // --------------------------------------------------
@@ -64,6 +65,13 @@ let state: LibraryState = {
     activeLibraryId: LIBRARIES[0]?.id ?? '',
 };
 
+/**
+ * Current libraries. This is a live export: it is kept in sync with the state
+ * (see notifyLibraries), so `import { libraries }` always sees the latest list.
+ * It does not trigger re-renders; use subscribeLibraries for that.
+ */
+export let libraries: Library[] = state.libraries;
+
 const listeners = new Set<() => void>();
 
 // --------------------------------------------------
@@ -80,6 +88,7 @@ export function getLibraryState() {
 }
 
 function notifyLibraries() {
+    libraries = state.libraries;
     listeners.forEach(listener => listener());
 }
 
@@ -108,6 +117,52 @@ export function setActiveLibrary(id: string) {
     state = {
         ...state,
         activeLibraryId: id,
+    };
+
+    notifyLibraries();
+}
+
+// --------------------------------------------------
+// Book management
+// --------------------------------------------------
+
+/** Adds a book to the given library. Does nothing if the library doesn't exist. */
+export function addBook(libraryId: string, book: Omit<Book, 'id'>) {
+    if (!state.libraries.some(library => library.id === libraryId)) return;
+
+    const newBook = { ...book, id: `book-${Date.now()}` } as Book;
+
+    state = {
+        ...state,
+        libraries: state.libraries.map(library =>
+            library.id === libraryId
+                ? { ...library, books: [...library.books, newBook] }
+                : library,
+        ),
+    };
+
+    notifyLibraries();
+}
+
+/** Sets the reading status of a book. Does nothing if no library contains the book. */
+export function setBookStatus(bookId: string, status: NonNullable<Book['status']>) {
+    const exists = state.libraries.some(library =>
+        library.books.some(book => book.id === bookId),
+    );
+    if (!exists) return;
+
+    state = {
+        ...state,
+        libraries: state.libraries.map(library =>
+            library.books.some(book => book.id === bookId)
+                ? {
+                      ...library,
+                      books: library.books.map(book =>
+                          book.id === bookId ? { ...book, status } : book,
+                      ),
+                  }
+                : library,
+        ),
     };
 
     notifyLibraries();

@@ -340,12 +340,12 @@ export const homeStyles = StyleSheet.create({
   },
 
   plusButton: {
-    width: 64,
-    height: 64,
-    borderRadius: Radius.round,
-    backgroundColor: Colors.dark.text,
-    alignItems: 'center',
-    justifyContent: 'center',
+  width: Sizes.buttonHeight,
+  height: Sizes.buttonHeight,
+  borderRadius: Radius.round,
+  backgroundColor: Colors.dark.text,
+  alignItems: 'center',
+  justifyContent: 'center',
   },
 });
 

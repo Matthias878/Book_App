@@ -48,7 +48,7 @@ export default function NewLibraryScreen() {
       {/* Library name */}
       <View style={styles.inputGroup}>
         <ThemedText style={styles.label}>
-          LIBRARY NAME
+          BOOK NAME
         </ThemedText>
 
         <TextInput

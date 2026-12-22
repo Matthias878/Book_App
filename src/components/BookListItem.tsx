@@ -1,12 +1,21 @@
+// path: src/components/BookListItem.tsx
 import { FlatList, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import type { Book } from '@/constants/book';
+import { setBookStatus } from '@/constants/library';
 import {
-    Colors,
     homeStyles,
     Appstyles as styles,
     ThemedText,
 } from '@/styles/theme';
+
+import type { BookStatus, StatusPickerController } from '@/components/BookStatusPicker';
+import {
+    BookStatusIndicator,
+    BookStatusPickerOverlay,
+    useBookStatusPicker,
+} from '@/components/BookStatusPicker';
 
 // --------------------------------------------------
 // Types
@@ -15,52 +24,22 @@ import {
 type BookListProps = {
     books: Book[];
     title?: string;
+    /** Called when a status is changed via the long-press picker. Defaults to the library store. */
+    onStatusChange?: (bookId: string, status: BookStatus) => void;
 };
-
-type BookStatus = NonNullable<Book['status']>;
-
-// --------------------------------------------------
-// Status indicator
-// --------------------------------------------------
-
-const statusColors: Record<BookStatus, string> = {
-    'to-read': '#8F9E3A', 
-    'reading': Colors.dark.text, 
-    'sharable': '#B69A42',  
-};
-
-function BookStatusIndicator({ status }: { status: BookStatus }) {
-    const statuses: BookStatus[] = [
-        'to-read',
-        'reading',
-        'sharable',
-    ];
-
-    return (
-        <View style={{ alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-            {statuses.map(item => (
-                <View
-                    key={item}
-                    style={{
-                        width: 11,
-                        height: 11,
-                        borderRadius: 6,
-                        backgroundColor:
-                            status === item
-                                ? statusColors[item]
-                                : Colors.dark.textSecondary,
-                    }}
-                />
-            ))}
-        </View>
-    );
-}
 
 // --------------------------------------------------
 // Internal book list item
 // --------------------------------------------------
 
-function BookListItem({ book }: { book: Book }) {
+type BookListItemProps = {
+    book: Book;
+    hidden: boolean;
+    controller: StatusPickerController;
+    onStatusChange: (bookId: string, status: BookStatus) => void;
+};
+
+function BookListItem({ book, hidden, controller, onStatusChange }: BookListItemProps) {
     return (
         <View style={homeStyles.bookCard}>
 
@@ -81,7 +60,13 @@ function BookListItem({ book }: { book: Book }) {
 
                 </View>
 
-                <BookStatusIndicator status={book.status ?? 'to-read'} />
+                <BookStatusIndicator
+                    bookId={book.id}
+                    status={book.status ?? 'to-read'}
+                    hidden={hidden}
+                    controller={controller}
+                    onChange={status => onStatusChange(book.id, status)}
+                />
 
             </View>
 
@@ -93,29 +78,42 @@ function BookListItem({ book }: { book: Book }) {
 // Public book list component
 // --------------------------------------------------
 
-export function BookList({ books, title }: BookListProps) {
+export function BookList({ books, title, onStatusChange = setBookStatus }: BookListProps) {
+    const statusPicker = useBookStatusPicker();
+
     return (
-        <FlatList
-            style={homeStyles.books}
-            data={books}
-            keyExtractor={item => item.id}
-            contentContainerStyle={homeStyles.bookList}
-            showsVerticalScrollIndicator={false}
+        <GestureHandlerRootView style={{ flex: 1 }}>
+            <FlatList
+                style={homeStyles.books}
+                data={books}
+                extraData={statusPicker.activeBookId}
+                keyExtractor={item => item.id}
+                contentContainerStyle={homeStyles.bookList}
+                showsVerticalScrollIndicator={false}
+                scrollEnabled={!statusPicker.scrollLocked}
 
-            ListHeaderComponent={
-                title ? (
-                    <ThemedText
-                        type="subtitle"
-                        style={styles.headerTitle}
-                    >
-                        {title}
-                    </ThemedText>
-                ) : undefined
-            }
+                ListHeaderComponent={
+                    title ? (
+                        <ThemedText
+                            type="subtitle"
+                            style={styles.headerTitle}
+                        >
+                            {title}
+                        </ThemedText>
+                    ) : undefined
+                }
 
-            renderItem={({ item }) => (
-                <BookListItem book={item} />
-            )}
-        />
+                renderItem={({ item }) => (
+                    <BookListItem
+                        book={item}
+                        hidden={statusPicker.activeBookId === item.id}
+                        controller={statusPicker.controller}
+                        onStatusChange={onStatusChange}
+                    />
+                )}
+            />
+
+            <BookStatusPickerOverlay statusPicker={statusPicker} />
+        </GestureHandlerRootView>
     );
 }

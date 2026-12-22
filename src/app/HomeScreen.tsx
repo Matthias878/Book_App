@@ -56,10 +56,15 @@ export default function HomeScreen() {
     function handleMenuSelect(selection: RadialMenuSelection) {
         const id = activeLibrary?.id;
 
-        if (selection === 'tap') {
-            router.push('/scanner');
-            return;
-        }
+if (selection === 'tap') {
+    if (!id) return;
+
+    router.push({
+        pathname: '/scanner',
+        params: { category: id },
+    });
+    return;
+}
 
         if (!selection || !id) return;
 
