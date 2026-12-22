@@ -1,4 +1,4 @@
-// path: src/app/(track)/create_library.tsx
+// path: src/app/create_book.tsx
 import { router } from 'expo-router';
 import { useState } from 'react';
 import {
@@ -12,7 +12,7 @@ import {
 } from '@/constants/library';
 
 import { Colors, Appstyles as styles, ThemedText } from '@/styles/theme';
-import { Library as LibraryIcon } from 'lucide-react-native';
+import { BookOpenText as BookIcon } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function NewLibraryScreen() {
@@ -33,7 +33,7 @@ export default function NewLibraryScreen() {
       {/* Header */}
       <View style={styles.headerContainer}>
         <View style={styles.iconContainer}>
-          <LibraryIcon
+          <BookIcon
             size={21}
             color={Colors.dark.text}
             strokeWidth={2}
@@ -41,7 +41,7 @@ export default function NewLibraryScreen() {
         </View>
 
         <ThemedText type="subtitle" style={styles.headerTitle}>
-          Establish a new library
+          Manually define a book
         </ThemedText>
       </View>
 
@@ -53,7 +53,7 @@ export default function NewLibraryScreen() {
 
         <TextInput
           style={styles.input}
-          placeholder="Alexandria"
+          placeholder="The Hobbit"
           placeholderTextColor="#756F65"
           value={name}
           onChangeText={setName}
@@ -72,7 +72,7 @@ export default function NewLibraryScreen() {
         ]}
       >
         <ThemedText style={styles.buttonText}>
-          Create library
+          Create book
         </ThemedText>
       </Pressable>
 
