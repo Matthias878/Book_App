@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
-import { useSyncExternalStore } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { useWindowDimensions, View } from 'react-native';
+import { GestureDetector, GestureHandlerRootView, useTapGesture } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
@@ -10,10 +11,13 @@ import {
 
 import { BookList } from '@/components/BookListItem';
 import { LibrarySelector } from '@/components/library-selector';
+import { JiggleContext } from '@/components/Reorderable';
 
 import {
     getLibraryState,
+    reorderLibraries,
     setActiveLibrary,
+    setBooks,
     subscribeLibraries,
 } from '@/constants/library';
 
@@ -25,6 +29,15 @@ import { homeStyles } from '@/styles/theme';
 
 export default function HomeScreen() {
     const { width, height } = useWindowDimensions();
+    const [jiggling, setJiggling] = useState(false);
+
+    // Like on a homescreen, a tap anywhere ends the jiggling.
+    const stopJiggling = useTapGesture({
+        enabled: jiggling,
+        maxDistance: 10,
+        onActivate: () => setJiggling(false),
+        runOnJS: true,
+    });
 
     const { libraries, activeLibraryId } = useSyncExternalStore(
         subscribeLibraries,
@@ -98,46 +111,48 @@ if (selection === 'tap') {
     }
 
     return (
-        <View style={homeStyles.screen}>
+        <JiggleContext value={{ jiggling, startJiggling: () => setJiggling(true) }}>
+            <GestureHandlerRootView style={homeStyles.screen}>
 
-            <SafeAreaView
-                style={homeStyles.safeArea}
-                edges={['top']}
-            >
+                <GestureDetector gesture={stopJiggling}>
+                    <SafeAreaView
+                        style={homeStyles.safeArea}
+                        edges={['top']}
+                    >
 
-                {/* Library selector */}
+                        {/* Library selector */}
 
-                <View style={homeStyles.libraryContainer}>
-                    <LibrarySelector
-                        libraries={libraries}
-                        activeIndex={activeIndex}
-                        onSelect={index => {
-                            const library = libraries[index];
+                        <View style={homeStyles.libraryContainer}>
+                            <LibrarySelector
+                                libraries={libraries}
+                                activeIndex={activeIndex}
+                                onSelect={setActiveLibrary}
+                                onReorder={reorderLibraries}
+                            />
+                        </View>
 
-                            if (library) {
-                                setActiveLibrary(library.id);
-                            }
-                        }}
+                        {/* Books */}
+
+                        <BookList
+                            key={activeLibrary.id}
+                            books={activeLibrary.books}
+                            title={activeLibrary.name}
+                            onReorder={books => setBooks(activeLibrary.id, books)}
+                        />
+
+                    </SafeAreaView>
+                </GestureDetector>
+
+                {/* Radial menu */}
+
+                {!jiggling && (
+                    <RadialMenu
+                        center={menuCenter}
+                        onSelect={handleMenuSelect}
                     />
-                </View>
+                )}
 
-                {/* Books */}
-
-                <BookList
-                    key={activeLibrary.id}
-                    books={activeLibrary.books}
-                    title={activeLibrary.name}
-                />
-
-            </SafeAreaView>
-
-            {/* Radial menu */}
-
-            <RadialMenu
-                center={menuCenter}
-                onSelect={handleMenuSelect}
-            />
-
-        </View>
+            </GestureHandlerRootView>
+        </JiggleContext>
     );
 }

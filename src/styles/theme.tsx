@@ -300,10 +300,6 @@ export const homeStyles = StyleSheet.create({
     gap: Spacing.half,
   },
 
-  shelves: {
-    gap: Spacing.two,
-  },
-
   shelf: {
     borderWidth: 1,
     borderColor: Colors.dark.text,
@@ -325,8 +321,12 @@ export const homeStyles = StyleSheet.create({
   },
 
   shelfBooks: {
-    gap: Spacing.two,
     paddingBottom: Spacing.two,
+  },
+
+  dropTarget: {
+    backgroundColor: Colors.dark.selected,
+    borderRadius: Radius.medium,
   },
 
   actionArea: {

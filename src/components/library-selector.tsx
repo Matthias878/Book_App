@@ -1,27 +1,32 @@
 
-import { useEffect, useRef, useState } from 'react';
+import { use, useEffect, useState } from 'react';
 import {
-  FlatList,
   Pressable,
   View
 } from 'react-native';
+import Animated, { useAnimatedRef } from 'react-native-reanimated';
 
+import { JiggleContext, Reorderable } from '@/components/Reorderable';
 import { Library } from '@/constants/library';
-import { librarySelectorStyles as styles, ThemedText } from '@/styles/theme';
+import { Sizes, librarySelectorStyles as styles, ThemedText } from '@/styles/theme';
 
 type Props = {
   libraries: Library[];
   activeIndex: number;
-  onSelect: (index: number) => void;
+  onSelect: (id: string) => void;
+  onReorder: (libraries: Library[]) => void;
 };
 
 export function LibrarySelector({
   libraries,
   activeIndex,
   onSelect,
+  onReorder,
 }: Props) {
   const [width, setWidth] = useState(0);
-  const listRef = useRef<FlatList<Library>>(null);
+  const scrollRef = useAnimatedRef<Animated.ScrollView>();
+  const { jiggling } = use(JiggleContext);
+  const activeId = libraries[activeIndex]?.id;
 
   const itemWidth = width / 3;
 
@@ -41,15 +46,15 @@ export function LibrarySelector({
       )
     );
 
-    listRef.current?.scrollToOffset({
-      offset,
+    scrollRef.current?.scrollTo({
+      x: offset,
       animated,
     });
   }
 
   useEffect(() => {
     scrollToActive();
-  }, [activeIndex, width, libraries.length]);
+  }, [activeId, width, libraries.length]);
 
   return (
     <View
@@ -58,48 +63,53 @@ export function LibrarySelector({
         setWidth(event.nativeEvent.layout.width)
       }
     >
-      <FlatList
-        ref={listRef}
+      <Animated.ScrollView
+        ref={scrollRef}
         horizontal
-        data={libraries}
-        keyExtractor={(item) => item.id}
         showsHorizontalScrollIndicator={false}
         onContentSizeChange={() => scrollToActive()}
-        renderItem={({ item, index }) => {
-          const selected = index === activeIndex;
+      >
+        <Reorderable
+          data={libraries}
+          rowHeight={Sizes.tabHeight}
+          scrollRef={scrollRef}
+          onReorder={onReorder}
+          renderItem={(item) => {
+            const selected = item.id === activeId;
 
-          return (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ selected }}
-              onPress={() => onSelect(index)}
-              style={[
-                styles.libraryItem,
-                { width: itemWidth },
-              ]}
-            >
-              <View
+            return (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ selected }}
+                onPress={jiggling ? undefined : () => onSelect(item.id)}
                 style={[
-                  styles.libraryChip,
-                  selected && styles.libraryChipSelected,
+                  styles.libraryItem,
+                  { width: itemWidth },
                 ]}
               >
-                <ThemedText
-                  type="smallBold"
-                  themeColor={
-                    selected ? 'text' : 'textSecondary'
-                  }
-                  numberOfLines={1}
-                  ellipsizeMode="tail"
-                  style={styles.libraryName}
+                <View
+                  style={[
+                    styles.libraryChip,
+                    selected && styles.libraryChipSelected,
+                  ]}
                 >
-                  {item.name}
-                </ThemedText>
-              </View>
-            </Pressable>
-          );
-        }}
-      />
+                  <ThemedText
+                    type="smallBold"
+                    themeColor={
+                      selected ? 'text' : 'textSecondary'
+                    }
+                    numberOfLines={1}
+                    ellipsizeMode="tail"
+                    style={styles.libraryName}
+                  >
+                    {item.name}
+                  </ThemedText>
+                </View>
+              </Pressable>
+            );
+          }}
+        />
+      </Animated.ScrollView>
     </View>
   );
 }
