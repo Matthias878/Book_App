@@ -140,7 +140,7 @@ export const themedTextStyles = StyleSheet.create({
   title: {
     fontSize: 48,
     fontWeight: '600',
-    lineHeight: 52,
+    lineHeight: 60,
   },
   subtitle: {
     fontSize: 32,
