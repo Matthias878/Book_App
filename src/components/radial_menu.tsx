@@ -54,7 +54,7 @@ const LABEL_HEIGHT = 44;
 // Types
 // --------------------------------------------------
 
-export type Direction = 'up' | 'left' | 'right' | null;
+export type Direction = 'up' | 'right' | 'down' | 'left' | null;
 
 export type RadialMenuSelection =
     | Exclude<Direction, null>
@@ -77,21 +77,23 @@ type Props = {
 // Sector data
 // --------------------------------------------------
 
-const SECTORS: Sector[] = ['up', 'right', 'left'];
+const SECTORS: Sector[] = ['up', 'right', 'down', 'left'];
 
 const SECTOR_CENTER_ANGLE: Record<Sector, number> = {
     up: -90,
-    right: 30,
-    left: 150,
+    right: 0,
+    down: 90,
+    left: 180,
 };
 
-const SECTOR_HALF_SPAN = 60;
+const SECTOR_HALF_SPAN = 45;
 
-const SEPARATOR_ANGLES = [-150, -30, 90];
+const SEPARATOR_ANGLES = [-135, -45, 45, 135];
 
 const LABELS: Record<Sector, string> = {
     up: 'New\nlibrary',
     right: 'Add\nentry',
+    down: 'New\nshelf',
     left: 'Add\nISBN',
 };
 
@@ -114,12 +116,16 @@ export function getDirection(
 ): Sector {
     const angle = Math.atan2(dy, dx) * (180 / Math.PI);
 
-    if (angle >= -150 && angle < -30) {
+    if (angle >= -135 && angle < -45) {
         return 'up';
     }
 
-    if (angle >= -30 && angle < 90) {
+    if (angle >= -45 && angle < 45) {
         return 'right';
+    }
+
+    if (angle >= 45 && angle < 135) {
+        return 'down';
     }
 
     return 'left';

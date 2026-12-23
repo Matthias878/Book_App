@@ -27,9 +27,11 @@ import { JiggleContext, Reorderable } from '@/components/Reorderable';
 
 type BookListProps = {
     books: Book[];
+    /** Shelf names in display order, including empty ones (see getShelves). */
+    shelves?: string[];
     title?: string;
-    /** Receives all books after a book or a shelf was moved. */
-    onReorder: (books: Book[]) => void;
+    /** Receives all books and all shelf names after a book or a shelf was moved. */
+    onReorder: (books: Book[], shelves: string[]) => void;
     /** Called when a status is changed via the long-press picker. Defaults to the library store. */
     onStatusChange?: (bookId: string, status: BookStatus) => void;
 };
@@ -124,7 +126,11 @@ function Shelf({ name, count, open, onToggle, children }: ShelfProps) {
 
             {open && (
                 <View style={homeStyles.shelfBooks}>
-                    {children}
+                    {count > 0 ? children : (
+                        <ThemedText type="small" themeColor="textSecondary">
+                            No books yet
+                        </ThemedText>
+                    )}
                 </View>
             )}
 
@@ -144,7 +150,13 @@ type Group = {
 
 const UNSHELVED = '';
 
-export function BookList({ books, title, onReorder, onStatusChange = setBookStatus }: BookListProps) {
+export function BookList({
+    books,
+    shelves: savedShelves = [],
+    title,
+    onReorder,
+    onStatusChange = setBookStatus,
+}: BookListProps) {
     const statusPicker = useBookStatusPicker();
     const scrollRef = useAnimatedRef<Animated.ScrollView>();
     const [openShelves, setOpenShelves] = useState<string[]>([]);
@@ -152,8 +164,8 @@ export function BookList({ books, title, onReorder, onStatusChange = setBookStat
     // While a book is dragged: the group it comes from and the group it is over.
     const [drag, setDrag] = useState<{ from: string; over: string | null } | null>(null);
 
-    // Shelves are ordered by their first book.
-    const shelfNames = [...new Set(books.flatMap(book => book.shelf ?? []))];
+    // Saved shelves come first, in their saved order. Any others are ordered by their first book.
+    const shelfNames = [...new Set([...savedShelves, ...books.flatMap(book => book.shelf || [])])];
     const shelves: Group[] = shelfNames.map(name => ({
         key: name,
         books: books.filter(book => book.shelf === name),
@@ -161,7 +173,10 @@ export function BookList({ books, title, onReorder, onStatusChange = setBookStat
     const unshelved: Group = { key: UNSHELVED, books: books.filter(book => !book.shelf) };
 
     function save(groups: Group[]) {
-        onReorder(groups.flatMap(group => group.books));
+        onReorder(
+            groups.flatMap(group => group.books),
+            groups.map(group => group.key).filter(key => key !== UNSHELVED),
+        );
     }
 
     function toggleShelf(name: string) {

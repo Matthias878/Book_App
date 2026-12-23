@@ -86,6 +86,14 @@ if (selection === 'tap') {
             return;
         }
 
+        if (selection === 'down') {
+            router.push({
+                pathname: '/create_shelf',
+                params: { category: id },
+            });
+            return;
+        }
+
         if (selection === 'left') {
             router.push({
                 pathname: '/add-by-isbn/[id]',

@@ -9,6 +9,8 @@ export type Library = {
     id: string;
     name: string;
     books: Book[];
+    /** Saved shelf order, including empty shelves. Use getShelves for the full list. */
+    shelves?: string[];
 };
 
 // --------------------------------------------------
@@ -130,15 +132,72 @@ export function reorderLibraries(ordered: Library[]) {
 }
 
 // --------------------------------------------------
-// Book management
+// Shelf management
 // --------------------------------------------------
 
-/** Replaces the books of a library. Their order is also the order of its shelves. */
-export function setBooks(libraryId: string, books: Book[]) {
+/** All shelf names of a library: saved shelves in their order, then any others in book order. */
+export function getShelves(library: Library): string[] {
+    const names = new Set(library.shelves);
+
+    library.books.forEach(book => {
+        if (book.shelf) names.add(book.shelf);
+    });
+
+    return [...names];
+}
+
+/** Whether the library already has a shelf with this name, ignoring upper/lower case. */
+export function hasShelf(library: Library, name: string) {
+    return getShelves(library).some(shelf => shelf.toLowerCase() === name.toLowerCase());
+}
+
+/** Adds a shelf. Does nothing if the library doesn't exist or already has that shelf. */
+export function createShelf(libraryId: string, name: string) {
+    const library = state.libraries.find(item => item.id === libraryId);
+    if (!library || hasShelf(library, name)) return;
+
+    appendShelves(libraryId, [name]);
+}
+
+/** Adds `count` shelves named "Shelf 1", "Shelf 2", ..., skipping names already in use. */
+export function createNumberedShelves(libraryId: string, count: number) {
+    const library = state.libraries.find(item => item.id === libraryId);
+    if (!library) return;
+
+    const names: string[] = [];
+    for (let number = 1; names.length < count; number++) {
+        const name = `Shelf ${number}`;
+        if (!hasShelf(library, name)) names.push(name);
+    }
+
+    appendShelves(libraryId, names);
+}
+
+function appendShelves(libraryId: string, names: string[]) {
     state = {
         ...state,
         libraries: state.libraries.map(library =>
-            library.id === libraryId ? { ...library, books } : library,
+            library.id === libraryId
+                ? { ...library, shelves: [...getShelves(library), ...names] }
+                : library,
+        ),
+    };
+
+    notifyLibraries();
+}
+
+// --------------------------------------------------
+// Book management
+// --------------------------------------------------
+
+/** Replaces the books of a library and, if given, the order of its shelves. */
+export function setBooks(libraryId: string, books: Book[], shelves?: string[]) {
+    state = {
+        ...state,
+        libraries: state.libraries.map(library =>
+            library.id === libraryId
+                ? { ...library, books, shelves: shelves ?? library.shelves }
+                : library,
         ),
     };
 
