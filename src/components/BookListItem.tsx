@@ -6,7 +6,7 @@ import Animated, { useAnimatedRef } from 'react-native-reanimated';
 import Sortable from 'react-native-sortables';
 
 import type { Book } from '@/constants/book';
-import { setBookStatus } from '@/constants/library';
+import { setBookStatus, type Shelf as ShelfData } from '@/constants/library';
 import {
     homeStyles,
     Appstyles as styles,
@@ -26,12 +26,13 @@ import { JiggleContext, Reorderable } from '@/components/Reorderable';
 // --------------------------------------------------
 
 type BookListProps = {
+    shelves: ShelfData[];
     books: Book[];
-    /** Shelf names in display order, including empty ones (see getShelves). */
-    shelves?: string[];
     title?: string;
-    /** Receives all books and all shelf names after a book or a shelf was moved. */
-    onReorder: (books: Book[], shelves: string[]) => void;
+    /** Receives all shelves after one was moved. */
+    onReorderShelves: (shelves: ShelfData[]) => void;
+    /** Receives all books after one was moved. */
+    onReorder: (books: Book[]) => void;
     /** Called when a status is changed via the long-press picker. Defaults to the library store. */
     onStatusChange?: (bookId: string, status: BookStatus) => void;
 };
@@ -142,18 +143,14 @@ function Shelf({ name, count, open, onToggle, children }: ShelfProps) {
 // Public book list component
 // --------------------------------------------------
 
-/** The books on one shelf. The key is the shelf's name. */
-type Group = {
-    key: string;
-    books: Book[];
-};
-
+/** Stands in for a shelf id for the books that are on none. */
 const UNSHELVED = '';
 
 export function BookList({
+    shelves,
     books,
-    shelves: savedShelves = [],
     title,
+    onReorderShelves,
     onReorder,
     onStatusChange = setBookStatus,
 }: BookListProps) {
@@ -161,67 +158,54 @@ export function BookList({
     const scrollRef = useAnimatedRef<Animated.ScrollView>();
     const [openShelves, setOpenShelves] = useState<string[]>([]);
 
-    // While a book is dragged: the group it comes from and the group it is over.
+    // While a book is dragged: the shelf it comes from and the shelf it is over.
     const [drag, setDrag] = useState<{ from: string; over: string | null } | null>(null);
 
-    // Saved shelves come first, in their saved order. Any others are ordered by their first book.
-    const shelfNames = [...new Set([...savedShelves, ...books.flatMap(book => book.shelf || [])])];
-    const shelves: Group[] = shelfNames.map(name => ({
-        key: name,
-        books: books.filter(book => book.shelf === name),
-    }));
-    const unshelved: Group = { key: UNSHELVED, books: books.filter(book => !book.shelf) };
+    const unshelved = booksOn(UNSHELVED);
 
-    function save(groups: Group[]) {
-        onReorder(
-            groups.flatMap(group => group.books),
-            groups.map(group => group.key).filter(key => key !== UNSHELVED),
-        );
+    function booksOn(shelfId: string) {
+        return books.filter(book => (book.shelfId ?? UNSHELVED) === shelfId);
     }
 
-    function toggleShelf(name: string) {
+    function toggleShelf(id: string) {
         setOpenShelves(open =>
-            open.includes(name) ? open.filter(other => other !== name) : [...open, name],
+            open.includes(id) ? open.filter(other => other !== id) : [...open, id],
         );
     }
 
-    /** Moves a book to the end of the group it was dropped on, or to its new place in its own group. */
-    function dropBook(from: Group, ordered: Book[], moved: Book) {
-        const to = drag?.over ?? from.key;
+    /** Moves a book to the end of the shelf it was dropped on, or to its new place on its own shelf. */
+    function dropBook(from: string, ordered: Book[], moved: Book) {
+        const to = drag?.over ?? from;
         setDrag(null);
 
-        save([...shelves, unshelved].map(group => {
-            if (group.key === from.key) {
-                return { ...group, books: to === from.key ? ordered : ordered.filter(book => book !== moved) };
-            }
-            if (group.key === to) {
-                return { ...group, books: [...group.books, { ...moved, shelf: to || undefined }] };
-            }
-            return group;
-        }));
+        onReorder(
+            to === from
+                ? [...books.filter(book => !ordered.includes(book)), ...ordered]
+                : [...books.filter(book => book !== moved), { ...moved, shelfId: to || undefined }],
+        );
     }
 
-    /** Wraps a group so that books can be dropped on it. */
-    function renderDropZone({ key }: Group, children: ReactNode) {
+    /** Wraps a shelf so that books can be dropped on it. */
+    function renderDropZone(shelfId: string, children: ReactNode) {
         return (
             <Sortable.BaseZone
-                onItemEnter={() => setDrag(drag => drag && { ...drag, over: key })}
-                onItemLeave={() => setDrag(drag => (drag?.over === key ? { ...drag, over: null } : drag))}
-                style={drag?.over === key && drag.from !== key && homeStyles.dropTarget}
+                onItemEnter={() => setDrag(drag => drag && { ...drag, over: shelfId })}
+                onItemLeave={() => setDrag(drag => (drag?.over === shelfId ? { ...drag, over: null } : drag))}
+                style={drag?.over === shelfId && drag.from !== shelfId && homeStyles.dropTarget}
             >
                 {children}
             </Sortable.BaseZone>
         );
     }
 
-    function renderBooks(group: Group) {
+    function renderBooks(shelfId: string) {
         return (
             <Reorderable
-                data={group.books}
+                data={booksOn(shelfId)}
                 scrollRef={scrollRef}
                 leavable
-                onDragStart={() => setDrag({ from: group.key, over: group.key })}
-                onReorder={(ordered, moved) => dropBook(group, ordered, moved)}
+                onDragStart={() => setDrag({ from: shelfId, over: shelfId })}
+                onReorder={(ordered, moved) => dropBook(shelfId, ordered, moved)}
                 renderItem={book => (
                     <BookListItem
                         book={book}
@@ -258,21 +242,21 @@ export function BookList({
                             data={shelves}
                             scrollRef={scrollRef}
                             customHandle
-                            onReorder={ordered => save([...ordered, unshelved])}
-                            renderItem={shelf => renderDropZone(shelf, (
+                            onReorder={onReorderShelves}
+                            renderItem={shelf => renderDropZone(shelf.id, (
                                 <Shelf
-                                    name={shelf.key}
-                                    count={shelf.books.length}
-                                    open={openShelves.includes(shelf.key)}
-                                    onToggle={() => toggleShelf(shelf.key)}
+                                    name={shelf.name}
+                                    count={booksOn(shelf.id).length}
+                                    open={openShelves.includes(shelf.id)}
+                                    onToggle={() => toggleShelf(shelf.id)}
                                 >
-                                    {renderBooks(shelf)}
+                                    {renderBooks(shelf.id)}
                                 </Shelf>
                             ))}
                         />
                     )}
 
-                    {unshelved.books.length > 0 && renderDropZone(unshelved, renderBooks(unshelved))}
+                    {unshelved.length > 0 && renderDropZone(UNSHELVED, renderBooks(UNSHELVED))}
                 </Animated.ScrollView>
             </Sortable.MultiZoneProvider>
 

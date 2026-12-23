@@ -2,9 +2,10 @@ import { router } from 'expo-router';
 import { useState, useSyncExternalStore } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 import { GestureDetector, GestureHandlerRootView, useTapGesture } from 'react-native-gesture-handler';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
+    MENU_RADIUS,
     RadialMenu,
     RadialMenuSelection,
 } from '@/components/radial_menu';
@@ -16,6 +17,7 @@ import { JiggleContext } from '@/components/Reorderable';
 import {
     getLibraryState,
     reorderLibraries,
+    reorderShelves,
     setActiveLibrary,
     setBooks,
     subscribeLibraries,
@@ -29,6 +31,7 @@ import { homeStyles } from '@/styles/theme';
 
 export default function HomeScreen() {
     const { width, height } = useWindowDimensions();
+    const { bottom } = useSafeAreaInsets();
     const [jiggling, setJiggling] = useState(false);
 
     // Like on a homescreen, a tap anywhere ends the jiggling.
@@ -59,7 +62,8 @@ export default function HomeScreen() {
 
     const menuCenter = {
         x: width / 2,
-        y: height * 0.8,
+        // The opened menu has to fit on the screen.
+        y: Math.min(height * 0.8, height - bottom - MENU_RADIUS),
     };
 
     // ------------------------------------------------
@@ -105,7 +109,7 @@ if (selection === 'tap') {
         if (selection === 'right') {
             router.push({
                 pathname: '/create_book',
-                params: { category: id },
+                params: { libraryId: id },
             });
         }
     }
@@ -143,8 +147,10 @@ if (selection === 'tap') {
 
                         <BookList
                             key={activeLibrary.id}
+                            shelves={activeLibrary.shelves}
                             books={activeLibrary.books}
                             title={activeLibrary.name}
+                            onReorderShelves={shelves => reorderShelves(activeLibrary.id, shelves)}
                             onReorder={books => setBooks(activeLibrary.id, books)}
                         />
 

@@ -106,13 +106,13 @@ export default function NewShelfScreen() {
       {/* Shelf name */}
       <View style={styles.inputGroup}>
         <ThemedText style={styles.label}>
-          SHELF NAMEf
+          SHELF NAME
         </ThemedText>
 
         <TextInput
           style={styles.input}
           placeholder="Antique Books"
-          placeholderTextColor="#756F65"
+          placeholderTextColor={Colors.dark.textSecondary}
           value={name}
           onChangeText={setName}
           autoCapitalize="words"

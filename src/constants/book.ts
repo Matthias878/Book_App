@@ -3,8 +3,8 @@ export type Book = {
     title: string;
     author: string;
     status?: 'to-read' | 'reading' | 'sharable';
-    /** Name of the shelf the book sits on, if any. */
-    shelf?: string;
+    /** The shelf of its library the book sits on, if any. */
+    shelfId?: string;
     description?: string;
     isbn?: string;
     publisher?: string;
