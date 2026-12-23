@@ -38,7 +38,8 @@ export default function HomeScreen() {
     const stopJiggling = useTapGesture({
         enabled: jiggling,
         maxDistance: 10,
-        onActivate: () => setJiggling(false),
+        // Wait for the press on the item below to end, so it is still ignored.
+        onActivate: () => setTimeout(() => setJiggling(false), 100),
         runOnJS: true,
     });
 
@@ -115,6 +116,16 @@ if (selection === 'tap') {
     }
 
     // ------------------------------------------------
+    // Library selection
+    // ------------------------------------------------
+
+    // Tapping the library that is already selected opens its details.
+    function handleLibrarySelect(id: string) {
+        if (id === activeLibrary?.id) router.push('/library_details');
+        else setActiveLibrary(id);
+    }
+
+    // ------------------------------------------------
     // Render
     // ------------------------------------------------
 
@@ -138,7 +149,7 @@ if (selection === 'tap') {
                             <LibrarySelector
                                 libraries={libraries}
                                 activeIndex={activeIndex}
-                                onSelect={setActiveLibrary}
+                                onSelect={handleLibrarySelect}
                                 onReorder={reorderLibraries}
                             />
                         </View>
