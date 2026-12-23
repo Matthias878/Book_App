@@ -1,5 +1,7 @@
 // path: src/components/BookListItem.tsx
-import { FlatList, View } from 'react-native';
+import type { ReactNode } from 'react';
+import { useState } from 'react';
+import { FlatList, Pressable, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import type { Book } from '@/constants/book';
@@ -75,17 +77,74 @@ function BookListItem({ book, hidden, controller, onStatusChange }: BookListItem
 }
 
 // --------------------------------------------------
+// Shelf: a thin outline around its name and books
+// --------------------------------------------------
+
+type ShelfProps = {
+    name: string;
+    count: number;
+    children: ReactNode;
+};
+
+function Shelf({ name, count, children }: ShelfProps) {
+    const [open, setOpen] = useState(false);
+
+    return (
+        <View style={homeStyles.shelf}>
+
+            <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ expanded: open }}
+                onPress={() => setOpen(!open)}
+                style={homeStyles.shelfHeader}
+            >
+                <ThemedText style={homeStyles.shelfName}>
+                    {name}
+                </ThemedText>
+
+                {!open && (
+                    <ThemedText type="small" themeColor="textSecondary">
+                        {count}
+                    </ThemedText>
+                )}
+            </Pressable>
+
+            {open && (
+                <View style={homeStyles.shelfBooks}>
+                    {children}
+                </View>
+            )}
+
+        </View>
+    );
+}
+
+// --------------------------------------------------
 // Public book list component
 // --------------------------------------------------
 
 export function BookList({ books, title, onStatusChange = setBookStatus }: BookListProps) {
     const statusPicker = useBookStatusPicker();
 
+    const shelfNames = [...new Set(books.flatMap(book => book.shelf ?? []))];
+
+    function renderBook(book: Book) {
+        return (
+            <BookListItem
+                key={book.id}
+                book={book}
+                hidden={statusPicker.activeBookId === book.id}
+                controller={statusPicker.controller}
+                onStatusChange={onStatusChange}
+            />
+        );
+    }
+
     return (
         <GestureHandlerRootView style={{ flex: 1 }}>
             <FlatList
                 style={homeStyles.books}
-                data={books}
+                data={books.filter(book => !book.shelf)}
                 extraData={statusPicker.activeBookId}
                 keyExtractor={item => item.id}
                 contentContainerStyle={homeStyles.bookList}
@@ -93,24 +152,31 @@ export function BookList({ books, title, onStatusChange = setBookStatus }: BookL
                 scrollEnabled={!statusPicker.scrollLocked}
 
                 ListHeaderComponent={
-                    title ? (
-                        <ThemedText
-                            type="subtitle"
-                            style={styles.headerTitle}
-                        >
-                            {title}
-                        </ThemedText>
-                    ) : undefined
+                    <>
+                        {title && (
+                            <ThemedText
+                                type="subtitle"
+                                style={styles.headerTitle}
+                            >
+                                {title}
+                            </ThemedText>
+                        )}
+
+                        <View style={homeStyles.shelves}>
+                            {shelfNames.map(name => {
+                                const shelfBooks = books.filter(book => book.shelf === name);
+
+                                return (
+                                    <Shelf key={name} name={name} count={shelfBooks.length}>
+                                        {shelfBooks.map(renderBook)}
+                                    </Shelf>
+                                );
+                            })}
+                        </View>
+                    </>
                 }
 
-                renderItem={({ item }) => (
-                    <BookListItem
-                        book={item}
-                        hidden={statusPicker.activeBookId === item.id}
-                        controller={statusPicker.controller}
-                        onStatusChange={onStatusChange}
-                    />
-                )}
+                renderItem={({ item }) => renderBook(item)}
             />
 
             <BookStatusPickerOverlay statusPicker={statusPicker} />
