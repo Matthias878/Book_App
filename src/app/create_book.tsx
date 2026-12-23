@@ -1,81 +1,75 @@
 // path: src/app/create_book.tsx
-import { router } from 'expo-router';
-import { useState } from 'react';
-import {
-  Pressable,
-  TextInput,
-  View
-} from 'react-native';
-
-import {
-  createLibrary
-} from '@/constants/library';
-
-import { Colors, Appstyles as styles, ThemedText } from '@/styles/theme';
+import { router, useLocalSearchParams } from 'expo-router';
 import { BookOpenText as BookIcon } from 'lucide-react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useState } from 'react';
 
-export default function NewLibraryScreen() {
-  const [name, setName] = useState('');
+import { FormField, FormScreen } from '@/components/FormScreen';
+import { addBook } from '@/constants/library';
+import { isValidIsbn, normalizeIsbn } from '@/hooks/ISBN_hook';
+
+export default function NewBookScreen() {
+  // Route: /create_book?libraryId=<library the book is added to>
+  const { libraryId } = useLocalSearchParams<{ libraryId: string }>();
+  const [title, setTitle] = useState('');
+  const [author, setAuthor] = useState('');
+  const [isbn, setIsbn] = useState('');
+  const [shelf, setShelf] = useState('');
+
+  const canCreate = !!title.trim() && !!author.trim() && (!isbn.trim() || isValidIsbn(isbn));
 
   function handleCreate() {
-    const trimmedName = name.trim();
+    if (!canCreate) return;
 
-    if (!trimmedName) return;
-
-    createLibrary(trimmedName);
+    addBook(
+      libraryId,
+      {
+        title: title.trim(),
+        author: author.trim(),
+        isbn: normalizeIsbn(isbn) || undefined,
+      },
+      shelf.trim(),
+    );
     router.back();
   }
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
-
-      {/* Header */}
-      <View style={styles.headerContainer}>
-        <View style={styles.iconContainer}>
-          <BookIcon
-            size={21}
-            color={Colors.dark.text}
-            strokeWidth={2}
-          />
-        </View>
-
-        <ThemedText type="subtitle" style={styles.headerTitle}>
-          Manually define a book
-        </ThemedText>
-      </View>
-
-      {/* Library name */}
-      <View style={styles.inputGroup}>
-        <ThemedText style={styles.label}>
-          BOOK NAME
-        </ThemedText>
-
-        <TextInput
-          style={styles.input}
-          placeholder="The Hobbit"
-          placeholderTextColor="#756F65"
-          value={name}
-          onChangeText={setName}
-          autoCapitalize="words"
-        />
-      </View>
-
-      {/* Create button */}
-      <Pressable
-        disabled={!name.trim()}
-        onPress={handleCreate}
-        style={({ pressed }) => [
-          styles.button,
-          pressed && styles.buttonPressed,
-          !name.trim() && styles.buttonDisabled,
-        ]}
-      >
-        <ThemedText style={styles.buttonText}>
-          Create book
-        </ThemedText>
-      </Pressable>
-
-    </SafeAreaView>
+    <FormScreen
+      icon={BookIcon}
+      title="Manually define a book"
+      submitLabel="Create book"
+      canSubmit={canCreate}
+      onSubmit={handleCreate}
+    >
+      <FormField
+        label="BOOK NAME"
+        placeholder="The Hobbit"
+        value={title}
+        onChangeText={setTitle}
+        autoCapitalize="words"
+      />
+      <FormField
+        label="AUTHOR"
+        placeholder="J. R. R. Tolkien"
+        value={author}
+        onChangeText={setAuthor}
+        autoCapitalize="words"
+      />
+      <FormField
+        label="ISBN (OPTIONAL)"
+        placeholder="978-0-7475-3269-9"
+        value={isbn}
+        onChangeText={setIsbn}
+        autoCapitalize="characters"
+        autoCorrect={false}
+      />
+      <FormField
+        label="SHELF (OPTIONAL)"
+        placeholder="Fantasy"
+        value={shelf}
+        onChangeText={setShelf}
+        onSubmitEditing={handleCreate}
+        autoCapitalize="words"
+      />
+    </FormScreen>
   );
 }

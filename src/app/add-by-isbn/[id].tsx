@@ -2,19 +2,11 @@
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { BookOpenText as BookIcon } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Keyboard,
-  Pressable,
-  StyleSheet,
-  TextInput,
-  View,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Keyboard } from 'react-native';
 
+import { FormField, FormScreen } from '@/components/FormScreen';
 import { addBook, libraries } from '@/constants/library';
 import { isValidIsbn, normalizeIsbn, useBookByIsbn } from '@/hooks/ISBN_hook';
-import { Colors, Appstyles as styles, ThemedText } from '@/styles/theme';
 
 export default function AddByIsbnScreen() {
   // Route: /add-by-isbn/<libraryId>?isbn=<scanned isbn, optional>
@@ -46,11 +38,11 @@ export default function AddByIsbnScreen() {
     if (!submittedIsbn || !data || !library || !isFocused || added.current) return;
 
     added.current = true;
-    addBook(library.id, {
-      title: data.title,
-      author: data.author,
-      shelf: shelf.trim() || undefined,
-    });
+    addBook(
+      library.id,
+      { title: data.title, author: data.author, isbn: submittedIsbn },
+      shelf.trim(),
+    );
     router.back();
   }, [submittedIsbn, data, library, isFocused, shelf]);
 
@@ -76,99 +68,32 @@ export default function AddByIsbnScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
-
-      {/* Header */}
-      <View style={styles.headerContainer}>
-        <View style={styles.iconContainer}>
-          <BookIcon
-            size={21}
-            color={Colors.dark.text}
-            strokeWidth={2}
-          />
-        </View>
-
-        <ThemedText type="subtitle" style={styles.headerTitle}>
-          {library ? `Add to ${library.name}` : 'Find book via ISBN'}
-        </ThemedText>
-      </View>
-
-      {/* ISBN input */}
-      <View style={styles.inputGroup}>
-        <ThemedText style={styles.label}>
-          ISBN
-        </ThemedText>
-
-        <TextInput
-          style={styles.input}
-          placeholder="978-0-7475-3269-9"
-          placeholderTextColor="#756F65"
-          value={input}
-          onChangeText={handleChange}
-          onSubmitEditing={handleSubmit}
-          autoCapitalize="characters"
-          autoCorrect={false}
-          returnKeyType="done"
-        />
-      </View>
-
-      {/* Shelf input */}
-      <View style={styles.inputGroup}>
-        <ThemedText style={styles.label}>
-          SHELF (OPTIONAL)
-        </ThemedText>
-
-        <TextInput
-          style={styles.input}
-          placeholder="Fantasy"
-          placeholderTextColor="#756F65"
-          value={shelf}
-          onChangeText={setShelf}
-          onSubmitEditing={handleSubmit}
-          autoCapitalize="words"
-          returnKeyType="done"
-        />
-      </View>
-
-      {/* Look up + add button */}
-      <Pressable
-        disabled={!canSubmit}
-        onPress={handleSubmit}
-        style={({ pressed }) => [
-          styles.button,
-          pressed && styles.buttonPressed,
-          !canSubmit && styles.buttonDisabled,
-        ]}
-      >
-        {loading ? (
-          <ActivityIndicator color={Colors.dark.text} />
-        ) : (
-          <ThemedText style={styles.buttonText}>
-            {library ? `Add to ${library.name}` : 'Library not found'}
-          </ThemedText>
-        )}
-      </Pressable>
-
-      {/* Errors */}
-      {!library && (
-        <ThemedText style={local.error}>
-          This library no longer exists.
-        </ThemedText>
-      )}
-      {error && (
-        <ThemedText style={local.error}>
-          {error}
-        </ThemedText>
-      )}
-
-    </SafeAreaView>
+    <FormScreen
+      icon={BookIcon}
+      title={library ? `Add to ${library.name}` : 'Find book via ISBN'}
+      submitLabel={library ? `Add to ${library.name}` : 'Library not found'}
+      canSubmit={canSubmit}
+      onSubmit={handleSubmit}
+      loading={loading}
+      error={library ? error : 'This library no longer exists.'}
+    >
+      <FormField
+        label="ISBN"
+        placeholder="978-0-7475-3269-9"
+        value={input}
+        onChangeText={handleChange}
+        onSubmitEditing={handleSubmit}
+        autoCapitalize="characters"
+        autoCorrect={false}
+      />
+      <FormField
+        label="SHELF (OPTIONAL)"
+        placeholder="Fantasy"
+        value={shelf}
+        onChangeText={setShelf}
+        onSubmitEditing={handleSubmit}
+        autoCapitalize="words"
+      />
+    </FormScreen>
   );
 }
-
-// Screen-specific styles. Move into your theme if you prefer.
-const local = StyleSheet.create({
-  error: {
-    marginTop: 16,
-    color: '#E5484D',
-  },
-});
