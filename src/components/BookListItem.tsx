@@ -117,7 +117,7 @@ function Shelf({ name, count, open, onToggle, children }: ShelfProps) {
                         {name}
                     </ThemedText>
 
-                    {(!open || count === 0) && (
+                    {!open && (
                         <ThemedText type="small" themeColor="textSecondary">
                             {count}
                         </ThemedText>
@@ -125,9 +125,13 @@ function Shelf({ name, count, open, onToggle, children }: ShelfProps) {
                 </Pressable>
             </Sortable.Handle>
 
-            {open && count > 0 && (
+            {open && (
                 <View style={homeStyles.shelfBooks}>
-                    {children}
+                    {count > 0 ? children : (
+                        <ThemedText type="small" themeColor="textSecondary">
+                            No books yet
+                        </ThemedText>
+                    )}
                 </View>
             )}
 

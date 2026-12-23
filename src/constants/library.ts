@@ -166,13 +166,35 @@ function findShelf(library: Library, name: string) {
     return library.shelves.find(shelf => shelf.name.toLowerCase() === name.toLowerCase());
 }
 
-/** Adds a shelf to a library, unless it already has one with that name. */
+/** Whether the library already has a shelf with this name, ignoring upper/lower case. */
+export function hasShelf(library: Library, name: string) {
+    return !!findShelf(library, name);
+}
+
+/** Adds a shelf. Does nothing if the library doesn't exist or already has that shelf. */
 export function createShelf(libraryId: string, name: string) {
     updateLibrary(libraryId, library =>
-        findShelf(library, name)
-            ? library
-            : { ...library, shelves: [...library.shelves, { id: `shelf-${Date.now()}`, name }] },
+        hasShelf(library, name) ? library : appendShelves(library, [name]),
     );
+}
+
+/** Adds `count` shelves named "Shelf 1", "Shelf 2", ..., skipping names already in use. */
+export function createNumberedShelves(libraryId: string, count: number) {
+    updateLibrary(libraryId, library => {
+        const names: string[] = [];
+        for (let number = 1; names.length < count; number++) {
+            const name = `Shelf ${number}`;
+            if (!hasShelf(library, name)) names.push(name);
+        }
+
+        return appendShelves(library, names);
+    });
+}
+
+function appendShelves(library: Library, names: string[]): Library {
+    const added = names.map((name, index) => ({ id: `shelf-${Date.now()}-${index}`, name }));
+
+    return { ...library, shelves: [...library.shelves, ...added] };
 }
 
 /** Replaces the shelves of a library with the same ones in a new order. */

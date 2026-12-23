@@ -90,6 +90,14 @@ if (selection === 'tap') {
             return;
         }
 
+        if (selection === 'down') {
+            router.push({
+                pathname: '/create_shelf',
+                params: { category: id },
+            });
+            return;
+        }
+
         if (selection === 'left') {
             router.push({
                 pathname: '/add-by-isbn/[id]',
@@ -101,14 +109,6 @@ if (selection === 'tap') {
         if (selection === 'right') {
             router.push({
                 pathname: '/create_book',
-                params: { libraryId: id },
-            });
-            return;
-        }
-
-        if (selection === 'down') {
-            router.push({
-                pathname: '/create_shelf',
                 params: { libraryId: id },
             });
         }

@@ -114,9 +114,21 @@ export function getDirection(
     dx: number,
     dy: number,
 ): Sector {
-    if (Math.abs(dx) > Math.abs(dy)) return dx > 0 ? 'right' : 'left';
+    const angle = Math.atan2(dy, dx) * (180 / Math.PI);
 
-    return dy > 0 ? 'down' : 'up';
+    if (angle >= -135 && angle < -45) {
+        return 'up';
+    }
+
+    if (angle >= -45 && angle < 45) {
+        return 'right';
+    }
+
+    if (angle >= 45 && angle < 135) {
+        return 'down';
+    }
+
+    return 'left';
 }
 
 function createSectorPath(
