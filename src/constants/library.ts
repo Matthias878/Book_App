@@ -20,9 +20,9 @@ export const LIBRARIES: Library[] = [
         id: 'fiction',
         name: 'Fiction',
         books: [
-            { id: '1', title: 'Piranesi', author: 'Susanna Clarke', status: 'sharable' },
-            { id: '2', title: 'The Night Circus', author: 'Erin Morgenstern', status: 'reading' },
-            { id: '3', title: 'Circe', author: 'Madeline Miller', status: 'to-read' },
+            { id: '1', title: 'Piranesi', author: 'Susanna Clarke', status: 'sharable', shelf: 'Fantasy' },
+            { id: '2', title: 'The Night Circus', author: 'Erin Morgenstern', status: 'reading', shelf: 'Fantasy' },
+            { id: '3', title: 'Circe', author: 'Madeline Miller', status: 'to-read', shelf: 'Mythology' },
         ],
     },
     {

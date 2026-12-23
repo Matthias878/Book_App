@@ -300,6 +300,35 @@ export const homeStyles = StyleSheet.create({
     gap: Spacing.half,
   },
 
+  shelves: {
+    gap: Spacing.two,
+  },
+
+  shelf: {
+    borderWidth: 1,
+    borderColor: Colors.dark.text,
+    borderRadius: Radius.medium,
+    paddingHorizontal: Spacing.two,
+  },
+
+  shelfHeader: {
+    minHeight: Sizes.buttonHeight,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.two,
+    paddingHorizontal: Spacing.three,
+  },
+
+  shelfName: {
+    flexShrink: 1,
+  },
+
+  shelfBooks: {
+    gap: Spacing.two,
+    paddingBottom: Spacing.two,
+  },
+
   actionArea: {
     position: 'absolute',
     alignSelf: 'center',

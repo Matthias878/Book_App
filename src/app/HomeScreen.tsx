@@ -124,6 +124,7 @@ if (selection === 'tap') {
                 {/* Books */}
 
                 <BookList
+                    key={activeLibrary.id}
                     books={activeLibrary.books}
                     title={activeLibrary.name}
                 />
