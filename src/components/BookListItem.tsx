@@ -1,8 +1,9 @@
 // path: src/components/BookListItem.tsx
 import type { ReactNode } from 'react';
-import { useState } from 'react';
-import { FlatList, Pressable, View } from 'react-native';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { use, useState } from 'react';
+import { Pressable, View } from 'react-native';
+import Animated, { useAnimatedRef } from 'react-native-reanimated';
+import Sortable from 'react-native-sortables';
 
 import type { Book } from '@/constants/book';
 import { setBookStatus } from '@/constants/library';
@@ -18,6 +19,7 @@ import {
     BookStatusPickerOverlay,
     useBookStatusPicker,
 } from '@/components/BookStatusPicker';
+import { JiggleContext, Reorderable } from '@/components/Reorderable';
 
 // --------------------------------------------------
 // Types
@@ -26,6 +28,8 @@ import {
 type BookListProps = {
     books: Book[];
     title?: string;
+    /** Receives all books after a book or a shelf was moved. */
+    onReorder: (books: Book[]) => void;
     /** Called when a status is changed via the long-press picker. Defaults to the library store. */
     onStatusChange?: (bookId: string, status: BookStatus) => void;
 };
@@ -42,6 +46,8 @@ type BookListItemProps = {
 };
 
 function BookListItem({ book, hidden, controller, onStatusChange }: BookListItemProps) {
+    const { jiggling } = use(JiggleContext);
+
     return (
         <View style={homeStyles.bookCard}>
 
@@ -62,13 +68,15 @@ function BookListItem({ book, hidden, controller, onStatusChange }: BookListItem
 
                 </View>
 
-                <BookStatusIndicator
-                    bookId={book.id}
-                    status={book.status ?? 'to-read'}
-                    hidden={hidden}
-                    controller={controller}
-                    onChange={status => onStatusChange(book.id, status)}
-                />
+                <View style={{ pointerEvents: jiggling ? 'none' : 'auto' }}>
+                    <BookStatusIndicator
+                        bookId={book.id}
+                        status={book.status ?? 'to-read'}
+                        hidden={hidden}
+                        controller={controller}
+                        onChange={status => onStatusChange(book.id, status)}
+                    />
+                </View>
 
             </View>
 
@@ -83,31 +91,36 @@ function BookListItem({ book, hidden, controller, onStatusChange }: BookListItem
 type ShelfProps = {
     name: string;
     count: number;
+    open: boolean;
+    onToggle: () => void;
     children: ReactNode;
 };
 
-function Shelf({ name, count, children }: ShelfProps) {
-    const [open, setOpen] = useState(false);
+function Shelf({ name, count, open, onToggle, children }: ShelfProps) {
+    const { jiggling } = use(JiggleContext);
 
     return (
         <View style={homeStyles.shelf}>
 
-            <Pressable
-                accessibilityRole="button"
-                accessibilityState={{ expanded: open }}
-                onPress={() => setOpen(!open)}
-                style={homeStyles.shelfHeader}
-            >
-                <ThemedText style={homeStyles.shelfName}>
-                    {name}
-                </ThemedText>
-
-                {!open && (
-                    <ThemedText type="small" themeColor="textSecondary">
-                        {count}
+            {/* The shelf is dragged by its name, so that its books can be dragged on their own. */}
+            <Sortable.Handle>
+                <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ expanded: open }}
+                    onPress={jiggling ? undefined : onToggle}
+                    style={homeStyles.shelfHeader}
+                >
+                    <ThemedText style={homeStyles.shelfName}>
+                        {name}
                     </ThemedText>
-                )}
-            </Pressable>
+
+                    {!open && (
+                        <ThemedText type="small" themeColor="textSecondary">
+                            {count}
+                        </ThemedText>
+                    )}
+                </Pressable>
+            </Sortable.Handle>
 
             {open && (
                 <View style={homeStyles.shelfBooks}>
@@ -123,63 +136,132 @@ function Shelf({ name, count, children }: ShelfProps) {
 // Public book list component
 // --------------------------------------------------
 
-export function BookList({ books, title, onStatusChange = setBookStatus }: BookListProps) {
+/** The books on one shelf. The key is the shelf's name. */
+type Group = {
+    key: string;
+    books: Book[];
+};
+
+const UNSHELVED = '';
+
+export function BookList({ books, title, onReorder, onStatusChange = setBookStatus }: BookListProps) {
     const statusPicker = useBookStatusPicker();
+    const scrollRef = useAnimatedRef<Animated.ScrollView>();
+    const [openShelves, setOpenShelves] = useState<string[]>([]);
 
+    // While a book is dragged: the group it comes from and the group it is over.
+    const [drag, setDrag] = useState<{ from: string; over: string | null } | null>(null);
+
+    // Shelves are ordered by their first book.
     const shelfNames = [...new Set(books.flatMap(book => book.shelf ?? []))];
+    const shelves: Group[] = shelfNames.map(name => ({
+        key: name,
+        books: books.filter(book => book.shelf === name),
+    }));
+    const unshelved: Group = { key: UNSHELVED, books: books.filter(book => !book.shelf) };
 
-    function renderBook(book: Book) {
+    function save(groups: Group[]) {
+        onReorder(groups.flatMap(group => group.books));
+    }
+
+    function toggleShelf(name: string) {
+        setOpenShelves(open =>
+            open.includes(name) ? open.filter(other => other !== name) : [...open, name],
+        );
+    }
+
+    /** Moves a book to the end of the group it was dropped on, or to its new place in its own group. */
+    function dropBook(from: Group, ordered: Book[], moved: Book) {
+        const to = drag?.over ?? from.key;
+        setDrag(null);
+
+        save([...shelves, unshelved].map(group => {
+            if (group.key === from.key) {
+                return { ...group, books: to === from.key ? ordered : ordered.filter(book => book !== moved) };
+            }
+            if (group.key === to) {
+                return { ...group, books: [...group.books, { ...moved, shelf: to || undefined }] };
+            }
+            return group;
+        }));
+    }
+
+    /** Wraps a group so that books can be dropped on it. */
+    function renderDropZone({ key }: Group, children: ReactNode) {
         return (
-            <BookListItem
-                key={book.id}
-                book={book}
-                hidden={statusPicker.activeBookId === book.id}
-                controller={statusPicker.controller}
-                onStatusChange={onStatusChange}
+            <Sortable.BaseZone
+                onItemEnter={() => setDrag(drag => drag && { ...drag, over: key })}
+                onItemLeave={() => setDrag(drag => (drag?.over === key ? { ...drag, over: null } : drag))}
+                style={drag?.over === key && drag.from !== key && homeStyles.dropTarget}
+            >
+                {children}
+            </Sortable.BaseZone>
+        );
+    }
+
+    function renderBooks(group: Group) {
+        return (
+            <Reorderable
+                data={group.books}
+                scrollRef={scrollRef}
+                leavable
+                onDragStart={() => setDrag({ from: group.key, over: group.key })}
+                onReorder={(ordered, moved) => dropBook(group, ordered, moved)}
+                renderItem={book => (
+                    <BookListItem
+                        book={book}
+                        hidden={statusPicker.activeBookId === book.id}
+                        controller={statusPicker.controller}
+                        onStatusChange={onStatusChange}
+                    />
+                )}
             />
         );
     }
 
     return (
-        <GestureHandlerRootView style={{ flex: 1 }}>
-            <FlatList
-                style={homeStyles.books}
-                data={books.filter(book => !book.shelf)}
-                extraData={statusPicker.activeBookId}
-                keyExtractor={item => item.id}
-                contentContainerStyle={homeStyles.bookList}
-                showsVerticalScrollIndicator={false}
-                scrollEnabled={!statusPicker.scrollLocked}
+        <View style={{ flex: 1 }}>
+            <Sortable.MultiZoneProvider>
+                <Animated.ScrollView
+                    ref={scrollRef}
+                    style={homeStyles.books}
+                    contentContainerStyle={homeStyles.bookList}
+                    showsVerticalScrollIndicator={false}
+                    scrollEnabled={!statusPicker.scrollLocked}
+                >
+                    {title && (
+                        <ThemedText
+                            type="subtitle"
+                            style={styles.headerTitle}
+                        >
+                            {title}
+                        </ThemedText>
+                    )}
 
-                ListHeaderComponent={
-                    <>
-                        {title && (
-                            <ThemedText
-                                type="subtitle"
-                                style={styles.headerTitle}
-                            >
-                                {title}
-                            </ThemedText>
-                        )}
+                    {shelves.length > 0 && (
+                        <Reorderable
+                            data={shelves}
+                            scrollRef={scrollRef}
+                            customHandle
+                            onReorder={ordered => save([...ordered, unshelved])}
+                            renderItem={shelf => renderDropZone(shelf, (
+                                <Shelf
+                                    name={shelf.key}
+                                    count={shelf.books.length}
+                                    open={openShelves.includes(shelf.key)}
+                                    onToggle={() => toggleShelf(shelf.key)}
+                                >
+                                    {renderBooks(shelf)}
+                                </Shelf>
+                            ))}
+                        />
+                    )}
 
-                        <View style={homeStyles.shelves}>
-                            {shelfNames.map(name => {
-                                const shelfBooks = books.filter(book => book.shelf === name);
-
-                                return (
-                                    <Shelf key={name} name={name} count={shelfBooks.length}>
-                                        {shelfBooks.map(renderBook)}
-                                    </Shelf>
-                                );
-                            })}
-                        </View>
-                    </>
-                }
-
-                renderItem={({ item }) => renderBook(item)}
-            />
+                    {unshelved.books.length > 0 && renderDropZone(unshelved, renderBooks(unshelved))}
+                </Animated.ScrollView>
+            </Sortable.MultiZoneProvider>
 
             <BookStatusPickerOverlay statusPicker={statusPicker} />
-        </GestureHandlerRootView>
+        </View>
     );
 }

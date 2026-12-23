@@ -122,9 +122,28 @@ export function setActiveLibrary(id: string) {
     notifyLibraries();
 }
 
+/** Replaces the libraries with the same ones in a new order. */
+export function reorderLibraries(ordered: Library[]) {
+    state = { ...state, libraries: ordered };
+
+    notifyLibraries();
+}
+
 // --------------------------------------------------
 // Book management
 // --------------------------------------------------
+
+/** Replaces the books of a library. Their order is also the order of its shelves. */
+export function setBooks(libraryId: string, books: Book[]) {
+    state = {
+        ...state,
+        libraries: state.libraries.map(library =>
+            library.id === libraryId ? { ...library, books } : library,
+        ),
+    };
+
+    notifyLibraries();
+}
 
 /** Adds a book to the given library. Does nothing if the library doesn't exist. */
 export function addBook(libraryId: string, book: Omit<Book, 'id'>) {
