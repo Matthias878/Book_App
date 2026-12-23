@@ -15,6 +15,7 @@ import Svg, {
     Line,
     LinearGradient,
     Path,
+    RadialGradient,
     Stop,
 } from 'react-native-svg';
 
@@ -37,6 +38,26 @@ export const MENU_SIZE = MENU_RADIUS * 2;
 export const INNER_RADIUS = 46;
 const INNER_STROKE_WIDTH = 2;
 
+// Backdrop (same look and timing as in BookStatusPicker)
+const BACKDROP_COLOR = 'rgba(0, 0, 0, 0.55)';
+const BACKDROP_OPEN_MS = 60;
+const BACKDROP_CLOSE_MS = 150;
+
+// Soft edge: the menu area is black and dissolves into the darkened screen.
+// It must not be lighter than its surroundings, otherwise the soft edge looks
+// like a glow. Done with gradients instead of expo-blur, so it also works on Android.
+const SURFACE_COLOR = '#000000';
+const SURFACE_OPACITY = 0.94;
+const SURFACE_FADE_START = MENU_RADIUS - 50;
+const SURFACE_RADIUS = MENU_RADIUS + 60;
+
+// The highlighted sector fades out towards the edge of the menu.
+const SECTOR_FADE_START = 85;
+
+// The drawing is larger than the menu, so the soft edge is not cut off.
+const CANVAS_BLEED = SURFACE_RADIUS - MENU_RADIUS;
+const CANVAS_SIZE = SURFACE_RADIUS * 2;
+
 // Gesture
 const MOVE_THRESHOLD = 8;
 const LONG_PRESS_DELAY = 150;
@@ -48,7 +69,7 @@ const SEPARATOR_WIDTH = 2;
 // Labels
 const LABEL_RADIUS = INNER_RADIUS + (MENU_RADIUS - INNER_RADIUS) * 0.56;
 const LABEL_WIDTH = 76;
-const LABEL_HEIGHT = 44;
+const LABEL_HEIGHT = 56;
 
 // --------------------------------------------------
 // Types
@@ -174,6 +195,37 @@ const SEPARATOR_STOPS = [
 ];
 
 // --------------------------------------------------
+// Soft edge
+// --------------------------------------------------
+
+/** Gradient stops that are solid up to `from` and then fade out smoothly until `to`. */
+function createFadeStops(from: number, to: number, steps = 8) {
+    return Array.from({ length: steps + 1 }, (_, index) => {
+        const t = index / steps;
+
+        return {
+            offset: (from + (to - from) * t) / to,
+            opacity: 1 - t * t * (3 - 2 * t),
+        };
+    });
+}
+
+const FADES = [
+    {
+        id: 'surfaceFade',
+        radius: SURFACE_RADIUS,
+        color: SURFACE_COLOR,
+        stops: createFadeStops(SURFACE_FADE_START, SURFACE_RADIUS),
+    },
+    {
+        id: 'selectedFade',
+        radius: MENU_RADIUS,
+        color: Colors.dark.selected,
+        stops: createFadeStops(SECTOR_FADE_START, MENU_RADIUS),
+    },
+];
+
+// --------------------------------------------------
 // Highlighted sector with 700 ms progress fill
 // --------------------------------------------------
 
@@ -203,14 +255,14 @@ function SectorHighlight({
         <G>
             <Path
                 d={createSectorPath(direction, MENU_RADIUS)}
-                fill={Colors.dark.selected}
+                fill="url(#selectedFade)"
                 fillOpacity={0.3}
             />
 
             {value > 0 && (
                 <Path
                     d={createSectorPath(direction, fillRadius)}
-                    fill={Colors.dark.selected}
+                    fill="url(#selectedFade)"
                     fillOpacity={0.9}
                 />
             )}
@@ -241,7 +293,8 @@ function SectorLabel({ direction }: { direction: Sector }) {
             <ThemedText
                 type="smallBold"
                 themeColor="text"
-                style={{ textAlign: 'center' }}
+                // The padding keeps descenders (the "y" in "library") from being cut off.
+                style={{ textAlign: 'center', paddingVertical: 4 }}
             >
                 {LABELS[direction]}
             </ThemedText>
@@ -262,6 +315,7 @@ export function RadialMenu({
 
     const drag = useRef(new Animated.ValueXY()).current;
     const progress = useRef(new Animated.Value(0)).current;
+    const backdrop = useRef(new Animated.Value(0)).current;
 
     const onSelectRef = useRef(onSelect);
     onSelectRef.current = onSelect;
@@ -287,6 +341,17 @@ export function RadialMenu({
         progress.setValue(0);
     }
 
+    function fadeBackdrop(toValue: 0 | 1) {
+        Animated.timing(backdrop, {
+            toValue,
+            duration: toValue === 1 ? BACKDROP_OPEN_MS : BACKDROP_CLOSE_MS,
+            easing: toValue === 1
+                ? Easing.out(Easing.cubic)
+                : Easing.in(Easing.cubic),
+            useNativeDriver: true,
+        }).start();
+    }
+
     function resetGesture() {
         clearPressTimer();
         cancelConfirm();
@@ -296,6 +361,7 @@ export function RadialMenu({
 
         setDirection(null);
         setVisible(false);
+        fadeBackdrop(0);
 
         drag.setValue({ x: 0, y: 0 });
     }
@@ -307,6 +373,7 @@ export function RadialMenu({
 
         menuOpened.current = true;
         setVisible(true);
+        fadeBackdrop(1);
     }
 
     function confirmSector(sector: Sector) {
@@ -435,6 +502,7 @@ export function RadialMenu({
         return () => {
             clearPressTimer();
             progress.stopAnimation();
+            backdrop.stopAnimation();
         };
     }, []);
 
@@ -447,6 +515,19 @@ export function RadialMenu({
             pointerEvents="box-none"
             style={StyleSheet.absoluteFill}
         >
+            {/* Darkens the rest of the screen while the menu is open */}
+            <Animated.View
+                pointerEvents="none"
+                style={[
+                    StyleSheet.absoluteFill,
+                    {
+                        zIndex: 5,
+                        backgroundColor: BACKDROP_COLOR,
+                        opacity: backdrop,
+                    },
+                ]}
+            />
+
             {/* Selection circle, separators, inner circle, labels */}
             {visible && (
                 <View
@@ -461,9 +542,14 @@ export function RadialMenu({
                     }}
                 >
                     <Svg
-                        width={MENU_SIZE}
-                        height={MENU_SIZE}
-                        viewBox={`0 0 ${MENU_SIZE} ${MENU_SIZE}`}
+                        width={CANVAS_SIZE}
+                        height={CANVAS_SIZE}
+                        viewBox={`${-CANVAS_BLEED} ${-CANVAS_BLEED} ${CANVAS_SIZE} ${CANVAS_SIZE}`}
+                        style={{
+                            position: 'absolute',
+                            top: -CANVAS_BLEED,
+                            left: -CANVAS_BLEED,
+                        }}
                     >
                         <Defs>
                             {SEPARATORS.map((separator) => (
@@ -486,15 +572,37 @@ export function RadialMenu({
                                     ))}
                                 </LinearGradient>
                             ))}
+
+                            {FADES.map((fade) => (
+                                <RadialGradient
+                                    key={fade.id}
+                                    id={fade.id}
+                                    gradientUnits="userSpaceOnUse"
+                                    cx={MENU_RADIUS}
+                                    cy={MENU_RADIUS}
+                                    fx={MENU_RADIUS}
+                                    fy={MENU_RADIUS}
+                                    r={fade.radius}
+                                >
+                                    {fade.stops.map((stop) => (
+                                        <Stop
+                                            key={stop.offset}
+                                            offset={stop.offset}
+                                            stopColor={fade.color}
+                                            stopOpacity={stop.opacity}
+                                        />
+                                    ))}
+                                </RadialGradient>
+                            ))}
                         </Defs>
 
-                        {/* Selection circle */}
+                        {/* Menu area */}
                         <Circle
                             cx={MENU_RADIUS}
                             cy={MENU_RADIUS}
-                            r={MENU_RADIUS}
-                            fill={Colors.dark.backgroundShifted}
-                            fillOpacity={1}
+                            r={SURFACE_RADIUS}
+                            fill="url(#surfaceFade)"
+                            fillOpacity={SURFACE_OPACITY}
                         />
 
                         {/* Highlighted sector */}
