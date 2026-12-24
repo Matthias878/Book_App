@@ -1,3 +1,4 @@
+// path: src/app/library_screen.tsx
 import { router } from 'expo-router';
 import { useState, useSyncExternalStore } from 'react';
 import { useWindowDimensions, View } from 'react-native';
@@ -78,7 +79,7 @@ if (selection === 'tap') {
     if (!id) return;
 
     router.push({
-        pathname: '/scanner',
+        pathname: '/library_pages/scanner',
         params: { category: id },
     });
     return;
@@ -87,13 +88,13 @@ if (selection === 'tap') {
         if (!selection || !id) return;
 
         if (selection === 'up') {
-            router.push('/create_library');
+            router.push('/library_pages/create_library');
             return;
         }
 
         if (selection === 'down') {
             router.push({
-                pathname: '/create_shelf',
+                pathname: '/library_pages/create_shelf',
                 params: { category: id },
             });
             return;
@@ -101,7 +102,7 @@ if (selection === 'tap') {
 
         if (selection === 'left') {
             router.push({
-                pathname: '/add-by-isbn/[id]',
+                pathname: '/library_pages/add-by-isbn/[id]',
                 params: { id },
             });
             return;
@@ -109,7 +110,7 @@ if (selection === 'tap') {
 
         if (selection === 'right') {
             router.push({
-                pathname: '/create_book',
+                pathname: '/library_pages/create_book',
                 params: { libraryId: id },
             });
         }
@@ -121,7 +122,7 @@ if (selection === 'tap') {
 
     // Tapping the library that is already selected opens its details.
     function handleLibrarySelect(id: string) {
-        if (id === activeLibrary?.id) router.push('/library_details');
+        if (id === activeLibrary?.id) router.push('/library_pages/library_details');
         else setActiveLibrary(id);
     }
 

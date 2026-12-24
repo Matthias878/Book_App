@@ -1,3 +1,4 @@
+// path: src/styles/theme.tsx
 import {
   Platform,
   StyleSheet,

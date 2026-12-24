@@ -1,4 +1,4 @@
-// path: src/app/scanner.tsx
+// path: src/app/library_pages/scanner.tsx
 import TextRecognition from '@react-native-ml-kit/text-recognition';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
@@ -15,7 +15,7 @@ const SCAN_INTERVAL_MS = 500;
 const sleep = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
 
 export default function AddEntryScreen() {
-  // Assumption: `category` is the library id that /add-by-isbn/[id] expects.
+  // Assumption: `category` is the library id that /library_pages/add-by-isbn/[id] expects.
   const { category } = useLocalSearchParams<{ category?: string }>();
   const libraryId = Array.isArray(category) ? category[0] : category ?? '';
 
@@ -33,7 +33,7 @@ export default function AddEntryScreen() {
       handled.current = true;
 
       router.replace({
-        pathname: '/add-by-isbn/[id]',
+        pathname: '/library_pages/add-by-isbn/[id]',
         params: { id: libraryId, isbn },
       });
     },

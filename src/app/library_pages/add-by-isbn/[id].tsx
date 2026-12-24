@@ -1,4 +1,4 @@
-// path: src/app/add-by-isbn/[id].tsx
+// path: src/app/library_pages/add-by-isbn/[id].tsx
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { BookOpenText as BookIcon } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
@@ -9,7 +9,7 @@ import { addBook, libraries } from '@/constants/library';
 import { isValidIsbn, normalizeIsbn, useBookByIsbn } from '@/hooks/ISBN_hook';
 
 export default function AddByIsbnScreen() {
-  // Route: /add-by-isbn/<libraryId>?isbn=<scanned isbn, optional>
+  // Route: /library_pages/add-by-isbn/<libraryId>?isbn=<scanned isbn, optional>
   const params = useLocalSearchParams<{ id: string; isbn?: string }>();
   const libraryId = Array.isArray(params.id) ? params.id[0] : params.id;
   const scannedIsbn = Array.isArray(params.isbn) ? params.isbn[0] : params.isbn;

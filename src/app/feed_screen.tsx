@@ -1,4 +1,4 @@
-// path: src/app/feed.tsx
+// path: src/app/feed_screen.tsx
 import { StyleSheet } from 'react-native';
 
 import { ThemedText, ThemedView } from '@/styles/theme';

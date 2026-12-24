@@ -1,4 +1,4 @@
-// path: src/components/radial_menu.tsx
+// path: src/components/UI/radial_menu.tsx
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useRef, useState } from 'react';
 import {

@@ -1,3 +1,4 @@
+// path: src/constants/book.ts
 export type Book = {
     id: string;
     title: string;

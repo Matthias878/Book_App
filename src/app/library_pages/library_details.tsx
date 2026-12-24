@@ -1,4 +1,4 @@
-// path: src/app/library_details.tsx
+// path: src/app/library_pages/library_details.tsx
 import { StyleSheet } from 'react-native';
 
 import { ThemedText, ThemedView } from '@/styles/theme';

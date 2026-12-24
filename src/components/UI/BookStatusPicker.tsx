@@ -1,4 +1,4 @@
-// path: src/components/BookStatusPicker.tsx
+// path: src/components/UI/BookStatusPicker.tsx
 import * as Haptics from 'expo-haptics';
 import type { ComponentRef } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';

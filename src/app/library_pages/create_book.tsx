@@ -1,4 +1,4 @@
-// path: src/app/create_book.tsx
+// path: src/app/library_pages/create_book.tsx
 import { router, useLocalSearchParams } from 'expo-router';
 import { BookOpenText as BookIcon } from 'lucide-react-native';
 import { useState } from 'react';
@@ -8,7 +8,7 @@ import { addBook } from '@/constants/library';
 import { isValidIsbn, normalizeIsbn } from '@/hooks/ISBN_hook';
 
 export default function NewBookScreen() {
-  // Route: /create_book?libraryId=<library the book is added to>
+  // Route: /library_pages/create_book?libraryId=<library the book is added to>
   const { libraryId } = useLocalSearchParams<{ libraryId: string }>();
   const [title, setTitle] = useState('');
   const [author, setAuthor] = useState('');

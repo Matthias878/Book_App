@@ -1,4 +1,4 @@
-// path: src/app/create_shelf.tsx
+// path: src/app/library_pages/create_shelf.tsx
 import { router } from 'expo-router';
 import { useState, useSyncExternalStore } from 'react';
 import {
