@@ -143,7 +143,17 @@ if (selection === 'tap') {
                         edges={['top']}
                     >
 
-                        {/* Library selector */}
+                        {/* Books */}
+
+                        <BookList
+                            key={activeLibrary.id}
+                            shelves={activeLibrary.shelves}
+                            books={activeLibrary.books}
+                            onReorderShelves={shelves => reorderShelves(activeLibrary.id, shelves)}
+                            onReorder={books => setBooks(activeLibrary.id, books)}
+                        />
+
+                        {/* Library selector, floating above the books */}
 
                         <View style={homeStyles.libraryContainer}>
                             <LibrarySelector
@@ -153,17 +163,6 @@ if (selection === 'tap') {
                                 onReorder={reorderLibraries}
                             />
                         </View>
-
-                        {/* Books */}
-
-                        <BookList
-                            key={activeLibrary.id}
-                            shelves={activeLibrary.shelves}
-                            books={activeLibrary.books}
-                            title={activeLibrary.name}
-                            onReorderShelves={shelves => reorderShelves(activeLibrary.id, shelves)}
-                            onReorder={books => setBooks(activeLibrary.id, books)}
-                        />
 
                     </SafeAreaView>
                 </GestureDetector>

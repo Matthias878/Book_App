@@ -8,7 +8,16 @@ import Animated, { useAnimatedRef } from 'react-native-reanimated';
 
 import { JiggleContext, Reorderable } from '@/components/Reorderable';
 import { Library } from '@/constants/library';
-import { Sizes, librarySelectorStyles as styles, ThemedText } from '@/styles/theme';
+import {
+  libraryChipTransition,
+  LibrarySelectorDesign,
+  Sizes,
+  librarySelectorStyles as styles,
+  ThemedText,
+} from '@/styles/theme';
+
+/** How long the bar is left alone before the selected library takes up most of it. */
+const WIDEN_AFTER_MS = 3000;
 
 type Props = {
   libraries: Library[];
@@ -28,20 +37,39 @@ export function LibrarySelector({
   const { jiggling } = use(JiggleContext);
   const activeId = libraries[activeIndex]?.id;
 
-  const itemWidth = width / 3;
+  const [scrolling, setScrolling] = useState(false);
+  /** The library that takes up most of the bar, if any. */
+  const [wideId, setWideId] = useState<string | null>(null);
+  const wide = wideId === activeId;
 
+  const itemWidth = width * LibrarySelectorDesign.itemShare;
+  const activeWidth = wide ? width * LibrarySelectorDesign.wideShare : itemWidth;
+
+  // Selecting, scrolling or moving a library shows the others again and restarts the wait.
+  useEffect(() => {
+    if (!activeId || scrolling || jiggling) return;
+
+    const timer = setTimeout(() => setWideId(activeId), WIDEN_AFTER_MS);
+
+    return () => {
+      clearTimeout(timer);
+      setWideId(null);
+    };
+  }, [activeId, scrolling, jiggling]);
+
+  /** Centers the selected library, as far as the ends of the list allow. */
   function scrollToActive(animated = true) {
-    if (!itemWidth || !libraries.length) return;
+    if (!itemWidth || !libraries.length || scrolling) return;
 
     const maxOffset = Math.max(
       0,
-      (libraries.length - 3) * itemWidth
+      (libraries.length - 1) * itemWidth + activeWidth - width
     );
 
     const offset = Math.max(
       0,
       Math.min(
-        activeIndex * itemWidth - itemWidth,
+        activeIndex * itemWidth + (activeWidth - width) / 2,
         maxOffset
       )
     );
@@ -54,7 +82,7 @@ export function LibrarySelector({
 
   useEffect(() => {
     scrollToActive();
-  }, [activeId, width, libraries.length]);
+  }, [activeId, width, libraries.length, wide]);
 
   return (
     <View
@@ -63,53 +91,60 @@ export function LibrarySelector({
         setWidth(event.nativeEvent.layout.width)
       }
     >
-      <Animated.ScrollView
-        ref={scrollRef}
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        onContentSizeChange={() => scrollToActive()}
-      >
-        <Reorderable
-          data={libraries}
-          rowHeight={Sizes.tabHeight}
-          scrollRef={scrollRef}
-          onReorder={onReorder}
-          renderItem={(item) => {
-            const selected = item.id === activeId;
+      {width > 0 && (
+        <Animated.ScrollView
+          ref={scrollRef}
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          onContentSizeChange={() => scrollToActive()}
+          onScrollBeginDrag={() => setScrolling(true)}
+          onScrollEndDrag={() => setScrolling(false)}
+        >
+          <Reorderable
+            data={libraries}
+            rowHeight={Sizes.tabHeight}
+            scrollRef={scrollRef}
+            onReorder={onReorder}
+            renderItem={(item) => {
+              const selected = item.id === activeId;
+              const ownWidth = selected ? activeWidth : itemWidth;
 
-            return (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityState={{ selected }}
-                onPress={jiggling ? undefined : () => onSelect(item.id)}
-                style={[
-                  styles.libraryItem,
-                  { width: itemWidth },
-                ]}
-              >
-                <View
+              return (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  onPress={jiggling ? undefined : () => onSelect(item.id)}
                   style={[
-                    styles.libraryChip,
-                    selected && styles.libraryChipSelected,
+                    styles.libraryItem,
+                    { width: ownWidth },
                   ]}
                 >
-                  <ThemedText
-                    type="smallBold"
-                    themeColor={
-                      selected ? 'text' : 'textSecondary'
-                    }
-                    numberOfLines={1}
-                    ellipsizeMode="tail"
-                    style={styles.libraryName}
+                  <Animated.View
+                    style={[
+                      styles.libraryChip,
+                      selected && styles.libraryChipSelected,
+                      { width: ownWidth - 2 * LibrarySelectorDesign.itemPadding },
+                      libraryChipTransition,
+                    ]}
                   >
-                    {item.name}
-                  </ThemedText>
-                </View>
-              </Pressable>
-            );
-          }}
-        />
-      </Animated.ScrollView>
+                    <ThemedText
+                      type="smallBold"
+                      themeColor={
+                        selected ? 'text' : 'textSecondary'
+                      }
+                      numberOfLines={selected && wide ? 2 : 1}
+                      ellipsizeMode="tail"
+                      style={styles.libraryName}
+                    >
+                      {item.name}
+                    </ThemedText>
+                  </Animated.View>
+                </Pressable>
+              );
+            }}
+          />
+        </Animated.ScrollView>
+      )}
     </View>
   );
 }

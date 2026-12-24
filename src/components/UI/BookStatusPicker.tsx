@@ -71,6 +71,7 @@ const {
     labelHeight: LABEL_HEIGHT,
     labelGap: LABEL_GAP,
     layerMargin: LAYER_MARGIN,
+    layerMarginTop: LAYER_MARGIN_TOP,
 } = StatusPickerDesign;
 
 // Collapsed (the little indicator inside the card)
@@ -316,7 +317,7 @@ function PickerContent({ picker, progress, selectedIndex }: PickerContentProps) 
 
     // Keep the expanded panel inside the list area.
     const half = PANEL_HEIGHT / 2;
-    const expandedCenterY = clamp(centerY, LAYER_MARGIN + half, layerHeight - LAYER_MARGIN - half);
+    const expandedCenterY = clamp(centerY, LAYER_MARGIN_TOP + half, layerHeight - LAYER_MARGIN - half);
 
     const backdropStyle = useAnimatedStyle(() => ({
         opacity: progress.value,

@@ -1,6 +1,7 @@
 // path: src/components/PostCard.tsx
 import { FlatList, View } from 'react-native';
 
+import { LineBelow } from '@/components/UI/line_below';
 import type { Post } from '@/constants/post';
 import {
     homeStyles,
@@ -23,9 +24,11 @@ type PostListProps = {
 
 type PostCardProps = {
     post: Post;
+    /** Whether a line separates the post from the one below it. */
+    separated: boolean;
 };
 
-function PostCard({ post }: PostCardProps) {
+function PostCard({ post, separated }: PostCardProps) {
     return (
         <View style={homeStyles.bookCard}>
 
@@ -50,6 +53,8 @@ function PostCard({ post }: PostCardProps) {
                 {post.text}
             </ThemedText>
 
+            {separated && <LineBelow />}
+
         </View>
     );
 }
@@ -63,20 +68,20 @@ export function PostList({ posts, title }: PostListProps) {
         <FlatList
             data={posts}
             keyExtractor={post => post.id}
-            renderItem={({ item }) => <PostCard post={item} />}
-            style={homeStyles.books}
+            renderItem={({ item, index }) => <PostCard post={item} separated={index < posts.length - 1} />}
+            style={styles.fill}
             contentContainerStyle={homeStyles.bookList}
             showsVerticalScrollIndicator={false}
             ListHeaderComponent={title ? (
                 <ThemedText
                     type="subtitle"
-                    style={styles.headerTitle}
+                    style={homeStyles.listTitle}
                 >
                     {title}
                 </ThemedText>
             ) : undefined}
             ListEmptyComponent={(
-                <ThemedText type="small" themeColor="textSecondary">
+                <ThemedText type="small" themeColor="textSecondary" style={homeStyles.listTitle}>
                     No posts yet
                 </ThemedText>
             )}

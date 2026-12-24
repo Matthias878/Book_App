@@ -326,40 +326,44 @@ export const homeStyles = StyleSheet.create({
     flex: 1,
   },
 
+  // Floats above the books, which scroll underneath it.
   libraryContainer: {
-    paddingHorizontal: Spacing.four,
-  },
-
-  books: {
-    flex: 1,
-    marginTop: Spacing.four,
+    position: 'absolute',
+    top: 0,
+    left: Spacing.three,
+    right: Spacing.three,
   },
 
   bookList: {
-    paddingHorizontal: Spacing.four,
+    paddingHorizontal: Spacing.two,
+    paddingTop: Spacing.three,
     paddingBottom: 120,
-    gap: Spacing.two,
+  },
+
+  belowLibraryBar: {
+    paddingTop: Sizes.tabHeight + Spacing.two,
+  },
+
+  listTitle: {
+    paddingHorizontal: Spacing.three,
   },
 
   bookCard: {
-    backgroundColor: Colors.dark.backgroundShifted,
-    borderRadius: Spacing.three,
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.three,
     gap: Spacing.half,
+  },
+
+  // Hides what is below the book.
+  draggedBook: {
+    backgroundColor: Colors.dark.background,
+    borderRadius: Radius.small,
   },
 
   bookRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-  },
-
-  shelf: {
-    borderWidth: 1,
-    borderColor: Colors.dark.text,
-    borderRadius: Radius.medium,
-    paddingHorizontal: Spacing.two,
   },
 
   shelfHeader: {
@@ -375,13 +379,14 @@ export const homeStyles = StyleSheet.create({
     flexShrink: 1,
   },
 
-  shelfBooks: {
-    paddingBottom: Spacing.two,
+  shelfEmpty: {
+    paddingHorizontal: Spacing.three,
+    paddingBottom: Spacing.three,
   },
 
   dropTarget: {
     backgroundColor: Colors.dark.selected,
-    borderRadius: Radius.medium,
+    borderRadius: Radius.small,
   },
 
   actionArea: {
@@ -434,8 +439,55 @@ export const homeStyles = StyleSheet.create({
 });
 
 // ============================================================
+// LINE BELOW AN ITEM
+// ============================================================
+
+const lineWidth = 1;
+
+export const lineBelowStyles = StyleSheet.create({
+  bentUp: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: Radius.small,
+    borderBottomWidth: lineWidth,
+    borderBottomLeftRadius: Radius.small,
+    borderBottomRightRadius: Radius.small,
+  },
+
+  // Reaches into the next item. Its straight part lies exactly on the one of `bentUp`.
+  bentDown: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: lineWidth - Radius.small,
+    height: Radius.small,
+    borderTopWidth: lineWidth,
+    borderTopLeftRadius: Radius.small,
+    borderTopRightRadius: Radius.small,
+  },
+});
+
+// ============================================================
 // LIBRARY SELECTOR
 // ============================================================
+
+const libraryItemPadding = 5;
+
+export const LibrarySelectorDesign = {
+  itemPadding: libraryItemPadding,
+  /** Share of the bar for each library, and for the selected one after a few seconds. */
+  itemShare: 1 / 3,
+  wideShare: 4 / 5,
+} as const;
+
+/** Takes as long as the libraries next to it need to move aside. */
+export const libraryChipTransition = {
+  transitionProperty: 'width',
+  transitionDuration: '300ms',
+  transitionTimingFunction: 'ease-in-out',
+} as const;
 
 export const librarySelectorStyles = StyleSheet.create({
   libraryBar: {
@@ -450,12 +502,11 @@ export const librarySelectorStyles = StyleSheet.create({
 
   libraryItem: {
     height: Sizes.tabHeight,
-    padding: 5,
+    padding: libraryItemPadding,
     justifyContent: 'center',
   },
 
   libraryChip: {
-    width: '100%',
     height: 46,
     borderRadius: 23,
     justifyContent: 'center',
@@ -477,12 +528,6 @@ export const librarySelectorStyles = StyleSheet.create({
 // ============================================================
 // REORDERABLE LISTS
 // ============================================================
-
-export const reorderableStyles = StyleSheet.create({
-  list: {
-    gap: Spacing.two,
-  },
-});
 
 function jiggle(from: string, to: string) {
   return {
@@ -522,6 +567,8 @@ export const StatusPickerDesign = {
   labelHeight: 20,
   labelGap: 14,
   layerMargin: 8,
+  /** Keeps the panel out from under the library bar. */
+  layerMarginTop: Sizes.tabHeight + 8,
 } as const;
 
 export const statusPickerStyles = StyleSheet.create({
