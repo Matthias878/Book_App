@@ -17,7 +17,14 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import type { Book } from '@/constants/book';
-import { Colors, ThemedText } from '@/styles/theme';
+import {
+    Appstyles,
+    Colors,
+    StatusColors,
+    StatusPickerDesign,
+    statusPickerStyles as styles,
+    ThemedText,
+} from '@/styles/theme';
 
 // --------------------------------------------------
 // Types
@@ -41,15 +48,7 @@ const STATUS_LABELS: Record<BookStatus, string> = {
     'sharable': 'Sharable',
 };
 
-const STATUS_COLORS: Record<BookStatus, string> = {
-    'to-read': '#8F9E3A',
-    'reading': Colors.dark.text,
-    'sharable': '#B69A42',
-};
-
 const INACTIVE_COLOR = Colors.dark.textSecondary;
-const PANEL_COLOR = Colors.dark.backgroundShifted;
-const BACKDROP_COLOR = 'rgba(0, 0, 0, 0.55)';
 
 // --------------------------------------------------
 // Geometry & timing
@@ -59,24 +58,28 @@ const LONG_PRESS_MS = 90;
 const OPEN_MS = 60;
 const CLOSE_MS = 150;
 
+const {
+    dotSmall: DOT_SMALL,
+    gapSmall: GAP_SMALL,
+    dotLarge: DOT_LARGE,
+    pitchLarge: PITCH_LARGE,
+    panelPaddingRight: PANEL_PADDING_RIGHT,
+    panelPaddingLeft: PANEL_PADDING_LEFT,
+    panelPaddingVertical: PANEL_PADDING_VERTICAL,
+    panelRadius: PANEL_RADIUS,
+    labelWidth: LABEL_WIDTH,
+    labelHeight: LABEL_HEIGHT,
+    labelGap: LABEL_GAP,
+    layerMargin: LAYER_MARGIN,
+} = StatusPickerDesign;
+
 // Collapsed (the little indicator inside the card)
-const DOT_SMALL = 11;
-const GAP_SMALL = 8;
 const PITCH_SMALL = DOT_SMALL + GAP_SMALL;
 const COLLAPSED_HEIGHT = BOOK_STATUSES.length * DOT_SMALL + (BOOK_STATUSES.length - 1) * GAP_SMALL;
 
 // Expanded (the overlay)
-const DOT_LARGE = 20;
-const PITCH_LARGE = 36; // distance between dot centers, also the swipe distance per step
-const PANEL_PADDING_RIGHT = 18;
-const PANEL_PADDING_LEFT = 12;
-const PANEL_PADDING_VERTICAL = 16;
-const LABEL_WIDTH = 100;
-const LABEL_HEIGHT = 20;
-const LABEL_GAP = 14;
 const PANEL_WIDTH = PANEL_PADDING_LEFT + LABEL_WIDTH + LABEL_GAP + DOT_LARGE + PANEL_PADDING_RIGHT;
 const PANEL_HEIGHT = (BOOK_STATUSES.length - 1) * PITCH_LARGE + DOT_LARGE + PANEL_PADDING_VERTICAL * 2;
-const LAYER_MARGIN = 8;
 
 const LAST_INDEX = BOOK_STATUSES.length - 1;
 
@@ -271,7 +274,7 @@ export function BookStatusIndicator({
                                 styles.dot,
                                 {
                                     backgroundColor:
-                                        status === item ? STATUS_COLORS[item] : INACTIVE_COLOR,
+                                        status === item ? StatusColors[item] : INACTIVE_COLOR,
                                 },
                             ]}
                         />
@@ -293,7 +296,7 @@ export function BookStatusPickerOverlay({ statusPicker }: { statusPicker: BookSt
         <View
             ref={layerRef}
             collapsable={false}
-            style={[StyleSheet.absoluteFill, styles.noTouches]}
+            style={[StyleSheet.absoluteFill, Appstyles.noTouches]}
         >
             {picker ? (
                 <PickerContent picker={picker} progress={progress} selectedIndex={selectedIndex} />
@@ -330,7 +333,7 @@ function PickerContent({ picker, progress, selectedIndex }: PickerContentProps) 
             height,
             left: right - width,
             top: cy - height / 2,
-            borderRadius: interpolate(p, [0, 1], [DOT_SMALL / 2, 24]),
+            borderRadius: interpolate(p, [0, 1], [DOT_SMALL / 2, PANEL_RADIUS]),
             opacity: interpolate(p, [0, 0.5], [0, 1], Extrapolation.CLAMP),
         };
     });
@@ -375,7 +378,7 @@ function PickerRow({
     selectedIndex,
 }: PickerRowProps) {
     const status = BOOK_STATUSES[index];
-    const activeColor = STATUS_COLORS[status];
+    const activeColor = StatusColors[status];
     const offset = index - LAST_INDEX / 2;
 
     const active = useDerivedValue(() =>
@@ -427,51 +430,3 @@ function PickerRow({
         </>
     );
 }
-
-// --------------------------------------------------
-// Styles
-// --------------------------------------------------
-
-const styles = StyleSheet.create({
-    dots: {
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: GAP_SMALL,
-    },
-    hidden: {
-        opacity: 0,
-    },
-    dot: {
-        width: DOT_SMALL,
-        height: DOT_SMALL,
-        borderRadius: 6,
-    },
-    noTouches: {
-        pointerEvents: 'none',
-    },
-    absolute: {
-        position: 'absolute',
-    },
-    backdrop: {
-        backgroundColor: BACKDROP_COLOR,
-    },
-    panel: {
-        position: 'absolute',
-        backgroundColor: PANEL_COLOR,
-        borderWidth: StyleSheet.hairlineWidth,
-        borderColor: 'rgba(255, 255, 255, 0.12)',
-        shadowColor: '#000',
-        shadowOpacity: 0.35,
-        shadowRadius: 16,
-        shadowOffset: { width: 0, height: 8 },
-    },
-    label: {
-        position: 'absolute',
-        width: LABEL_WIDTH,
-        height: LABEL_HEIGHT,
-        justifyContent: 'center',
-    },
-    labelText: {
-        textAlign: 'right',
-    },
-});

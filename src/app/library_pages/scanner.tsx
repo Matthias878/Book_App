@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Colors, ThemedText } from '@/styles/theme';
+import { Colors, scannerStyles as styles, ThemedText } from '@/styles/theme';
 import { extractIsbnFromText, isBookEan } from '@/utils/isbn-from-text';
 
 // How long to wait between two OCR attempts.
@@ -78,16 +78,16 @@ export default function AddEntryScreen() {
 
   // --- Permission states ---------------------------------------------------
   if (!permission) {
-    return <View style={local.fill} />;
+    return <View style={styles.screen} />;
   }
 
   if (!permission.granted) {
     return (
-      <SafeAreaView style={[local.fill, local.center]}>
-        <ThemedText style={local.centerText}>
+      <SafeAreaView style={[styles.screen, styles.permission]}>
+        <ThemedText style={styles.permissionText}>
           Camera access is needed to scan the ISBN.
         </ThemedText>
-        <Pressable style={local.button} onPress={requestPermission}>
+        <Pressable style={styles.button} onPress={requestPermission}>
           <ThemedText>Allow camera</ThemedText>
         </Pressable>
       </SafeAreaView>
@@ -96,7 +96,7 @@ export default function AddEntryScreen() {
 
   // --- Scanner -------------------------------------------------------------
   return (
-    <View style={local.fill}>
+    <View style={styles.screen}>
       <CameraView
         ref={cameraRef}
         style={StyleSheet.absoluteFill}
@@ -109,56 +109,20 @@ export default function AddEntryScreen() {
         }}
       />
 
-      <SafeAreaView style={local.overlay} pointerEvents="box-none">
-        <View style={local.frame} />
+      <SafeAreaView style={styles.overlay} pointerEvents="box-none">
+        <View style={styles.frame} />
 
-        <View style={local.hintBox}>
+        <View style={styles.hintBox}>
           <ActivityIndicator color={Colors.dark.text} />
-          <ThemedText style={local.hint}>
+          <ThemedText style={styles.hint}>
             Hold the line with “ISBN” inside the frame
           </ThemedText>
         </View>
 
-        <Pressable style={local.button} onPress={() => router.back()}>
+        <Pressable style={styles.button} onPress={() => router.back()}>
           <ThemedText>Cancel</ThemedText>
         </Pressable>
       </SafeAreaView>
     </View>
   );
 }
-
-const local = StyleSheet.create({
-  fill: { flex: 1, backgroundColor: '#000' },
-  center: { justifyContent: 'center', alignItems: 'center', padding: 24, gap: 16 },
-  centerText: { textAlign: 'center' },
-  overlay: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 24,
-  },
-  frame: {
-    marginTop: 80,
-    width: '85%',
-    height: 110,
-    borderWidth: 2,
-    borderColor: '#FFFFFF',
-    borderRadius: 12,
-  },
-  hintBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 12,
-    backgroundColor: 'rgba(0,0,0,0.6)',
-  },
-  hint: { color: '#FFFFFF' },
-  button: {
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    borderRadius: 12,
-    backgroundColor: 'rgba(0,0,0,0.6)',
-  },
-});

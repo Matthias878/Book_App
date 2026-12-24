@@ -8,7 +8,6 @@ import {
   type ViewProps,
 } from 'react-native';
 
-import '@/global.css';
 import { useTheme } from '@/hooks/use-theme';
 
 // ============================================================
@@ -27,6 +26,25 @@ export const Colors = {
 
 export type ThemeColor = keyof typeof Colors.dark;
 
+/** Colors outside the palette, each for one purpose. */
+export const ExtraColors = {
+  black: '#000000',
+  white: '#FFFFFF',
+  /** Darkens the screen behind something that opened on top of it. */
+  backdrop: 'rgba(0, 0, 0, 0.55)',
+  /** Behind text and buttons on the camera picture. */
+  cameraOverlay: 'rgba(0, 0, 0, 0.6)',
+  panelBorder: 'rgba(255, 255, 255, 0.12)',
+  error: '#E5484D',
+} as const;
+
+/** The dot of each book status. */
+export const StatusColors = {
+  'to-read': '#8F9E3A',
+  'reading': Colors.dark.text,
+  'sharable': '#B69A42',
+} as const;
+
 // ============================================================
 // FONTS
 // ============================================================
@@ -39,10 +57,10 @@ export const Fonts = Platform.select({
     mono: 'ui-monospace',
   },
   web: {
-    sans: 'var(--font-display)',
-    serif: 'var(--font-serif)',
-    rounded: 'var(--font-rounded)',
-    mono: 'var(--font-mono)',
+    sans: 'Spline Sans, Inter, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji, Segoe UI Symbol, Noto Color Emoji',
+    serif: "Georgia, 'Times New Roman', serif",
+    rounded: "'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Meiryo, 'MS PGothic', sans-serif",
+    mono: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, Courier New, monospace',
   },
   default: {
     sans: 'normal',
@@ -76,6 +94,7 @@ export const Radius = {
 
 export const Sizes = {
   icon: 48,
+  headerIcon: 21,
   inputHeight: 52,
   buttonHeight: 48,
   tabHeight: 56,
@@ -195,6 +214,24 @@ export function ThemedView({
 // ============================================================
 
 export const Appstyles = StyleSheet.create({
+  background: {
+    backgroundColor: Colors.dark.background,
+  },
+
+  fill: {
+    flex: 1,
+  },
+
+  centeredScreen: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  noTouches: {
+    pointerEvents: 'none',
+  },
+
   iconContainer: {
     width: Sizes.icon,
     height: Sizes.icon,
@@ -232,6 +269,12 @@ export const Appstyles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
   },
+
+  buttonRow: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+
   container: {
     flex: 1,
     backgroundColor: Colors.dark.background,
@@ -261,6 +304,11 @@ export const Appstyles = StyleSheet.create({
     letterSpacing: 1.2,
     color: Colors.dark.textSecondary,
     marginBottom: 9,
+  },
+
+  error: {
+    marginTop: Spacing.three,
+    color: ExtraColors.error,
   },
 });
 
@@ -299,6 +347,12 @@ export const homeStyles = StyleSheet.create({
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.three,
     gap: Spacing.half,
+  },
+
+  bookRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
   },
 
   shelf: {
@@ -385,6 +439,7 @@ export const homeStyles = StyleSheet.create({
 
 export const librarySelectorStyles = StyleSheet.create({
   libraryBar: {
+    width: '100%',
     height: Sizes.tabHeight,
     alignSelf: 'center',
     borderRadius: Radius.large,
@@ -416,5 +471,249 @@ export const librarySelectorStyles = StyleSheet.create({
   libraryName: {
     textAlign: 'center',
     flexShrink: 1,
+  },
+});
+
+// ============================================================
+// REORDERABLE LISTS
+// ============================================================
+
+export const reorderableStyles = StyleSheet.create({
+  list: {
+    gap: Spacing.two,
+  },
+});
+
+function jiggle(from: string, to: string) {
+  return {
+    animationName: {
+      from: { transform: [{ rotate: from }] },
+      to: { transform: [{ rotate: to }] },
+    },
+    animationDuration: '130ms',
+    animationIterationCount: 'infinite',
+    animationDirection: 'alternate',
+    animationTimingFunction: 'ease-in-out',
+  } as const;
+}
+
+// Neighbours turn in opposite directions.
+export const jiggleLeft = jiggle('-0.6deg', '0.6deg');
+export const jiggleRight = jiggle('0.6deg', '-0.6deg');
+
+// ============================================================
+// BOOK STATUS PICKER
+// ============================================================
+
+export const StatusPickerDesign = {
+  // Collapsed (the little indicator inside the card)
+  dotSmall: 11,
+  gapSmall: 8,
+
+  // Expanded (the overlay)
+  dotLarge: 20,
+  /** Distance between dot centers, also the swipe distance per step. */
+  pitchLarge: 36,
+  panelPaddingRight: 18,
+  panelPaddingLeft: 12,
+  panelPaddingVertical: 16,
+  panelRadius: 24,
+  labelWidth: 100,
+  labelHeight: 20,
+  labelGap: 14,
+  layerMargin: 8,
+} as const;
+
+export const statusPickerStyles = StyleSheet.create({
+  dots: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: StatusPickerDesign.gapSmall,
+  },
+
+  hidden: {
+    opacity: 0,
+  },
+
+  dot: {
+    width: StatusPickerDesign.dotSmall,
+    height: StatusPickerDesign.dotSmall,
+    borderRadius: 6,
+  },
+
+  absolute: {
+    position: 'absolute',
+  },
+
+  backdrop: {
+    backgroundColor: ExtraColors.backdrop,
+  },
+
+  panel: {
+    position: 'absolute',
+    backgroundColor: Colors.dark.backgroundShifted,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: ExtraColors.panelBorder,
+    shadowColor: ExtraColors.black,
+    shadowOpacity: 0.35,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 8 },
+  },
+
+  label: {
+    position: 'absolute',
+    width: StatusPickerDesign.labelWidth,
+    height: StatusPickerDesign.labelHeight,
+    justifyContent: 'center',
+  },
+
+  labelText: {
+    textAlign: 'right',
+  },
+});
+
+// ============================================================
+// RADIAL MENU
+// ============================================================
+
+// Selection circle
+const menuRadius = 150;
+// Inner circle ("none" zone)
+const menuInnerRadius = 46;
+// Where the soft edge around the menu ends
+const menuSurfaceRadius = menuRadius + 60;
+
+export const RadialMenuDesign = {
+  radius: menuRadius,
+
+  innerRadius: menuInnerRadius,
+  innerStrokeWidth: 2,
+  innerStrokeOpacity: 0.9,
+
+  // Soft edge: the menu area is black and dissolves into the darkened screen.
+  // It must not be lighter than its surroundings, otherwise the soft edge looks
+  // like a glow. Done with gradients instead of expo-blur, so it also works on Android.
+  surfaceColor: ExtraColors.black,
+  surfaceOpacity: 0.94,
+  surfaceFadeStart: menuRadius - 50,
+  surfaceRadius: menuSurfaceRadius,
+
+  // The highlighted sector fades out towards the edge of the menu.
+  sectorFadeStart: 85,
+  sectorOpacity: 0.3,
+  sectorFillOpacity: 0.9,
+
+  separatorWidth: 2,
+  separatorStops: [
+    { offset: 0, opacity: 0.9 },
+    { offset: 0.3, opacity: 0.7 },
+    { offset: 0.6, opacity: 0.4 },
+    { offset: 0.85, opacity: 0.12 },
+    { offset: 1, opacity: 0 },
+  ],
+
+  labelRadius: menuInnerRadius + (menuRadius - menuInnerRadius) * 0.56,
+  labelWidth: 76,
+  labelHeight: 56,
+} as const;
+
+export const radialMenuStyles = StyleSheet.create({
+  backdrop: {
+    zIndex: 5,
+    backgroundColor: ExtraColors.backdrop,
+  },
+
+  menu: {
+    position: 'absolute',
+    width: menuRadius * 2,
+    height: menuRadius * 2,
+    zIndex: 10,
+  },
+
+  // The drawing is larger than the menu, so the soft edge is not cut off.
+  canvas: {
+    position: 'absolute',
+    top: menuRadius - menuSurfaceRadius,
+    left: menuRadius - menuSurfaceRadius,
+  },
+
+  label: {
+    position: 'absolute',
+    width: RadialMenuDesign.labelWidth,
+    height: RadialMenuDesign.labelHeight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  // The padding keeps descenders (the "y" in "library") from being cut off.
+  labelText: {
+    textAlign: 'center',
+    paddingVertical: 4,
+  },
+
+  plusAnchor: {
+    position: 'absolute',
+    width: Sizes.buttonHeight,
+    height: Sizes.buttonHeight,
+    zIndex: 20,
+  },
+});
+
+// ============================================================
+// SCANNER
+// ============================================================
+
+export const scannerStyles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: ExtraColors.black,
+  },
+
+  permission: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 24,
+    gap: 16,
+  },
+
+  permissionText: {
+    textAlign: 'center',
+  },
+
+  overlay: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 24,
+  },
+
+  frame: {
+    marginTop: 80,
+    width: '85%',
+    height: 110,
+    borderWidth: 2,
+    borderColor: ExtraColors.white,
+    borderRadius: Radius.small,
+  },
+
+  hintBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: Radius.small,
+    backgroundColor: ExtraColors.cameraOverlay,
+  },
+
+  hint: {
+    color: ExtraColors.white,
+  },
+
+  button: {
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    borderRadius: Radius.small,
+    backgroundColor: ExtraColors.cameraOverlay,
   },
 });

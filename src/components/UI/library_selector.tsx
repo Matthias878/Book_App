@@ -58,7 +58,7 @@ export function LibrarySelector({
 
   return (
     <View
-      style={[styles.libraryBar, { width: '100%' }]}
+      style={styles.libraryBar}
       onLayout={(event) =>
         setWidth(event.nativeEvent.layout.width)
       }

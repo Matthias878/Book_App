@@ -6,14 +6,13 @@ import {
   KeyboardAvoidingView,
   Pressable,
   ScrollView,
-  StyleSheet,
   TextInput,
   View,
   type TextInputProps,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Colors, Appstyles as styles, ThemedText } from '@/styles/theme';
+import { Colors, Sizes, Appstyles as styles, ThemedText } from '@/styles/theme';
 
 type FormScreenProps = {
   icon: LucideIcon;
@@ -40,12 +39,12 @@ export function FormScreen({
 }: FormScreenProps) {
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <KeyboardAvoidingView behavior="padding" style={local.fill}>
+      <KeyboardAvoidingView behavior="padding" style={styles.fill}>
         <ScrollView keyboardShouldPersistTaps="handled">
 
           <View style={styles.headerContainer}>
             <View style={styles.iconContainer}>
-              <Icon size={21} color={Colors.dark.text} strokeWidth={2} />
+              <Icon size={Sizes.headerIcon} color={Colors.dark.text} strokeWidth={2} />
             </View>
 
             <ThemedText type="subtitle" style={styles.headerTitle}>
@@ -74,7 +73,7 @@ export function FormScreen({
           </Pressable>
 
           {error && (
-            <ThemedText style={local.error}>
+            <ThemedText style={styles.error}>
               {error}
             </ThemedText>
           )}
@@ -101,11 +100,3 @@ export function FormField({ label, ...input }: TextInputProps & { label: string 
     </View>
   );
 }
-
-const local = StyleSheet.create({
-  fill: { flex: 1 },
-  error: {
-    marginTop: 16,
-    color: '#E5484D',
-  },
-});

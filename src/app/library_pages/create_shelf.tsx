@@ -15,7 +15,7 @@ import {
     subscribeLibraries
 } from '@/constants/library';
 
-import { Colors, Appstyles as styles, ThemedText } from '@/styles/theme';
+import { Colors, Sizes, Appstyles as styles, ThemedText } from '@/styles/theme';
 import { Library as LibraryIcon } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -44,7 +44,7 @@ function ShelfButton({ label, onPress, disabled = false, fill = false }: ShelfBu
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
-        fill && { flex: 1 },
+        fill && styles.fill,
         pressed && styles.buttonPressed,
         disabled && styles.buttonDisabled,
       ]}
@@ -92,7 +92,7 @@ export default function NewShelfScreen() {
       <View style={styles.headerContainer}>
         <View style={styles.iconContainer}>
           <LibraryIcon
-            size={21}
+            size={Sizes.headerIcon}
             color={Colors.dark.text}
             strokeWidth={2}
           />
@@ -121,7 +121,7 @@ export default function NewShelfScreen() {
 
       {/* A number could be a name or an amount, so offer both */}
       {shelfCount !== null ? (
-        <View style={{ flexDirection: 'row', gap: 12 }}>
+        <View style={styles.buttonRow}>
           <ShelfButton
             fill
             label={nameTaken ? `"${trimmedName}" exists` : `Name it "${trimmedName}"`}

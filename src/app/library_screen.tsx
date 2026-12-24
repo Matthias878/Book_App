@@ -6,7 +6,6 @@ import { GestureDetector, GestureHandlerRootView, useTapGesture } from 'react-na
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
-    MENU_RADIUS,
     RadialMenu,
     RadialMenuSelection,
 } from '@/components/UI/radial_menu';
@@ -24,7 +23,7 @@ import {
     subscribeLibraries,
 } from '@/constants/library';
 
-import { homeStyles } from '@/styles/theme';
+import { homeStyles, RadialMenuDesign } from '@/styles/theme';
 
 // --------------------------------------------------
 // Home screen
@@ -65,7 +64,7 @@ export default function HomeScreen() {
     const menuCenter = {
         x: width / 2,
         // The opened menu has to fit on the screen.
-        y: Math.min(height * 0.8, height - bottom - MENU_RADIUS),
+        y: Math.min(height * 0.8, height - bottom - RadialMenuDesign.radius),
     };
 
     // ------------------------------------------------

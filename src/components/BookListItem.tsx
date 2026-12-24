@@ -54,9 +54,9 @@ function BookListItem({ book, hidden, controller, onStatusChange }: BookListItem
     return (
         <View style={homeStyles.bookCard}>
 
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <View style={homeStyles.bookRow}>
 
-                <View style={{ flex: 1 }}>
+                <View style={styles.fill}>
 
                     <ThemedText>
                         {book.title}
@@ -71,7 +71,7 @@ function BookListItem({ book, hidden, controller, onStatusChange }: BookListItem
 
                 </View>
 
-                <View style={{ pointerEvents: jiggling ? 'none' : 'auto' }}>
+                <View style={jiggling && styles.noTouches}>
                     <BookStatusIndicator
                         bookId={book.id}
                         status={book.status ?? 'to-read'}
@@ -219,7 +219,7 @@ export function BookList({
     }
 
     return (
-        <View style={{ flex: 1 }}>
+        <View style={styles.fill}>
             <Sortable.MultiZoneProvider>
                 <Animated.ScrollView
                     ref={scrollRef}

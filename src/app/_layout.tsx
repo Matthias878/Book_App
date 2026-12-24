@@ -5,7 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
 import { useTilt } from '@/hooks/use-tilt';
-import { Colors } from '@/styles/theme';
+import { Appstyles } from '@/styles/theme';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -28,7 +28,7 @@ export default function RootLayout() {
       <Stack
         screenOptions={{
           headerShown: false,
-          contentStyle: { backgroundColor: Colors.dark.background },
+          contentStyle: Appstyles.background,
         }}
       />
     </ThemeProvider>
