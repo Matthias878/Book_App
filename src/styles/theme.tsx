@@ -316,6 +316,10 @@ export const Appstyles = StyleSheet.create({
 // HOME SCREEN
 // ============================================================
 
+// Distance of the library bar from the status bar and the camera.
+const libraryBarTop = Spacing.two;
+const libraryBarBottom = libraryBarTop + Sizes.tabHeight;
+
 export const homeStyles = StyleSheet.create({
   screen: {
     flex: 1,
@@ -329,7 +333,7 @@ export const homeStyles = StyleSheet.create({
   // Floats above the books, which scroll underneath it.
   libraryContainer: {
     position: 'absolute',
-    top: 0,
+    top: libraryBarTop,
     left: Spacing.three,
     right: Spacing.three,
   },
@@ -341,10 +345,10 @@ export const homeStyles = StyleSheet.create({
   },
 
   belowLibraryBar: {
-    paddingTop: Sizes.tabHeight + Spacing.two,
+    paddingTop: libraryBarBottom + Spacing.two,
   },
 
-  listTitle: {
+  listEmpty: {
     paddingHorizontal: Spacing.three,
   },
 
@@ -568,7 +572,7 @@ export const StatusPickerDesign = {
   labelGap: 14,
   layerMargin: 8,
   /** Keeps the panel out from under the library bar. */
-  layerMarginTop: Sizes.tabHeight + 8,
+  layerMarginTop: libraryBarBottom + 8,
 } as const;
 
 export const statusPickerStyles = StyleSheet.create({

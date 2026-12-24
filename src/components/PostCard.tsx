@@ -15,7 +15,6 @@ import {
 
 type PostListProps = {
     posts: Post[];
-    title?: string;
 };
 
 // --------------------------------------------------
@@ -63,7 +62,7 @@ function PostCard({ post, separated }: PostCardProps) {
 // Public post list component
 // --------------------------------------------------
 
-export function PostList({ posts, title }: PostListProps) {
+export function PostList({ posts }: PostListProps) {
     return (
         <FlatList
             data={posts}
@@ -72,16 +71,8 @@ export function PostList({ posts, title }: PostListProps) {
             style={styles.fill}
             contentContainerStyle={homeStyles.bookList}
             showsVerticalScrollIndicator={false}
-            ListHeaderComponent={title ? (
-                <ThemedText
-                    type="subtitle"
-                    style={homeStyles.listTitle}
-                >
-                    {title}
-                </ThemedText>
-            ) : undefined}
             ListEmptyComponent={(
-                <ThemedText type="small" themeColor="textSecondary" style={homeStyles.listTitle}>
+                <ThemedText type="small" themeColor="textSecondary" style={homeStyles.listEmpty}>
                     No posts yet
                 </ThemedText>
             )}

@@ -69,7 +69,7 @@ export default function FeedScreen() {
                 {/* Posts */}
 
                 {posts ? (
-                    <PostList posts={posts} title="Feed" />
+                    <PostList posts={posts} />
                 ) : (
                     <View style={styles.centeredScreen}>
                         <ThemedText type="small" themeColor="textSecondary">
