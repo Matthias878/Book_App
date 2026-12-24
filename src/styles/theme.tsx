@@ -316,13 +316,6 @@ export const Appstyles = StyleSheet.create({
 // HOME SCREEN
 // ============================================================
 
-/** A thin line below an item, which bends up a little at both ends. */
-const lineBelow = {
-  borderBottomWidth: 1,
-  borderBottomLeftRadius: Radius.small,
-  borderBottomRightRadius: Radius.small,
-} as const;
-
 export const homeStyles = StyleSheet.create({
   screen: {
     flex: 1,
@@ -356,31 +349,21 @@ export const homeStyles = StyleSheet.create({
   },
 
   bookCard: {
-    ...lineBelow,
-    borderColor: 'transparent',
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.three,
     gap: Spacing.half,
   },
 
-  separator: {
-    borderColor: Colors.dark.text,
-  },
-
   // Hides what is below the book.
   draggedBook: {
     backgroundColor: Colors.dark.background,
+    borderRadius: Radius.small,
   },
 
   bookRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-  },
-
-  shelf: {
-    ...lineBelow,
-    borderColor: Colors.dark.textSecondary,
   },
 
   shelfHeader: {
@@ -452,6 +435,37 @@ export const homeStyles = StyleSheet.create({
   backgroundColor: Colors.dark.text,
   alignItems: 'center',
   justifyContent: 'center',
+  },
+});
+
+// ============================================================
+// LINE BELOW AN ITEM
+// ============================================================
+
+const lineWidth = 1;
+
+export const lineBelowStyles = StyleSheet.create({
+  bentUp: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: Radius.small,
+    borderBottomWidth: lineWidth,
+    borderBottomLeftRadius: Radius.small,
+    borderBottomRightRadius: Radius.small,
+  },
+
+  // Reaches into the next item. Its straight part lies exactly on the one of `bentUp`.
+  bentDown: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: lineWidth - Radius.small,
+    height: Radius.small,
+    borderTopWidth: lineWidth,
+    borderTopLeftRadius: Radius.small,
+    borderTopRightRadius: Radius.small,
   },
 });
 

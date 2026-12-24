@@ -20,6 +20,7 @@ import {
     BookStatusPickerOverlay,
     useBookStatusPicker,
 } from '@/components/UI/BookStatusPicker';
+import { LineBelow } from '@/components/UI/line_below';
 
 // --------------------------------------------------
 // Types
@@ -54,13 +55,7 @@ function BookListItem({ book, separated, hidden, controller, onStatusChange }: B
     const dragged = useIsInPortalOutlet();
 
     return (
-        <View
-            style={[
-                homeStyles.bookCard,
-                separated && homeStyles.separator,
-                dragged && homeStyles.draggedBook,
-            ]}
-        >
+        <View style={[homeStyles.bookCard, dragged && homeStyles.draggedBook]}>
 
             <View style={homeStyles.bookRow}>
 
@@ -91,6 +86,8 @@ function BookListItem({ book, separated, hidden, controller, onStatusChange }: B
 
             </View>
 
+            {separated && <LineBelow />}
+
         </View>
     );
 }
@@ -111,7 +108,7 @@ function Shelf({ name, count, open, onToggle, children }: ShelfProps) {
     const { jiggling } = use(JiggleContext);
 
     return (
-        <View style={homeStyles.shelf}>
+        <View>
 
             {/* The shelf is dragged by its name, so that its books can be dragged on their own. */}
             <Sortable.Handle>
@@ -138,6 +135,8 @@ function Shelf({ name, count, open, onToggle, children }: ShelfProps) {
                     No books yet
                 </ThemedText>
             ))}
+
+            <LineBelow themeColor="textSecondary" />
 
         </View>
     );

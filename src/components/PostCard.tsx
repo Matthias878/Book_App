@@ -1,6 +1,7 @@
 // path: src/components/PostCard.tsx
 import { FlatList, View } from 'react-native';
 
+import { LineBelow } from '@/components/UI/line_below';
 import type { Post } from '@/constants/post';
 import {
     homeStyles,
@@ -29,7 +30,7 @@ type PostCardProps = {
 
 function PostCard({ post, separated }: PostCardProps) {
     return (
-        <View style={[homeStyles.bookCard, separated && homeStyles.separator]}>
+        <View style={homeStyles.bookCard}>
 
             <View style={homeStyles.bookRow}>
 
@@ -51,6 +52,8 @@ function PostCard({ post, separated }: PostCardProps) {
             <ThemedText>
                 {post.text}
             </ThemedText>
+
+            {separated && <LineBelow />}
 
         </View>
     );
