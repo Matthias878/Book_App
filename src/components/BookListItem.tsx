@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { use, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import Animated, { useAnimatedRef } from 'react-native-reanimated';
-import Sortable from 'react-native-sortables';
+import Sortable, { useIsInPortalOutlet } from 'react-native-sortables';
 
 import type { Book } from '@/constants/book';
 import { setBookStatus, type Shelf as ShelfData } from '@/constants/library';
@@ -28,7 +28,6 @@ import {
 type BookListProps = {
     shelves: ShelfData[];
     books: Book[];
-    title?: string;
     /** Receives all shelves after one was moved. */
     onReorderShelves: (shelves: ShelfData[]) => void;
     /** Receives all books after one was moved. */
@@ -43,16 +42,25 @@ type BookListProps = {
 
 type BookListItemProps = {
     book: Book;
+    /** Whether a line separates the book from the one below it. */
+    separated: boolean;
     hidden: boolean;
     controller: StatusPickerController;
     onStatusChange: (bookId: string, status: BookStatus) => void;
 };
 
-function BookListItem({ book, hidden, controller, onStatusChange }: BookListItemProps) {
+function BookListItem({ book, separated, hidden, controller, onStatusChange }: BookListItemProps) {
     const { jiggling } = use(JiggleContext);
+    const dragged = useIsInPortalOutlet();
 
     return (
-        <View style={homeStyles.bookCard}>
+        <View
+            style={[
+                homeStyles.bookCard,
+                separated && homeStyles.separator,
+                dragged && homeStyles.draggedBook,
+            ]}
+        >
 
             <View style={homeStyles.bookRow}>
 
@@ -88,7 +96,7 @@ function BookListItem({ book, hidden, controller, onStatusChange }: BookListItem
 }
 
 // --------------------------------------------------
-// Shelf: a thin outline around its name and books
+// Shelf: its name and books, closed by a line in its own color
 // --------------------------------------------------
 
 type ShelfProps = {
@@ -125,15 +133,11 @@ function Shelf({ name, count, open, onToggle, children }: ShelfProps) {
                 </Pressable>
             </Sortable.Handle>
 
-            {open && (
-                <View style={homeStyles.shelfBooks}>
-                    {count > 0 ? children : (
-                        <ThemedText type="small" themeColor="textSecondary">
-                            No books yet
-                        </ThemedText>
-                    )}
-                </View>
-            )}
+            {open && (count > 0 ? children : (
+                <ThemedText type="small" themeColor="textSecondary" style={homeStyles.shelfEmpty}>
+                    No books yet
+                </ThemedText>
+            ))}
 
         </View>
     );
@@ -149,7 +153,6 @@ const UNSHELVED = '';
 export function BookList({
     shelves,
     books,
-    title,
     onReorderShelves,
     onReorder,
     onStatusChange = setBookStatus,
@@ -199,16 +202,19 @@ export function BookList({
     }
 
     function renderBooks(shelfId: string) {
+        const shelfBooks = booksOn(shelfId);
+
         return (
             <Reorderable
-                data={booksOn(shelfId)}
+                data={shelfBooks}
                 scrollRef={scrollRef}
                 leavable
                 onDragStart={() => setDrag({ from: shelfId, over: shelfId })}
                 onReorder={(ordered, moved) => dropBook(shelfId, ordered, moved)}
-                renderItem={book => (
+                renderItem={(book, index) => (
                     <BookListItem
                         book={book}
+                        separated={index < shelfBooks.length - 1}
                         hidden={statusPicker.activeBookId === book.id}
                         controller={statusPicker.controller}
                         onStatusChange={onStatusChange}
@@ -223,20 +229,11 @@ export function BookList({
             <Sortable.MultiZoneProvider>
                 <Animated.ScrollView
                     ref={scrollRef}
-                    style={homeStyles.books}
-                    contentContainerStyle={homeStyles.bookList}
+                    style={styles.fill}
+                    contentContainerStyle={[homeStyles.bookList, homeStyles.belowLibraryBar]}
                     showsVerticalScrollIndicator={false}
                     scrollEnabled={!statusPicker.scrollLocked}
                 >
-                    {title && (
-                        <ThemedText
-                            type="subtitle"
-                            style={styles.headerTitle}
-                        >
-                            {title}
-                        </ThemedText>
-                    )}
-
                     {shelves.length > 0 && (
                         <Reorderable
                             data={shelves}

@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import Animated, { type AnimatedRef } from 'react-native-reanimated';
 import Sortable, { useIsInPortalOutlet } from 'react-native-sortables';
 
-import { jiggleLeft, jiggleRight, reorderableStyles as styles, Spacing } from '@/styles/theme';
+import { jiggleLeft, jiggleRight } from '@/styles/theme';
 
 // How long to hold an item: once to start jiggling, then to pick up the next one.
 const START_JIGGLE_MS = 500;
@@ -19,7 +19,7 @@ export const JiggleContext = createContext({
 type ReorderableProps<T> = {
     /** Items need a unique `id` or `key`. */
     data: T[];
-    renderItem: (item: T) => ReactNode;
+    renderItem: (item: T, index: number) => ReactNode;
     /** Receives all items in their new order and the one that was moved. */
     onReorder: (ordered: T[], moved: T) => void;
     onDragStart?: () => void;
@@ -49,15 +49,15 @@ export function Reorderable<T>({
     // A list inside the item that is being dragged is only a picture of itself.
     if (useIsInPortalOutlet()) {
         return (
-            <View style={styles.list}>
-                {data.map((item, index) => <Fragment key={index}>{renderItem(item)}</Fragment>)}
+            <View>
+                {data.map((item, index) => <Fragment key={index}>{renderItem(item, index)}</Fragment>)}
             </View>
         );
     }
 
     const direction = rowHeight
         ? ({ rows: 1, rowHeight, autoScrollDirection: 'horizontal', autoScrollActivationOffset: 30 } as const)
-        : { rowGap: Spacing.two };
+        : {};
 
     return (
         <Sortable.Grid
@@ -65,7 +65,7 @@ export function Reorderable<T>({
             data={data}
             renderItem={({ item, index }) => (
                 <Animated.View style={jiggling && (index % 2 ? jiggleLeft : jiggleRight)}>
-                    {renderItem(item)}
+                    {renderItem(item, index)}
                 </Animated.View>
             )}
             onDragStart={() => {
@@ -78,7 +78,8 @@ export function Reorderable<T>({
             customHandle={customHandle}
             overDrag={leavable ? 'vertical' : 'none'}
             enableActiveItemSnap={false}
-            activeItemScale={1.03}
+            // Smaller when it can be dropped elsewhere, so that the place below it stays visible.
+            activeItemScale={leavable ? 0.9 : 1.03}
             inactiveItemOpacity={1}
             hapticsEnabled
         />
