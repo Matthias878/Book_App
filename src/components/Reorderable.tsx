@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import Animated, { type AnimatedRef } from 'react-native-reanimated';
 import Sortable, { useIsInPortalOutlet } from 'react-native-sortables';
 
-import { jiggleLeft, jiggleRight } from '@/styles/theme';
+import { jiggle } from '@/styles/theme';
 
 // How long to hold an item: once to start jiggling, then to pick up the next one.
 const START_JIGGLE_MS = 500;
@@ -64,7 +64,7 @@ export function Reorderable<T>({
             {...direction}
             data={data}
             renderItem={({ item, index }) => (
-                <Animated.View style={jiggling && (index % 2 ? jiggleLeft : jiggleRight)}>
+                <Animated.View style={jiggling && (index % 2 ? jiggle.left : jiggle.right)}>
                     {renderItem(item, index)}
                 </Animated.View>
             )}

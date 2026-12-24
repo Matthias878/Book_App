@@ -12,7 +12,6 @@ import { getPosts } from '@/backend/api';
 import type { Post } from '@/constants/post';
 
 import {
-  homeStyles,
   RadialMenuDesign,
   Appstyles as styles,
   ThemedText,
@@ -59,10 +58,10 @@ export default function FeedScreen() {
     // ------------------------------------------------
 
     return (
-        <GestureHandlerRootView style={homeStyles.screen}>
+        <GestureHandlerRootView style={styles.screen}>
 
             <SafeAreaView
-                style={homeStyles.safeArea}
+                style={styles.fill}
                 edges={['top']}
             >
 

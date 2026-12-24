@@ -57,7 +57,7 @@ function BookListItem({ book, separated, hidden, controller, onStatusChange }: B
     return (
         <View style={[homeStyles.bookCard, dragged && homeStyles.draggedBook]}>
 
-            <View style={homeStyles.bookRow}>
+            <View style={styles.row}>
 
                 <View style={styles.fill}>
 
@@ -131,7 +131,7 @@ function Shelf({ name, count, open, onToggle, children }: ShelfProps) {
             </Sortable.Handle>
 
             {open && (count > 0 ? children : (
-                <ThemedText type="small" themeColor="textSecondary" style={homeStyles.shelfEmpty}>
+                <ThemedText type="small" themeColor="textSecondary" style={homeStyles.listEmpty}>
                     No books yet
                 </ThemedText>
             ))}

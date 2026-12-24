@@ -48,7 +48,7 @@ const STATUS_LABELS: Record<BookStatus, string> = {
     'sharable': 'Sharable',
 };
 
-const INACTIVE_COLOR = Colors.dark.textSecondary;
+const INACTIVE_COLOR = Colors.textSecondary;
 
 // --------------------------------------------------
 // Geometry & timing
@@ -341,7 +341,7 @@ function PickerContent({ picker, progress, selectedIndex }: PickerContentProps) 
 
     return (
         <>
-            <Animated.View style={[StyleSheet.absoluteFill, styles.backdrop, backdropStyle]} />
+            <Animated.View style={[StyleSheet.absoluteFill, Appstyles.backdrop, backdropStyle]} />
 
             <Animated.View style={[styles.panel, panelStyle]} />
 

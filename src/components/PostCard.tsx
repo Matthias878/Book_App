@@ -31,7 +31,7 @@ function PostCard({ post, separated }: PostCardProps) {
     return (
         <View style={homeStyles.bookCard}>
 
-            <View style={homeStyles.bookRow}>
+            <View style={styles.row}>
 
                 <View style={styles.fill}>
                     <ThemedText type="smallBold">

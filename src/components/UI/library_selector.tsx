@@ -9,7 +9,6 @@ import Animated, { useAnimatedRef } from 'react-native-reanimated';
 import { JiggleContext, Reorderable } from '@/components/Reorderable';
 import { Library } from '@/constants/library';
 import {
-  libraryChipTransition,
   LibrarySelectorDesign,
   Sizes,
   librarySelectorStyles as styles,
@@ -124,7 +123,7 @@ export function LibrarySelector({
                       styles.libraryChip,
                       selected && styles.libraryChipSelected,
                       { width: ownWidth - 2 * LibrarySelectorDesign.itemPadding },
-                      libraryChipTransition,
+                      LibrarySelectorDesign.chipTransition,
                     ]}
                   >
                     <ThemedText

@@ -20,8 +20,8 @@ import Svg, {
 } from 'react-native-svg';
 
 import {
+    Appstyles,
     Colors,
-    homeStyles,
     RadialMenuDesign,
     Sizes,
     radialMenuStyles as styles,
@@ -195,7 +195,7 @@ const FADES = [
     {
         id: 'selectedFade',
         radius: MENU_RADIUS,
-        color: Colors.dark.selected,
+        color: Colors.selected,
         stops: createFadeStops(RadialMenuDesign.sectorFadeStart, MENU_RADIUS),
     },
 ];
@@ -492,7 +492,7 @@ export function RadialMenu({
                 pointerEvents="none"
                 style={[
                     StyleSheet.absoluteFill,
-                    styles.backdrop,
+                    Appstyles.backdrop,
                     { opacity: backdrop },
                 ]}
             />
@@ -530,7 +530,7 @@ export function RadialMenu({
                                         <Stop
                                             key={stop.offset}
                                             offset={stop.offset}
-                                            stopColor={Colors.dark.text}
+                                            stopColor={Colors.text}
                                             stopOpacity={stop.opacity}
                                         />
                                     ))}
@@ -595,9 +595,9 @@ export function RadialMenu({
                             cx={MENU_RADIUS}
                             cy={MENU_RADIUS}
                             r={INNER_RADIUS - RadialMenuDesign.innerStrokeWidth / 2}
-                            fill={Colors.dark.background}
+                            fill={Colors.background}
                             fillOpacity={1}
-                            stroke={Colors.dark.text}
+                            stroke={Colors.text}
                             strokeOpacity={RadialMenuDesign.innerStrokeOpacity}
                             strokeWidth={RadialMenuDesign.innerStrokeWidth}
                         />
@@ -614,7 +614,7 @@ export function RadialMenu({
             <Animated.View
                 {...panResponder.panHandlers}
                 style={[
-                    styles.plusAnchor,
+                    styles.plusButton,
                     {
                         left: center.x - Sizes.buttonHeight / 2,
                         top: center.y - Sizes.buttonHeight / 2,
@@ -626,17 +626,15 @@ export function RadialMenu({
                     },
                 ]}
             >
-                <View style={homeStyles.plusButton}>
-                    <SymbolView
-                        name={{
-                            ios: 'plus',
-                            android: 'add',
-                            web: 'add',
-                        }}
-                        tintColor={Colors.dark.background}
-                        size={Sizes.icon}
-                    />
-                </View>
+                <SymbolView
+                    name={{
+                        ios: 'plus',
+                        android: 'add',
+                        web: 'add',
+                    }}
+                    tintColor={Colors.background}
+                    size={Sizes.icon}
+                />
             </Animated.View>
         </View>
     );

@@ -93,7 +93,7 @@ export default function NewShelfScreen() {
         <View style={styles.iconContainer}>
           <LibraryIcon
             size={Sizes.headerIcon}
-            color={Colors.dark.text}
+            color={Colors.text}
             strokeWidth={2}
           />
         </View>
@@ -112,7 +112,7 @@ export default function NewShelfScreen() {
         <TextInput
           style={styles.input}
           placeholder="Antique Books"
-          placeholderTextColor={Colors.dark.textSecondary}
+          placeholderTextColor={Colors.textSecondary}
           value={name}
           onChangeText={setName}
           autoCapitalize="words"
@@ -121,7 +121,7 @@ export default function NewShelfScreen() {
 
       {/* A number could be a name or an amount, so offer both */}
       {shelfCount !== null ? (
-        <View style={styles.buttonRow}>
+        <View style={styles.row}>
           <ShelfButton
             fill
             label={nameTaken ? `"${trimmedName}" exists` : `Name it "${trimmedName}"`}

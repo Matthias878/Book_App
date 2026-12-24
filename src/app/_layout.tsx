@@ -28,7 +28,7 @@ export default function RootLayout() {
       <Stack
         screenOptions={{
           headerShown: false,
-          contentStyle: Appstyles.background,
+          contentStyle: Appstyles.screen,
         }}
       />
     </ThemeProvider>

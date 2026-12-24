@@ -54,7 +54,7 @@ export default function CreatePostScreen() {
                     value={text}
                     onChangeText={setText}
                     placeholder="What's happening?"
-                    placeholderTextColor={Colors.dark.textSecondary}
+                    placeholderTextColor={Colors.textSecondary}
                     maxLength={MAX_POST_LENGTH}
                     editable={!sending}
                     autoFocus
@@ -70,7 +70,7 @@ export default function CreatePostScreen() {
                 )}
             </View>
 
-            <View style={styles.buttonRow}>
+            <View style={styles.row}>
 
                 <Pressable
                     accessibilityRole="button"

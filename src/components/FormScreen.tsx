@@ -44,7 +44,7 @@ export function FormScreen({
 
           <View style={styles.headerContainer}>
             <View style={styles.iconContainer}>
-              <Icon size={Sizes.headerIcon} color={Colors.dark.text} strokeWidth={2} />
+              <Icon size={Sizes.headerIcon} color={Colors.text} strokeWidth={2} />
             </View>
 
             <ThemedText type="subtitle" style={styles.headerTitle}>
@@ -64,7 +64,7 @@ export function FormScreen({
             ]}
           >
             {loading ? (
-              <ActivityIndicator color={Colors.dark.text} />
+              <ActivityIndicator color={Colors.text} />
             ) : (
               <ThemedText style={styles.buttonText}>
                 {submitLabel}
@@ -93,7 +93,7 @@ export function FormField({ label, ...input }: TextInputProps & { label: string 
 
       <TextInput
         style={styles.input}
-        placeholderTextColor={Colors.dark.textSecondary}
+        placeholderTextColor={Colors.textSecondary}
         returnKeyType="done"
         {...input}
       />
