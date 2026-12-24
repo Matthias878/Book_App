@@ -8,11 +8,11 @@ import {
     MENU_RADIUS,
     RadialMenu,
     RadialMenuSelection,
-} from '@/components/radial_menu';
+} from '@/components/UI/radial_menu';
 
 import { BookList } from '@/components/BookListItem';
-import { LibrarySelector } from '@/components/library-selector';
 import { JiggleContext } from '@/components/Reorderable';
+import { LibrarySelector } from '@/components/UI/library_selector';
 
 import {
     getLibraryState,

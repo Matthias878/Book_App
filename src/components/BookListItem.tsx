@@ -13,13 +13,13 @@ import {
     ThemedText,
 } from '@/styles/theme';
 
-import type { BookStatus, StatusPickerController } from '@/components/BookStatusPicker';
+import { JiggleContext, Reorderable } from '@/components/Reorderable';
+import type { BookStatus, StatusPickerController } from '@/components/UI/BookStatusPicker';
 import {
     BookStatusIndicator,
     BookStatusPickerOverlay,
     useBookStatusPicker,
-} from '@/components/BookStatusPicker';
-import { JiggleContext, Reorderable } from '@/components/Reorderable';
+} from '@/components/UI/BookStatusPicker';
 
 // --------------------------------------------------
 // Types
