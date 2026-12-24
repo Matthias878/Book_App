@@ -143,25 +143,30 @@ if (selection === 'tap') {
                         edges={['top']}
                     >
 
-                        {/* Books */}
+                        {/* The selector is placed inside this view, because it would ignore the padding of the safe area. */}
+                        <View style={homeStyles.safeArea}>
 
-                        <BookList
-                            key={activeLibrary.id}
-                            shelves={activeLibrary.shelves}
-                            books={activeLibrary.books}
-                            onReorderShelves={shelves => reorderShelves(activeLibrary.id, shelves)}
-                            onReorder={books => setBooks(activeLibrary.id, books)}
-                        />
+                            {/* Books */}
 
-                        {/* Library selector, floating above the books */}
-
-                        <View style={homeStyles.libraryContainer}>
-                            <LibrarySelector
-                                libraries={libraries}
-                                activeIndex={activeIndex}
-                                onSelect={handleLibrarySelect}
-                                onReorder={reorderLibraries}
+                            <BookList
+                                key={activeLibrary.id}
+                                shelves={activeLibrary.shelves}
+                                books={activeLibrary.books}
+                                onReorderShelves={shelves => reorderShelves(activeLibrary.id, shelves)}
+                                onReorder={books => setBooks(activeLibrary.id, books)}
                             />
+
+                            {/* Library selector, floating above the books */}
+
+                            <View style={homeStyles.libraryContainer}>
+                                <LibrarySelector
+                                    libraries={libraries}
+                                    activeIndex={activeIndex}
+                                    onSelect={handleLibrarySelect}
+                                    onReorder={reorderLibraries}
+                                />
+                            </View>
+
                         </View>
 
                     </SafeAreaView>
