@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Colors, scannerStyles as styles, ThemedText } from '@/styles/theme';
+import { Appstyles, Colors, scannerStyles as styles, ThemedText } from '@/styles/theme';
 import { extractIsbnFromText, isBookEan } from '@/utils/isbn-from-text';
 
 // How long to wait between two OCR attempts.
@@ -84,7 +84,7 @@ export default function AddEntryScreen() {
   if (!permission.granted) {
     return (
       <SafeAreaView style={[styles.screen, styles.permission]}>
-        <ThemedText style={styles.permissionText}>
+        <ThemedText style={Appstyles.centeredText}>
           Camera access is needed to scan the ISBN.
         </ThemedText>
         <Pressable style={styles.button} onPress={requestPermission}>
@@ -113,7 +113,7 @@ export default function AddEntryScreen() {
         <View style={styles.frame} />
 
         <View style={styles.hintBox}>
-          <ActivityIndicator color={Colors.dark.text} />
+          <ActivityIndicator color={Colors.text} />
           <ThemedText style={styles.hint}>
             Hold the line with “ISBN” inside the frame
           </ThemedText>

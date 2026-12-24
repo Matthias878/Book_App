@@ -1,39 +1,26 @@
 // path: src/styles/theme.tsx
-import {
-  Platform,
-  StyleSheet,
-  Text,
-  View,
-  type TextProps,
-  type ViewProps,
-} from 'react-native';
-
-import { useTheme } from '@/hooks/use-theme';
+import { StyleSheet, Text, type TextProps } from 'react-native';
 
 // ============================================================
 // COLORS
 // ============================================================
 
 export const Colors = {
-  dark: {
-    text: '#FF982F',
-    background: '#080B0E',
-    selected: '#8F421F',
-    textSecondary: '#A99C8D',
-    backgroundShifted: '#49382A',
-  },
+  text: '#FF982F',
+  background: '#080B0E',
+  selected: '#8F421F',
+  textSecondary: '#A99C8D',
+  backgroundShifted: '#49382A',
 } as const;
 
-export type ThemeColor = keyof typeof Colors.dark;
+export type ThemeColor = keyof typeof Colors;
 
 /** Colors outside the palette, each for one purpose. */
-export const ExtraColors = {
+const ExtraColors = {
   black: '#000000',
   white: '#FFFFFF',
-  /** Darkens the screen behind something that opened on top of it. */
-  backdrop: 'rgba(0, 0, 0, 0.55)',
-  /** Behind text and buttons on the camera picture. */
-  cameraOverlay: 'rgba(0, 0, 0, 0.6)',
+  /** Darkens what is behind something: the screen behind a menu, the camera picture behind text. */
+  backdrop: 'rgba(0, 0, 0, 0.6)',
   panelBorder: 'rgba(255, 255, 255, 0.12)',
   error: '#E5484D',
 } as const;
@@ -41,53 +28,25 @@ export const ExtraColors = {
 /** The dot of each book status. */
 export const StatusColors = {
   'to-read': '#8F9E3A',
-  'reading': Colors.dark.text,
+  'reading': Colors.text,
   'sharable': '#B69A42',
 } as const;
-
-// ============================================================
-// FONTS
-// ============================================================
-
-export const Fonts = Platform.select({
-  ios: {
-    sans: 'system-ui',
-    serif: 'ui-serif',
-    rounded: 'ui-rounded',
-    mono: 'ui-monospace',
-  },
-  web: {
-    sans: 'Spline Sans, Inter, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji, Segoe UI Symbol, Noto Color Emoji',
-    serif: "Georgia, 'Times New Roman', serif",
-    rounded: "'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Meiryo, 'MS PGothic', sans-serif",
-    mono: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, Courier New, monospace',
-  },
-  default: {
-    sans: 'normal',
-    serif: 'serif',
-    rounded: 'normal',
-    mono: 'monospace',
-  textAlign: 'center',
-  },
-})!;
 
 // ============================================================
 // DESIGN TOKENS
 // ============================================================
 
-export const Spacing = {
+const Spacing = {
   half: 2,
   one: 4,
   two: 8,
+  twoAndHalf: 12,
   three: 16,
   four: 24,
-  five: 32,
-  six: 64,
 } as const;
 
-export const Radius = {
+const Radius = {
   small: 12,
-  medium: 20,
   large: 28,
   round: 999,
 } as const;
@@ -100,19 +59,92 @@ export const Sizes = {
   tabHeight: 56,
 } as const;
 
-export const BottomTabInset = Platform.select({
-  ios: 50,
-  android: 80,
-}) ?? 0;
+const FontSizes = {
+  label: 10,
+  small: 14,
+  default: 16,
+  subtitle: 32,
+  title: 48,
+} as const;
 
-export const MaxContentWidth = 800;
+// ============================================================
+// SHARED BUILDING BLOCKS
+// Used by the styles below. Change them here to change them everywhere.
+// ============================================================
+
+const centered = {
+  alignItems: 'center',
+  justifyContent: 'center',
+} as const;
+
+const row = {
+  flexDirection: 'row',
+  alignItems: 'center',
+  gap: Spacing.twoAndHalf,
+} as const;
+
+const screen = {
+  flex: 1,
+  backgroundColor: Colors.background,
+} as const;
+
+/** Buttons and everything that is highlighted. */
+const selectedSurface = {
+  backgroundColor: Colors.selected,
+  borderRadius: Radius.small,
+} as const;
+
+/** Text and buttons on the camera picture. */
+const cameraSurface = {
+  paddingVertical: Spacing.twoAndHalf,
+  borderRadius: Radius.small,
+  backgroundColor: ExtraColors.backdrop,
+} as const;
+
+/** Distance of the library bar from the status bar and the camera. */
+const libraryBarTop = Spacing.two;
+
+/** Room for the library bar, which floats above the content. */
+const libraryBarSpace = libraryBarTop + Sizes.tabHeight + Spacing.two;
+
+function square(size: number) {
+  return { width: size, height: size };
+}
 
 // ============================================================
 // THEMED TEXT
 // ============================================================
 
-export type ThemedTextProps = TextProps & {
-  type?: 'default' | 'title' | 'small' | 'smallBold' | 'subtitle' | 'link' | 'linkPrimary' | 'code';
+const themedTextStyles = StyleSheet.create({
+  small: {
+    fontSize: FontSizes.small,
+    lineHeight: 20,
+    fontWeight: '500',
+  },
+  smallBold: {
+    fontSize: FontSizes.small,
+    lineHeight: 20,
+    fontWeight: '700',
+  },
+  default: {
+    fontSize: FontSizes.default,
+    lineHeight: 24,
+    fontWeight: '500',
+  },
+  title: {
+    fontSize: FontSizes.title,
+    lineHeight: 60,
+    fontWeight: '600',
+  },
+  subtitle: {
+    fontSize: FontSizes.subtitle,
+    lineHeight: 44,
+    fontWeight: '600',
+  },
+});
+
+type ThemedTextProps = TextProps & {
+  type?: keyof typeof themedTextStyles;
   themeColor?: ThemeColor;
 };
 
@@ -122,7 +154,6 @@ export function ThemedText({
   themeColor = 'text',
   ...rest
 }: ThemedTextProps) {
-  const theme = useTheme();
   const isHeading = type === 'title' || type === 'subtitle';
 
   return (
@@ -132,76 +163,8 @@ export function ThemedText({
       numberOfLines={isHeading ? 1 : undefined}
       minimumFontScale={isHeading ? 0.6 : undefined}
       style={[
-        { color: theme[themeColor] },
+        { color: Colors[themeColor] },
         themedTextStyles[type],
-        style,
-      ]}
-      {...rest}
-    />
-  );
-}
-
-export const themedTextStyles = StyleSheet.create({
-  small: {
-    fontSize: 14,
-    lineHeight: 20,
-    fontWeight: '500',
-  },
-  smallBold: {
-    fontSize: 14,
-    lineHeight: 20,
-    fontWeight: '700',
-  },
-  default: {
-    fontSize: 16,
-    lineHeight: 24,
-    fontWeight: '500',
-  },
-  title: {
-    fontSize: 48,
-    fontWeight: '600',
-    lineHeight: 60,
-  },
-  subtitle: {
-    fontSize: 32,
-    lineHeight: 44,
-    fontWeight: '600',
-  },
-  link: {
-    lineHeight: 30,
-    fontSize: 14,
-  },
-  linkPrimary: {
-    lineHeight: 30,
-    fontSize: 14,
-    color: '#3c87f7',
-  },
-  code: {
-    fontFamily: Fonts.mono,
-    fontWeight: Platform.select({ android: '700' }) ?? '500',
-    fontSize: 12,
-  },
-});
-
-// ============================================================
-// THEMED VIEW
-// ============================================================
-
-export type ThemedViewProps = ViewProps & {
-  themeColor?: ThemeColor;
-};
-
-export function ThemedView({
-  style,
-  themeColor = 'background',
-  ...rest
-}: ThemedViewProps) {
-  const theme = useTheme();
-
-  return (
-    <View
-      style={[
-        { backgroundColor: theme[themeColor] },
         style,
       ]}
       {...rest}
@@ -213,47 +176,61 @@ export function ThemedView({
 // GENERAL STYLES FOR THE APP
 // ============================================================
 
+const lineWidth = 1;
+
+const bentLine = {
+  position: 'absolute',
+  left: 0,
+  right: 0,
+  height: Radius.small,
+} as const;
+
 export const Appstyles = StyleSheet.create({
-  background: {
-    backgroundColor: Colors.dark.background,
-  },
+  screen,
+
+  row,
 
   fill: {
     flex: 1,
   },
 
   centeredScreen: {
+    ...centered,
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
+  },
+
+  centeredText: {
+    textAlign: 'center',
   },
 
   noTouches: {
     pointerEvents: 'none',
   },
 
-  iconContainer: {
-    width: Sizes.icon,
-    height: Sizes.icon,
-    borderRadius: Radius.small,
-    backgroundColor: Colors.dark.backgroundShifted,
-    alignItems: 'center',
-    justifyContent: 'center',
+  backdrop: {
+    backgroundColor: ExtraColors.backdrop,
   },
+
+  iconContainer: {
+    ...centered,
+    ...square(Sizes.icon),
+    borderRadius: Radius.small,
+    backgroundColor: Colors.backgroundShifted,
+  },
+
   input: {
-    backgroundColor: Colors.dark.backgroundShifted,
-    padding: 14,
+    backgroundColor: Colors.backgroundShifted,
+    padding: Spacing.twoAndHalf,
     height: Sizes.inputHeight,
-    color: Colors.dark.text,
-    fontSize: 14,
+    borderRadius: Radius.small,
+    color: Colors.text,
+    fontSize: FontSizes.small,
   },
 
   button: {
-    backgroundColor: Colors.dark.selected,
-    borderRadius: Radius.small,
+    ...centered,
+    ...selectedSurface,
     height: Sizes.buttonHeight,
-    justifyContent: 'center',
-    alignItems: 'center',
   },
 
   buttonPressed: {
@@ -265,50 +242,59 @@ export const Appstyles = StyleSheet.create({
   },
 
   buttonText: {
-    color: Colors.dark.background,
-    fontSize: 14,
+    color: Colors.background,
+    fontSize: FontSizes.small,
     fontWeight: '700',
   },
 
-  buttonRow: {
-    flexDirection: 'row',
-    gap: 12,
-  },
-
   container: {
-    flex: 1,
-    backgroundColor: Colors.dark.background,
-    paddingHorizontal: 22,
+    ...screen,
+    paddingHorizontal: Spacing.four,
     paddingTop: Spacing.three,
   },
 
   headerContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
+    ...row,
     marginBottom: Spacing.four,
   },
 
   headerTitle: {
     flex: 1,
-    flexShrink: 1,
     marginBottom: Spacing.three,
   },
 
   inputGroup: {
-    marginBottom: 18,
+    marginBottom: Spacing.three,
   },
 
   label: {
-    fontSize: 10,
+    fontSize: FontSizes.label,
     letterSpacing: 1.2,
-    color: Colors.dark.textSecondary,
-    marginBottom: 9,
+    color: Colors.textSecondary,
+    marginBottom: Spacing.two,
   },
 
   error: {
     marginTop: Spacing.three,
     color: ExtraColors.error,
+  },
+
+  // The line below an item, which bends up into its corners.
+  lineBentUp: {
+    ...bentLine,
+    bottom: 0,
+    borderBottomWidth: lineWidth,
+    borderBottomLeftRadius: Radius.small,
+    borderBottomRightRadius: Radius.small,
+  },
+
+  // Reaches into the next item. Its straight part lies exactly on the one of `lineBentUp`.
+  lineBentDown: {
+    ...bentLine,
+    bottom: lineWidth - Radius.small,
+    borderTopWidth: lineWidth,
+    borderTopLeftRadius: Radius.small,
+    borderTopRightRadius: Radius.small,
   },
 });
 
@@ -316,20 +302,7 @@ export const Appstyles = StyleSheet.create({
 // HOME SCREEN
 // ============================================================
 
-// Distance of the library bar from the status bar and the camera.
-const libraryBarTop = Spacing.two;
-const libraryBarBottom = libraryBarTop + Sizes.tabHeight;
-
 export const homeStyles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: Colors.dark.background,
-  },
-
-  safeArea: {
-    flex: 1,
-  },
-
   // Floats above the books, which scroll underneath it.
   libraryContainer: {
     position: 'absolute',
@@ -345,37 +318,29 @@ export const homeStyles = StyleSheet.create({
   },
 
   belowLibraryBar: {
-    paddingTop: libraryBarBottom + Spacing.two,
+    paddingTop: libraryBarSpace,
   },
 
   listEmpty: {
     paddingHorizontal: Spacing.three,
+    paddingBottom: Spacing.three,
   },
 
   bookCard: {
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.three,
+    padding: Spacing.three,
     gap: Spacing.half,
   },
 
   // Hides what is below the book.
   draggedBook: {
-    backgroundColor: Colors.dark.background,
+    backgroundColor: Colors.background,
     borderRadius: Radius.small,
   },
 
-  bookRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-
   shelfHeader: {
+    ...row,
     minHeight: Sizes.buttonHeight,
-    flexDirection: 'row',
-    alignItems: 'center',
     justifyContent: 'space-between',
-    gap: Spacing.two,
     paddingHorizontal: Spacing.three,
   },
 
@@ -383,114 +348,26 @@ export const homeStyles = StyleSheet.create({
     flexShrink: 1,
   },
 
-  shelfEmpty: {
-    paddingHorizontal: Spacing.three,
-    paddingBottom: Spacing.three,
-  },
-
-  dropTarget: {
-    backgroundColor: Colors.dark.selected,
-    borderRadius: Radius.small,
-  },
-
-  actionArea: {
-    position: 'absolute',
-    alignSelf: 'center',
-    width: 250,
-    height: 110,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-
-  action: {
-    position: 'absolute',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: Radius.medium,
-    backgroundColor: Colors.dark.backgroundShifted,
-    opacity: 0.65,
-  },
-
-  leftAction: {
-    left: 0,
-  },
-
-  rightAction: {
-    right: 0,
-  },
-
-  actionSelected: {
-    opacity: 1,
-    backgroundColor: Colors.dark.selected,
-    borderWidth: 1,
-    borderColor: Colors.dark.text,
-  },
-
-  plusAnchor: {
-    position: 'absolute',
-    alignSelf: 'center',
-    zIndex: 10,
-  },
-
-  plusButton: {
-  width: Sizes.buttonHeight,
-  height: Sizes.buttonHeight,
-  borderRadius: Radius.round,
-  backgroundColor: Colors.dark.text,
-  alignItems: 'center',
-  justifyContent: 'center',
-  },
-});
-
-// ============================================================
-// LINE BELOW AN ITEM
-// ============================================================
-
-const lineWidth = 1;
-
-export const lineBelowStyles = StyleSheet.create({
-  bentUp: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    height: Radius.small,
-    borderBottomWidth: lineWidth,
-    borderBottomLeftRadius: Radius.small,
-    borderBottomRightRadius: Radius.small,
-  },
-
-  // Reaches into the next item. Its straight part lies exactly on the one of `bentUp`.
-  bentDown: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: lineWidth - Radius.small,
-    height: Radius.small,
-    borderTopWidth: lineWidth,
-    borderTopLeftRadius: Radius.small,
-    borderTopRightRadius: Radius.small,
-  },
+  dropTarget: selectedSurface,
 });
 
 // ============================================================
 // LIBRARY SELECTOR
 // ============================================================
 
-const libraryItemPadding = 5;
+const libraryItemPadding = Spacing.one;
 
 export const LibrarySelectorDesign = {
   itemPadding: libraryItemPadding,
   /** Share of the bar for each library, and for the selected one after a few seconds. */
   itemShare: 1 / 3,
   wideShare: 4 / 5,
-} as const;
-
-/** Takes as long as the libraries next to it need to move aside. */
-export const libraryChipTransition = {
-  transitionProperty: 'width',
-  transitionDuration: '300ms',
-  transitionTimingFunction: 'ease-in-out',
+  /** Takes as long as the libraries next to it need to move aside. */
+  chipTransition: {
+    transitionProperty: 'width',
+    transitionDuration: '300ms',
+    transitionTimingFunction: 'ease-in-out',
+  },
 } as const;
 
 export const librarySelectorStyles = StyleSheet.create({
@@ -499,7 +376,7 @@ export const librarySelectorStyles = StyleSheet.create({
     height: Sizes.tabHeight,
     alignSelf: 'center',
     borderRadius: Radius.large,
-    backgroundColor: Colors.dark.backgroundShifted,
+    backgroundColor: Colors.backgroundShifted,
     overflow: 'hidden',
     justifyContent: 'center',
   },
@@ -511,16 +388,15 @@ export const librarySelectorStyles = StyleSheet.create({
   },
 
   libraryChip: {
-    height: 46,
-    borderRadius: 23,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: 6,
+    ...centered,
+    height: Sizes.tabHeight - 2 * libraryItemPadding,
+    borderRadius: Radius.round,
+    paddingHorizontal: Spacing.two,
     overflow: 'hidden',
   },
 
   libraryChipSelected: {
-    backgroundColor: Colors.dark.selected,
+    backgroundColor: Colors.selected,
   },
 
   libraryName: {
@@ -533,7 +409,7 @@ export const librarySelectorStyles = StyleSheet.create({
 // REORDERABLE LISTS
 // ============================================================
 
-function jiggle(from: string, to: string) {
+function jiggleBetween(from: string, to: string) {
   return {
     animationName: {
       from: { transform: [{ rotate: from }] },
@@ -547,8 +423,10 @@ function jiggle(from: string, to: string) {
 }
 
 // Neighbours turn in opposite directions.
-export const jiggleLeft = jiggle('-0.6deg', '0.6deg');
-export const jiggleRight = jiggle('0.6deg', '-0.6deg');
+export const jiggle = {
+  left: jiggleBetween('-0.6deg', '0.6deg'),
+  right: jiggleBetween('0.6deg', '-0.6deg'),
+} as const;
 
 // ============================================================
 // BOOK STATUS PICKER
@@ -557,28 +435,27 @@ export const jiggleRight = jiggle('0.6deg', '-0.6deg');
 export const StatusPickerDesign = {
   // Collapsed (the little indicator inside the card)
   dotSmall: 11,
-  gapSmall: 8,
+  gapSmall: Spacing.two,
 
   // Expanded (the overlay)
   dotLarge: 20,
   /** Distance between dot centers, also the swipe distance per step. */
   pitchLarge: 36,
   panelPaddingRight: 18,
-  panelPaddingLeft: 12,
-  panelPaddingVertical: 16,
-  panelRadius: 24,
+  panelPaddingLeft: Spacing.twoAndHalf,
+  panelPaddingVertical: Spacing.three,
+  panelRadius: Radius.large,
   labelWidth: 100,
   labelHeight: 20,
   labelGap: 14,
-  layerMargin: 8,
+  layerMargin: Spacing.two,
   /** Keeps the panel out from under the library bar. */
-  layerMarginTop: libraryBarBottom + 8,
+  layerMarginTop: libraryBarSpace,
 } as const;
 
 export const statusPickerStyles = StyleSheet.create({
   dots: {
-    alignItems: 'center',
-    justifyContent: 'center',
+    ...centered,
     gap: StatusPickerDesign.gapSmall,
   },
 
@@ -587,22 +464,17 @@ export const statusPickerStyles = StyleSheet.create({
   },
 
   dot: {
-    width: StatusPickerDesign.dotSmall,
-    height: StatusPickerDesign.dotSmall,
-    borderRadius: 6,
+    ...square(StatusPickerDesign.dotSmall),
+    borderRadius: Radius.round,
   },
 
   absolute: {
     position: 'absolute',
   },
 
-  backdrop: {
-    backgroundColor: ExtraColors.backdrop,
-  },
-
   panel: {
     position: 'absolute',
-    backgroundColor: Colors.dark.backgroundShifted,
+    backgroundColor: Colors.backgroundShifted,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: ExtraColors.panelBorder,
     shadowColor: ExtraColors.black,
@@ -669,16 +541,9 @@ export const RadialMenuDesign = {
 } as const;
 
 export const radialMenuStyles = StyleSheet.create({
-  backdrop: {
-    zIndex: 5,
-    backgroundColor: ExtraColors.backdrop,
-  },
-
   menu: {
+    ...square(menuRadius * 2),
     position: 'absolute',
-    width: menuRadius * 2,
-    height: menuRadius * 2,
-    zIndex: 10,
   },
 
   // The drawing is larger than the menu, so the soft edge is not cut off.
@@ -689,24 +554,24 @@ export const radialMenuStyles = StyleSheet.create({
   },
 
   label: {
+    ...centered,
     position: 'absolute',
     width: RadialMenuDesign.labelWidth,
     height: RadialMenuDesign.labelHeight,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
 
   // The padding keeps descenders (the "y" in "library") from being cut off.
   labelText: {
     textAlign: 'center',
-    paddingVertical: 4,
+    paddingVertical: Spacing.one,
   },
 
-  plusAnchor: {
+  plusButton: {
+    ...centered,
+    ...square(Sizes.buttonHeight),
     position: 'absolute',
-    width: Sizes.buttonHeight,
-    height: Sizes.buttonHeight,
-    zIndex: 20,
+    borderRadius: Radius.round,
+    backgroundColor: Colors.text,
   },
 });
 
@@ -721,21 +586,16 @@ export const scannerStyles = StyleSheet.create({
   },
 
   permission: {
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 24,
-    gap: 16,
-  },
-
-  permissionText: {
-    textAlign: 'center',
+    ...centered,
+    padding: Spacing.four,
+    gap: Spacing.three,
   },
 
   overlay: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 24,
+    paddingVertical: Spacing.four,
   },
 
   frame: {
@@ -748,13 +608,9 @@ export const scannerStyles = StyleSheet.create({
   },
 
   hintBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: Radius.small,
-    backgroundColor: ExtraColors.cameraOverlay,
+    ...row,
+    ...cameraSurface,
+    paddingHorizontal: Spacing.three,
   },
 
   hint: {
@@ -762,9 +618,7 @@ export const scannerStyles = StyleSheet.create({
   },
 
   button: {
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    borderRadius: Radius.small,
-    backgroundColor: ExtraColors.cameraOverlay,
+    ...cameraSurface,
+    paddingHorizontal: Spacing.four,
   },
 });

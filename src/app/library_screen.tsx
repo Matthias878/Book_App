@@ -23,7 +23,7 @@ import {
     subscribeLibraries,
 } from '@/constants/library';
 
-import { homeStyles, RadialMenuDesign } from '@/styles/theme';
+import { homeStyles, RadialMenuDesign, Appstyles as styles } from '@/styles/theme';
 
 // --------------------------------------------------
 // Home screen
@@ -135,16 +135,16 @@ if (selection === 'tap') {
 
     return (
         <JiggleContext value={{ jiggling, startJiggling: () => setJiggling(true) }}>
-            <GestureHandlerRootView style={homeStyles.screen}>
+            <GestureHandlerRootView style={styles.screen}>
 
                 <GestureDetector gesture={stopJiggling}>
                     <SafeAreaView
-                        style={homeStyles.safeArea}
+                        style={styles.fill}
                         edges={['top']}
                     >
 
                         {/* The selector is placed inside this view, because it would ignore the padding of the safe area. */}
-                        <View style={homeStyles.safeArea}>
+                        <View style={styles.fill}>
 
                             {/* Books */}
 
