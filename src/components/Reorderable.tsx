@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import Animated, { type AnimatedRef } from 'react-native-reanimated';
 import Sortable, { useIsInPortalOutlet } from 'react-native-sortables';
 
-import { Spacing } from '@/styles/theme';
+import { jiggleLeft, jiggleRight, reorderableStyles as styles, Spacing } from '@/styles/theme';
 
 // How long to hold an item: once to start jiggling, then to pick up the next one.
 const START_JIGGLE_MS = 500;
@@ -49,7 +49,7 @@ export function Reorderable<T>({
     // A list inside the item that is being dragged is only a picture of itself.
     if (useIsInPortalOutlet()) {
         return (
-            <View style={{ gap: Spacing.two }}>
+            <View style={styles.list}>
                 {data.map((item, index) => <Fragment key={index}>{renderItem(item)}</Fragment>)}
             </View>
         );
@@ -84,20 +84,3 @@ export function Reorderable<T>({
         />
     );
 }
-
-function jiggle(from: string, to: string) {
-    return {
-        animationName: {
-            from: { transform: [{ rotate: from }] },
-            to: { transform: [{ rotate: to }] },
-        },
-        animationDuration: '130ms',
-        animationIterationCount: 'infinite',
-        animationDirection: 'alternate',
-        animationTimingFunction: 'ease-in-out',
-    } as const;
-}
-
-// Neighbours turn in opposite directions.
-const jiggleLeft = jiggle('-0.6deg', '0.6deg');
-const jiggleRight = jiggle('0.6deg', '-0.6deg');

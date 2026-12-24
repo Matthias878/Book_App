@@ -1,4 +1,4 @@
-// path: src/app/create_library.tsx
+// path: src/app/library_pages/create_library.tsx
 import { router } from 'expo-router';
 import { Library as LibraryIcon } from 'lucide-react-native';
 import { useState } from 'react';

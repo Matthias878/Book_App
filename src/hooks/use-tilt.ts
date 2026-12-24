@@ -1,3 +1,4 @@
+// path: src/hooks/use-tilt.ts
 import { Gyroscope } from 'expo-sensors';
 import { useEffect, useEffectEvent } from 'react';
 import { Platform } from 'react-native';

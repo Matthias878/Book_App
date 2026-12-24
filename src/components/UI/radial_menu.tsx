@@ -1,4 +1,4 @@
-// path: src/components/radial_menu.tsx
+// path: src/components/UI/radial_menu.tsx
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -22,7 +22,9 @@ import Svg, {
 import {
     Colors,
     homeStyles,
+    RadialMenuDesign,
     Sizes,
+    radialMenuStyles as styles,
     ThemedText,
 } from '@/styles/theme';
 
@@ -30,46 +32,27 @@ import {
 // Configuration
 // --------------------------------------------------
 
-// Selection circle
-export const MENU_RADIUS = 150;
-export const MENU_SIZE = MENU_RADIUS * 2;
-
-// Inner circle ("none" zone)
-export const INNER_RADIUS = 46;
-const INNER_STROKE_WIDTH = 2;
-
-// Backdrop (same look and timing as in BookStatusPicker)
-const BACKDROP_COLOR = 'rgba(0, 0, 0, 0.55)';
-const BACKDROP_OPEN_MS = 60;
-const BACKDROP_CLOSE_MS = 150;
-
-// Soft edge: the menu area is black and dissolves into the darkened screen.
-// It must not be lighter than its surroundings, otherwise the soft edge looks
-// like a glow. Done with gradients instead of expo-blur, so it also works on Android.
-const SURFACE_COLOR = '#000000';
-const SURFACE_OPACITY = 0.94;
-const SURFACE_FADE_START = MENU_RADIUS - 50;
-const SURFACE_RADIUS = MENU_RADIUS + 60;
-
-// The highlighted sector fades out towards the edge of the menu.
-const SECTOR_FADE_START = 85;
+const {
+    radius: MENU_RADIUS,
+    innerRadius: INNER_RADIUS,
+    surfaceRadius: SURFACE_RADIUS,
+    labelRadius: LABEL_RADIUS,
+    labelWidth: LABEL_WIDTH,
+    labelHeight: LABEL_HEIGHT,
+} = RadialMenuDesign;
 
 // The drawing is larger than the menu, so the soft edge is not cut off.
 const CANVAS_BLEED = SURFACE_RADIUS - MENU_RADIUS;
 const CANVAS_SIZE = SURFACE_RADIUS * 2;
 
+// Backdrop (same timing as in BookStatusPicker)
+const BACKDROP_OPEN_MS = 60;
+const BACKDROP_CLOSE_MS = 150;
+
 // Gesture
 const MOVE_THRESHOLD = 8;
 const LONG_PRESS_DELAY = 150;
 const CONFIRM_DURATION = 700;
-
-// Separators
-const SEPARATOR_WIDTH = 2;
-
-// Labels
-const LABEL_RADIUS = INNER_RADIUS + (MENU_RADIUS - INNER_RADIUS) * 0.56;
-const LABEL_WIDTH = 76;
-const LABEL_HEIGHT = 56;
 
 // --------------------------------------------------
 // Types
@@ -186,14 +169,6 @@ const SEPARATORS = SEPARATOR_ANGLES.map((angle, index) => ({
     to: polar(angle, MENU_RADIUS),
 }));
 
-const SEPARATOR_STOPS = [
-    { offset: 0, opacity: 0.9 },
-    { offset: 0.3, opacity: 0.7 },
-    { offset: 0.6, opacity: 0.4 },
-    { offset: 0.85, opacity: 0.12 },
-    { offset: 1, opacity: 0 },
-];
-
 // --------------------------------------------------
 // Soft edge
 // --------------------------------------------------
@@ -214,14 +189,14 @@ const FADES = [
     {
         id: 'surfaceFade',
         radius: SURFACE_RADIUS,
-        color: SURFACE_COLOR,
-        stops: createFadeStops(SURFACE_FADE_START, SURFACE_RADIUS),
+        color: RadialMenuDesign.surfaceColor,
+        stops: createFadeStops(RadialMenuDesign.surfaceFadeStart, SURFACE_RADIUS),
     },
     {
         id: 'selectedFade',
         radius: MENU_RADIUS,
         color: Colors.dark.selected,
-        stops: createFadeStops(SECTOR_FADE_START, MENU_RADIUS),
+        stops: createFadeStops(RadialMenuDesign.sectorFadeStart, MENU_RADIUS),
     },
 ];
 
@@ -256,14 +231,14 @@ function SectorHighlight({
             <Path
                 d={createSectorPath(direction, MENU_RADIUS)}
                 fill="url(#selectedFade)"
-                fillOpacity={0.3}
+                fillOpacity={RadialMenuDesign.sectorOpacity}
             />
 
             {value > 0 && (
                 <Path
                     d={createSectorPath(direction, fillRadius)}
                     fill="url(#selectedFade)"
-                    fillOpacity={0.9}
+                    fillOpacity={RadialMenuDesign.sectorFillOpacity}
                 />
             )}
         </G>
@@ -280,21 +255,18 @@ function SectorLabel({ direction }: { direction: Sector }) {
     return (
         <View
             pointerEvents="none"
-            style={{
-                position: 'absolute',
-                left: point.x - LABEL_WIDTH / 2,
-                top: point.y - LABEL_HEIGHT / 2,
-                width: LABEL_WIDTH,
-                height: LABEL_HEIGHT,
-                alignItems: 'center',
-                justifyContent: 'center',
-            }}
+            style={[
+                styles.label,
+                {
+                    left: point.x - LABEL_WIDTH / 2,
+                    top: point.y - LABEL_HEIGHT / 2,
+                },
+            ]}
         >
             <ThemedText
                 type="smallBold"
                 themeColor="text"
-                // The padding keeps descenders (the "y" in "library") from being cut off.
-                style={{ textAlign: 'center', paddingVertical: 4 }}
+                style={styles.labelText}
             >
                 {LABELS[direction]}
             </ThemedText>
@@ -520,11 +492,8 @@ export function RadialMenu({
                 pointerEvents="none"
                 style={[
                     StyleSheet.absoluteFill,
-                    {
-                        zIndex: 5,
-                        backgroundColor: BACKDROP_COLOR,
-                        opacity: backdrop,
-                    },
+                    styles.backdrop,
+                    { opacity: backdrop },
                 ]}
             />
 
@@ -532,24 +501,19 @@ export function RadialMenu({
             {visible && (
                 <View
                     pointerEvents="none"
-                    style={{
-                        position: 'absolute',
-                        top: center.y - MENU_RADIUS,
-                        left: center.x - MENU_RADIUS,
-                        width: MENU_SIZE,
-                        height: MENU_SIZE,
-                        zIndex: 10,
-                    }}
+                    style={[
+                        styles.menu,
+                        {
+                            top: center.y - MENU_RADIUS,
+                            left: center.x - MENU_RADIUS,
+                        },
+                    ]}
                 >
                     <Svg
                         width={CANVAS_SIZE}
                         height={CANVAS_SIZE}
                         viewBox={`${-CANVAS_BLEED} ${-CANVAS_BLEED} ${CANVAS_SIZE} ${CANVAS_SIZE}`}
-                        style={{
-                            position: 'absolute',
-                            top: -CANVAS_BLEED,
-                            left: -CANVAS_BLEED,
-                        }}
+                        style={styles.canvas}
                     >
                         <Defs>
                             {SEPARATORS.map((separator) => (
@@ -562,7 +526,7 @@ export function RadialMenu({
                                     x2={separator.to.x}
                                     y2={separator.to.y}
                                 >
-                                    {SEPARATOR_STOPS.map((stop) => (
+                                    {RadialMenuDesign.separatorStops.map((stop) => (
                                         <Stop
                                             key={stop.offset}
                                             offset={stop.offset}
@@ -602,7 +566,7 @@ export function RadialMenu({
                             cy={MENU_RADIUS}
                             r={SURFACE_RADIUS}
                             fill="url(#surfaceFade)"
-                            fillOpacity={SURFACE_OPACITY}
+                            fillOpacity={RadialMenuDesign.surfaceOpacity}
                         />
 
                         {/* Highlighted sector */}
@@ -622,7 +586,7 @@ export function RadialMenu({
                                 x2={separator.to.x}
                                 y2={separator.to.y}
                                 stroke={`url(#${separator.id})`}
-                                strokeWidth={SEPARATOR_WIDTH}
+                                strokeWidth={RadialMenuDesign.separatorWidth}
                             />
                         ))}
 
@@ -630,12 +594,12 @@ export function RadialMenu({
                         <Circle
                             cx={MENU_RADIUS}
                             cy={MENU_RADIUS}
-                            r={INNER_RADIUS - INNER_STROKE_WIDTH / 2}
+                            r={INNER_RADIUS - RadialMenuDesign.innerStrokeWidth / 2}
                             fill={Colors.dark.background}
                             fillOpacity={1}
                             stroke={Colors.dark.text}
-                            strokeOpacity={0.9}
-                            strokeWidth={INNER_STROKE_WIDTH}
+                            strokeOpacity={RadialMenuDesign.innerStrokeOpacity}
+                            strokeWidth={RadialMenuDesign.innerStrokeWidth}
                         />
                     </Svg>
 
@@ -649,19 +613,18 @@ export function RadialMenu({
             {/* Interactive plus button */}
             <Animated.View
                 {...panResponder.panHandlers}
-                style={{
-                    position: 'absolute',
-                    left: center.x - Sizes.buttonHeight / 2,
-                    top: center.y - Sizes.buttonHeight / 2,
-                    width: Sizes.buttonHeight,
-                    height: Sizes.buttonHeight,
-                    zIndex: 20,
-                    transform: [
-                        { translateX: drag.x },
-                        { translateY: drag.y },
-                        { scale: visible ? 1.1 : 1 },
-                    ],
-                }}
+                style={[
+                    styles.plusAnchor,
+                    {
+                        left: center.x - Sizes.buttonHeight / 2,
+                        top: center.y - Sizes.buttonHeight / 2,
+                        transform: [
+                            { translateX: drag.x },
+                            { translateY: drag.y },
+                            { scale: visible ? 1.1 : 1 },
+                        ],
+                    },
+                ]}
             >
                 <View style={homeStyles.plusButton}>
                     <SymbolView
