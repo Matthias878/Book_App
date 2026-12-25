@@ -209,14 +209,20 @@ const lineStyles = StyleSheet.create({
   },
 });
 
+type LineProps = {
+  themeColor?: ThemeColor;
+  /** Bends the ends only one way, for a line with nothing on its other side. */
+  bend?: 'up' | 'down';
+};
+
 /** A thin line between two items. Its ends bend up around the item above and down around the one below. */
-export function Line({ themeColor = 'text' }: { themeColor?: ThemeColor }) {
+export function Line({ themeColor = 'text', bend }: LineProps) {
   const color = { borderColor: Colors[themeColor] };
 
   return (
     <View style={lineStyles.line}>
-      <View style={[lineStyles.bentUp, color]} />
-      <View style={[lineStyles.bentDown, color]} />
+      {bend !== 'down' && <View style={[lineStyles.bentUp, color]} />}
+      {bend !== 'up' && <View style={[lineStyles.bentDown, color]} />}
     </View>
   );
 }

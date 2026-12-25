@@ -2,7 +2,8 @@
 import type { ReactNode } from 'react';
 import { use, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import Animated, { useAnimatedRef } from 'react-native-reanimated';
+import type Animated from 'react-native-reanimated';
+import { useAnimatedRef } from 'react-native-reanimated';
 import Sortable, { useIsInPortalOutlet } from 'react-native-sortables';
 
 import type { Book } from '@/constants/book';
@@ -14,6 +15,7 @@ import {
     ThemedText,
 } from '@/styles/theme';
 
+import { BouncyScrollView } from '@/components/BouncyScrollView';
 import { JiggleContext, Reorderable } from '@/components/Reorderable';
 import type { BookStatus, StatusPickerController } from '@/components/UI/BookStatusPicker';
 import {
@@ -87,11 +89,13 @@ type ShelfProps = {
     name: string;
     count: number;
     open: boolean;
+    /** Nothing follows below, so the closing line only bends up. */
+    last: boolean;
     onToggle: () => void;
     children: ReactNode;
 };
 
-function Shelf({ name, count, open, onToggle, children }: ShelfProps) {
+function Shelf({ name, count, open, last, onToggle, children }: ShelfProps) {
     const { jiggling } = use(JiggleContext);
 
     return (
@@ -109,11 +113,9 @@ function Shelf({ name, count, open, onToggle, children }: ShelfProps) {
                         {name}
                     </ThemedText>
 
-                    {!open && (
-                        <ThemedText type="small" themeColor="textSecondary">
-                            {count}
-                        </ThemedText>
-                    )}
+                    <ThemedText type="small" themeColor="textSecondary">
+                        {count}
+                    </ThemedText>
                 </Pressable>
             </Sortable.Handle>
 
@@ -123,7 +125,7 @@ function Shelf({ name, count, open, onToggle, children }: ShelfProps) {
                 </ThemedText>
             ))}
 
-            <Line />
+            <Line bend={last ? 'up' : undefined} />
 
         </View>
     );
@@ -132,6 +134,11 @@ function Shelf({ name, count, open, onToggle, children }: ShelfProps) {
 // --------------------------------------------------
 // Public book list component
 // --------------------------------------------------
+
+/** Placeholder: a long pull at the top could reload the library, for example. */
+function logLongPull(seconds: number) {
+    console.log(`Long pull: ${seconds.toFixed(1)} s`);
+}
 
 export function BookList({
     library,
@@ -199,30 +206,33 @@ export function BookList({
     return (
         <View style={styles.fill}>
             <Sortable.MultiZoneProvider>
-                <Animated.ScrollView
-                    ref={scrollRef}
-                    style={styles.fill}
-                    contentContainerStyle={[homeStyles.bookList, homeStyles.belowLibraryBar]}
-                    showsVerticalScrollIndicator={false}
+                <BouncyScrollView
+                    scrollRef={scrollRef}
+                    contentStyle={[homeStyles.bookList, homeStyles.belowLibraryBar]}
                     scrollEnabled={!statusPicker.scrollLocked}
+                    onLongPull={logLongPull}
                 >
+                    {/* Every shelf only draws the line below it, so the first one needs one above. */}
+                    <Line bend="down" />
+
                     <Reorderable
                         data={library.shelves}
                         scrollRef={scrollRef}
                         customHandle
                         onReorder={shelves => setShelves(library.id, shelves)}
-                        renderItem={shelf => renderDropZone(shelf.id, (
+                        renderItem={(shelf, index) => renderDropZone(shelf.id, (
                             <Shelf
                                 name={shelf.name}
                                 count={shelf.books.length}
                                 open={shelf.open}
+                                last={index === library.shelves.length - 1}
                                 onToggle={() => toggleShelf(shelf.id)}
                             >
                                 {renderBooks(shelf.id, shelf.books)}
                             </Shelf>
                         ))}
                     />
-                </Animated.ScrollView>
+                </BouncyScrollView>
             </Sortable.MultiZoneProvider>
 
             <BookStatusPickerOverlay statusPicker={statusPicker} />
