@@ -178,11 +178,22 @@ function notifyLibraries() {
 }
 
 // --------------------------------------------------
+// Ids
+// --------------------------------------------------
+
+let idCount = 0;
+
+/** The time keeps ids unique after a restart, the count when several are created at once. */
+function createId(kind: 'library' | 'shelf' | 'book') {
+    return `${kind}-${Date.now()}-${idCount++}`;
+}
+
+// --------------------------------------------------
 // Library management
 // --------------------------------------------------
 
 export function createLibrary(name: string) {
-    const id = `library-${Date.now()}`;
+    const id = createId('library');
     const newLibrary: Library = { id, name, shelves: [standardShelf(id, name)] };
 
     state = {
@@ -274,7 +285,7 @@ export function createNumberedShelves(libraryId: string, count: number) {
 }
 
 function newShelves(names: string[]): Shelf[] {
-    return names.map((name, index) => ({ id: `shelf-${Date.now()}-${index}`, name, open: true, books: [] }));
+    return names.map(name => ({ id: createId('shelf'), name, open: true, books: [] }));
 }
 
 /** Replaces the shelves of a library, after a shelf or a book was moved. */
@@ -292,7 +303,7 @@ export function addBook(libraryId: string, book: Omit<Book, 'id'>, shelfName?: s
 
     updateLibrary(libraryId, library => {
         const shelfId = shelfName ? findShelf(library, shelfName)?.id : library.id;
-        const added = { ...book, id: `book-${Date.now()}` };
+        const added = { ...book, id: createId('book') };
 
         return {
             ...library,

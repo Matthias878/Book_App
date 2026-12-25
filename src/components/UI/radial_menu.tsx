@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
     Animated,
     Easing,
-    PanResponder,
+    type GestureResponderEvent,
     StyleSheet,
     View,
 } from 'react-native';
@@ -285,13 +285,12 @@ export function RadialMenu({
     const [visible, setVisible] = useState(false);
     const [direction, setDirection] = useState<Direction>(null);
 
-    const drag = useRef(new Animated.ValueXY()).current;
-    const progress = useRef(new Animated.Value(0)).current;
-    const backdrop = useRef(new Animated.Value(0)).current;
+    const [drag] = useState(() => new Animated.ValueXY());
+    const [progress] = useState(() => new Animated.Value(0));
+    const [backdrop] = useState(() => new Animated.Value(0));
 
-    const onSelectRef = useRef(onSelect);
-    onSelectRef.current = onSelect;
-
+    /** Where the finger touched the button. */
+    const touchStart = useRef<Position>({ x: 0, y: 0 });
     const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const menuOpened = useRef(false);
     const gestureDone = useRef(false);
@@ -355,7 +354,7 @@ export function RadialMenu({
         gestureDone.current = true;
 
         resetGesture();
-        onSelectRef.current(sector);
+        onSelect(sector);
     }
 
     function startConfirm(sector: Sector) {
@@ -415,56 +414,56 @@ export function RadialMenu({
     // Gesture handling
     // ------------------------------------------------
 
-    const panResponder = useRef(
-        PanResponder.create({
-            onStartShouldSetPanResponder: () => true,
-            onMoveShouldSetPanResponder: () => true,
+    function getMovement({ nativeEvent }: GestureResponderEvent) {
+        return {
+            dx: nativeEvent.pageX - touchStart.current.x,
+            dy: nativeEvent.pageY - touchStart.current.y,
+        };
+    }
 
-            onPanResponderTerminationRequest: () => false,
+    function handleGrant({ nativeEvent }: GestureResponderEvent) {
+        touchStart.current = { x: nativeEvent.pageX, y: nativeEvent.pageY };
+        gestureDone.current = false;
+        resetGesture();
 
-            onPanResponderGrant: () => {
-                gestureDone.current = false;
-                resetGesture();
+        pressTimer.current = setTimeout(() => {
+            pressTimer.current = null;
+            openMenu();
+        }, LONG_PRESS_DELAY);
 
-                pressTimer.current = setTimeout(() => {
-                    pressTimer.current = null;
-                    openMenu();
-                }, LONG_PRESS_DELAY);
-            },
+        // Keeps native views, such as the list below, from taking over the touch.
+        return true;
+    }
 
-            onPanResponderMove: (_, gesture) => {
-                handleMovement(gesture.dx, gesture.dy);
-            },
+    function handleMove(event: GestureResponderEvent) {
+        const { dx, dy } = getMovement(event);
+        handleMovement(dx, dy);
+    }
 
-            onPanResponderRelease: (_, gesture) => {
-                if (gestureDone.current) return;
+    function handleRelease(event: GestureResponderEvent) {
+        if (gestureDone.current) return;
 
-                const distance = Math.hypot(gesture.dx, gesture.dy);
+        const { dx, dy } = getMovement(event);
+        const distance = Math.hypot(dx, dy);
 
-                let selection: RadialMenuSelection;
+        let selection: RadialMenuSelection;
 
-                if (
-                    !menuOpened.current &&
-                    distance <= MOVE_THRESHOLD
-                ) {
-                    selection = 'tap';
-                } else if (distance <= INNER_RADIUS) {
-                    selection = 'none';
-                } else {
-                    selection = getDirection(gesture.dx, gesture.dy);
-                }
+        if (
+            !menuOpened.current &&
+            distance <= MOVE_THRESHOLD
+        ) {
+            selection = 'tap';
+        } else if (distance <= INNER_RADIUS) {
+            selection = 'none';
+        } else {
+            selection = getDirection(dx, dy);
+        }
 
-                gestureDone.current = true;
+        gestureDone.current = true;
 
-                resetGesture();
-                onSelectRef.current(selection);
-            },
-
-            onPanResponderTerminate: () => {
-                resetGesture();
-            },
-        }),
-    ).current;
+        resetGesture();
+        onSelect(selection);
+    }
 
     // ------------------------------------------------
     // Cleanup
@@ -476,7 +475,7 @@ export function RadialMenu({
             progress.stopAnimation();
             backdrop.stopAnimation();
         };
-    }, []);
+    }, [backdrop, progress]);
 
     // ------------------------------------------------
     // Render
@@ -612,7 +611,13 @@ export function RadialMenu({
 
             {/* Interactive plus button */}
             <Animated.View
-                {...panResponder.panHandlers}
+                onStartShouldSetResponder={() => true}
+                onMoveShouldSetResponder={() => true}
+                onResponderTerminationRequest={() => false}
+                onResponderGrant={handleGrant}
+                onResponderMove={handleMove}
+                onResponderRelease={handleRelease}
+                onResponderTerminate={resetGesture}
                 style={[
                     styles.plusButton,
                     {

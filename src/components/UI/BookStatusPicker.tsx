@@ -1,9 +1,9 @@
 // path: src/components/UI/BookStatusPicker.tsx
 import * as Haptics from 'expo-haptics';
 import type { ComponentRef } from 'react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import type { SharedValue } from 'react-native-reanimated';
 import Animated, {
     Easing,
@@ -145,10 +145,10 @@ export function useBookStatusPicker() {
                         layerHeight: lh,
                     });
 
-                    progress.value = withTiming(1, {
+                    progress.set(withTiming(1, {
                         duration: OPEN_MS,
                         easing: Easing.out(Easing.cubic),
-                    });
+                    }));
                 });
             });
         },
@@ -159,10 +159,10 @@ export function useBookStatusPicker() {
         liveRef.current = false;
         setScrollLocked(false);
 
-        progress.value = withTiming(0, {
+        progress.set(withTiming(0, {
             duration: CLOSE_MS,
             easing: Easing.in(Easing.cubic),
-        });
+        }));
 
         // Unmount the overlay once the collapse animation is done.
         const session = sessionRef.current;
@@ -210,55 +210,45 @@ export function BookStatusIndicator({
 }: BookStatusIndicatorProps) {
     const anchorRef = useRef<ViewRef>(null);
 
-    // The gesture is created once, so it reads the latest props through a ref.
-    const latest = useRef({ bookId, status, onChange });
-    useEffect(() => {
-        latest.current = { bookId, status, onChange };
-    });
-
     const drag = useRef({ startY: 0, startIndex: 0, index: 0 });
 
-    const gesture = useMemo(
-        () =>
-            Gesture.Pan()
-                .runOnJS(true)
-                .activateAfterLongPress(LONG_PRESS_MS)
-                .shouldCancelWhenOutside(false)
-                .hitSlop({ horizontal: 16, vertical: 12 })
-                .onStart(event => {
-                    const index = BOOK_STATUSES.indexOf(latest.current.status);
-                    drag.current = { startY: event.absoluteY, startIndex: index, index };
-                    controller.selectedIndex.value = index;
+    const gesture = usePanGesture({
+        runOnJS: true,
+        activateAfterLongPress: LONG_PRESS_MS,
+        shouldCancelWhenOutside: false,
+        hitSlop: { horizontal: 16, vertical: 12 },
+        onActivate: event => {
+            const index = BOOK_STATUSES.indexOf(status);
+            drag.current = { startY: event.absoluteY, startIndex: index, index };
+            controller.selectedIndex.set(index);
 
-                    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
 
-                    if (anchorRef.current) {
-                        controller.begin(latest.current.bookId, anchorRef.current);
-                    }
-                })
-                .onUpdate(event => {
-                    const current = drag.current;
-                    const steps = Math.round((event.absoluteY - current.startY) / PITCH_LARGE);
-                    const next = clamp(current.startIndex + steps, 0, LAST_INDEX);
+            if (anchorRef.current) {
+                controller.begin(bookId, anchorRef.current);
+            }
+        },
+        onUpdate: event => {
+            const current = drag.current;
+            const steps = Math.round((event.absoluteY - current.startY) / PITCH_LARGE);
+            const next = clamp(current.startIndex + steps, 0, LAST_INDEX);
 
-                    if (next === current.index) return;
+            if (next === current.index) return;
 
-                    current.index = next;
-                    controller.selectedIndex.value = next;
-                    void Haptics.selectionAsync();
-                })
-                .onEnd((_event, success) => {
-                    const { status: before, onChange: commit } = latest.current;
-                    const after = BOOK_STATUSES[drag.current.index];
+            current.index = next;
+            controller.selectedIndex.set(next);
+            void Haptics.selectionAsync();
+        },
+        onDeactivate: event => {
+            const after = BOOK_STATUSES[drag.current.index];
 
-                    controller.end();
+            controller.end();
 
-                    if (success && after !== before) {
-                        commit?.(after);
-                    }
-                }),
-        [controller],
-    );
+            if (!event.canceled && after !== status) {
+                onChange?.(after);
+            }
+        },
+    });
 
     return (
         <GestureDetector gesture={gesture}>

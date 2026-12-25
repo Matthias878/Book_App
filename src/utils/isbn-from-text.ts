@@ -60,6 +60,9 @@ export function extractIsbnFromText(text: string): string | null {
     const isbn13 = compact.slice(0, 13);
     if (isValidIsbn13(isbn13)) return isbn13;
 
+    // Starting like an ISBN-13, it is one that was misread, not an ISBN-10.
+    if (/^97[89]/.test(compact)) continue;
+
     const isbn10 = compact.slice(0, 10);
     if (isValidIsbn10(isbn10)) return isbn10;
   }
