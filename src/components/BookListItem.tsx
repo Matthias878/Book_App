@@ -22,30 +22,21 @@ import {
 } from '@/components/UI/BookStatusPicker';
 import { LineBelow } from '@/components/UI/line_below';
 
-// --------------------------------------------------
-// Types
-// --------------------------------------------------
-
 type BookListProps = {
     library: Library;
     /** Called when a status is changed via the long-press picker. Defaults to the library store. */
     onStatusChange?: (bookId: string, status: BookStatus) => void;
 };
 
-// --------------------------------------------------
 // Internal book list item
-// --------------------------------------------------
-
 type BookListItemProps = {
     book: Book;
-    /** Whether a line separates the book from the one below it. */
-    separated: boolean;
     hidden: boolean;
     controller: StatusPickerController;
     onStatusChange: (bookId: string, status: BookStatus) => void;
 };
 
-function BookListItem({ book, separated, hidden, controller, onStatusChange }: BookListItemProps) {
+function BookListItem({ book, hidden, controller, onStatusChange }: BookListItemProps) {
     const { jiggling } = use(JiggleContext);
     const dragged = useIsInPortalOutlet();
 
@@ -81,7 +72,7 @@ function BookListItem({ book, separated, hidden, controller, onStatusChange }: B
 
             </View>
 
-            {separated && <LineBelow />}
+            {<LineBelow themeColor="textSecondary"/>}
 
         </View>
     );
@@ -131,7 +122,7 @@ function Shelf({ name, count, open, onToggle, children }: ShelfProps) {
                 </ThemedText>
             ))}
 
-            <LineBelow themeColor="textSecondary" />
+            <LineBelow themeColor="text" />
 
         </View>
     );
@@ -196,7 +187,6 @@ export function BookList({
                 renderItem={(book, index) => (
                     <BookListItem
                         book={book}
-                        separated={index < books.length - 1}
                         hidden={statusPicker.activeBookId === book.id}
                         controller={statusPicker.controller}
                         onStatusChange={onStatusChange}
