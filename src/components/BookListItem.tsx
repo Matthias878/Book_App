@@ -3,11 +3,11 @@ import type { ReactNode } from 'react';
 import { use, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import type Animated from 'react-native-reanimated';
-import { useAnimatedRef } from 'react-native-reanimated';
+import { FadeIn, useAnimatedRef } from 'react-native-reanimated';
 import Sortable, { useIsInPortalOutlet } from 'react-native-sortables';
 
 import type { Book } from '@/constants/book';
-import { createNextShelf, setBookStatus, setShelves, type Library } from '@/constants/library';
+import { createNextShelf, nextShelfName, setBookStatus, setShelves, type Library } from '@/constants/library';
 import {
     homeStyles,
     Line,
@@ -23,6 +23,9 @@ import {
     BookStatusPickerOverlay,
     useBookStatusPicker,
 } from '@/components/UI/BookStatusPicker';
+
+// A new shelf appears after the shelves below have made room for it.
+const NEW_SHELF = FadeIn.delay(250).duration(200);
 
 type BookListProps = {
     library: Library;
@@ -46,7 +49,7 @@ function BookListItem({ book, hidden, controller, onStatusChange }: BookListItem
         <View style={dragged && homeStyles.draggedBook}>
 
             {/* Only above: the line below is the one of the next book, or of the shelf. */}
-            <Line themeColor="textSecondary" />
+            <Line themeColor="textSecondary" bend="none" />
 
             <View style={[homeStyles.bookCard, styles.row]}>
 
@@ -97,11 +100,15 @@ type ShelfProps = {
 
 function Shelf({ name, count, open, last, onToggle, children }: ShelfProps) {
     const { jiggling } = use(JiggleContext);
+    const dragged = useIsInPortalOutlet();
     // Without books there is nothing to open or close.
     const empty = count === 0;
 
     return (
         <View>
+
+            {/* While dragged, the shelf leaves behind the line above it. */}
+            {dragged && <Line bend="down" />}
 
             {/* The shelf is dragged by its name, so that its books can be dragged on their own. */}
             <Sortable.Handle>
@@ -121,10 +128,37 @@ function Shelf({ name, count, open, last, onToggle, children }: ShelfProps) {
                 </Pressable>
             </Sortable.Handle>
 
-            {open && !empty && children}
+            {open ? !empty && children : <View style={homeStyles.closedShelfSides} />}
 
             <Line bend={last ? 'up' : undefined} />
 
+        </View>
+    );
+}
+
+// --------------------------------------------------
+// Preview of the shelf that a long pull adds
+// --------------------------------------------------
+
+/** Turns orange as soon as letting go adds the shelf. */
+function NextShelf({ name, ready }: { name: string; ready: boolean }) {
+    const themeColor = ready ? 'text' : 'textSecondary';
+
+    return (
+        <View>
+            <Line themeColor={themeColor} bend="down" />
+
+            <View style={homeStyles.shelfHeader}>
+                <ThemedText themeColor={themeColor} style={homeStyles.shelfName}>
+                    {name}
+                </ThemedText>
+
+                <ThemedText type="small" themeColor={themeColor}>
+                    {ready ? 'Let go to add' : 'Keep pulling'}
+                </ThemedText>
+            </View>
+
+            <Line themeColor={themeColor} bend="up" />
         </View>
     );
 }
@@ -206,6 +240,7 @@ export function BookList({
                     showsVerticalScrollIndicator={false}
                     scrollEnabled={!statusPicker.scrollLocked}
                     onLongPull={() => createNextShelf(library.id)}
+                    renderPreview={ready => <NextShelf name={nextShelfName(library)} ready={ready} />}
                 >
                     {/* Every shelf only draws the line below it, so the first one needs one above. */}
                     <Line bend="down" />
@@ -214,6 +249,7 @@ export function BookList({
                         data={library.shelves}
                         scrollRef={scrollRef}
                         customHandle
+                        entering={NEW_SHELF}
                         onReorder={shelves => setShelves(library.id, shelves)}
                         renderItem={(shelf, index) => renderDropZone(shelf.id, (
                             <Shelf

@@ -367,7 +367,6 @@ export const homeStyles = StyleSheet.create({
   // Hides what is below the book.
   draggedBook: {
     backgroundColor: Colors.background,
-    borderRadius: Radius.small,
   },
 
   shelfHeader: {
@@ -379,6 +378,20 @@ export const homeStyles = StyleSheet.create({
 
   shelfName: {
     flexShrink: 1,
+  },
+
+  // Connects the bent ends of the lines above and below a closed shelf to a box.
+  // Reaches a little into them, so that no gap is visible.
+  closedShelfSides: {
+    position: 'absolute',
+    top: Radius.small - 2 * lineWidth,
+    bottom: Radius.small - lineWidth,
+    left: 0,
+    right: 0,
+    borderLeftWidth: lineWidth,
+    borderRightWidth: lineWidth,
+    borderColor: Colors.text,
+    pointerEvents: 'none',
   },
 
   dropTarget: selectedSurface,
@@ -460,6 +473,25 @@ export const jiggle = {
   left: jiggleBetween('-0.6deg', '0.6deg'),
   right: jiggleBetween('0.6deg', '-0.6deg'),
 } as const;
+
+// ============================================================
+// BOUNCY SCROLL VIEW
+// ============================================================
+
+export const bouncyStyles = StyleSheet.create({
+  // Takes no space: the preview lies above the content, with its last line on the first one of the content.
+  previewAnchor: {
+    height: 0,
+    pointerEvents: 'none',
+  },
+
+  preview: {
+    position: 'absolute',
+    bottom: -lineWidth,
+    left: 0,
+    right: 0,
+  },
+});
 
 // ============================================================
 // BOOK STATUS PICKER

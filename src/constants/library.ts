@@ -244,14 +244,20 @@ export function createShelf(libraryId: string, name: string) {
     );
 }
 
-/** Adds a shelf at the top, named like the standard shelf with the next free number: "Fiction shelf 2". */
-export function createNextShelf(libraryId: string) {
-    updateLibrary(libraryId, library => {
-        let number = 2;
-        while (hasShelf(library, `${library.name} shelf ${number}`)) number++;
+/** The name of the standard shelf with the next free number: "Fiction shelf 2". */
+export function nextShelfName(library: Library) {
+    let number = 2;
+    while (hasShelf(library, `${library.name} shelf ${number}`)) number++;
 
-        return { ...library, shelves: [...newShelves([`${library.name} shelf ${number}`]), ...library.shelves] };
-    });
+    return `${library.name} shelf ${number}`;
+}
+
+/** Adds a shelf with the next free number at the top. */
+export function createNextShelf(libraryId: string) {
+    updateLibrary(libraryId, library => ({
+        ...library,
+        shelves: [...newShelves([nextShelfName(library)]), ...library.shelves],
+    }));
 }
 
 /** Adds `count` shelves named "Shelf 1", "Shelf 2", ..., skipping names already in use. */

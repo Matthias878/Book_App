@@ -2,7 +2,7 @@
 import { createContext, Fragment, use, type ReactNode } from 'react';
 import { View } from 'react-native';
 import Animated, { type AnimatedRef } from 'react-native-reanimated';
-import Sortable, { useIsInPortalOutlet } from 'react-native-sortables';
+import Sortable, { useIsInPortalOutlet, type SortableGridProps } from 'react-native-sortables';
 
 import { jiggle } from '@/styles/theme';
 
@@ -31,6 +31,8 @@ type ReorderableProps<T> = {
     leavable?: boolean;
     /** Only the part of an item inside `Sortable.Handle` can be held. */
     customHandle?: boolean;
+    /** How a new item appears. */
+    entering?: SortableGridProps<T>['itemEntering'];
 };
 
 /** A list whose items can be rearranged like on a homescreen: hold one until all jiggle, then drag. */
@@ -43,6 +45,7 @@ export function Reorderable<T>({
     rowHeight,
     leavable,
     customHandle,
+    entering,
 }: ReorderableProps<T>) {
     const { jiggling, startJiggling } = use(JiggleContext);
 
@@ -76,6 +79,7 @@ export function Reorderable<T>({
             dragActivationDelay={jiggling ? PICK_UP_MS : START_JIGGLE_MS}
             scrollableRef={scrollRef}
             customHandle={customHandle}
+            {...(entering && { itemEntering: entering })}
             overDrag={leavable ? 'vertical' : 'none'}
             enableActiveItemSnap={false}
             // Smaller when it can be dropped elsewhere, so that the place below it stays visible.

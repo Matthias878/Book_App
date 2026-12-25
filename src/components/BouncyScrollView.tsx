@@ -1,6 +1,7 @@
 // path: src/components/BouncyScrollView.tsx
-import type { ComponentRef } from 'react';
-import { Platform, useWindowDimensions, type ScrollViewProps } from 'react-native';
+import * as Haptics from 'expo-haptics';
+import { useState, type ComponentRef, type ReactNode } from 'react';
+import { Platform, useWindowDimensions, View, type ScrollViewProps } from 'react-native';
 import {
     GestureDetector,
     useNativeGesture,
@@ -9,11 +10,14 @@ import {
 } from 'react-native-gesture-handler';
 import Animated, {
     Easing,
+    Extrapolation,
+    interpolate,
     measure,
     useAnimatedProps,
     useAnimatedReaction,
     useAnimatedRef,
     useAnimatedStyle,
+    useDerivedValue,
     useScrollOffset,
     useSharedValue,
     withSequence,
@@ -22,11 +26,15 @@ import Animated, {
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { bouncyStyles } from '@/styles/theme';
+
 // iOS scrolls past the ends by itself. Android can't, so there it is done here.
 const IS_ANDROID = Platform.OS === 'android';
 
 // How far the content has to be pulled down for a long pull.
 const LONG_PULL = 100;
+// From here on, the preview of a long pull fades in.
+const PREVIEW_START = 40;
 // How far a flick goes past an end, for each point per second of its speed.
 const FLICK_BOUNCE = 0.02;
 
@@ -39,8 +47,10 @@ function rubberBand(distance: number, height: number) {
 type BouncyScrollViewProps = ScrollViewProps & {
     /** Also takes the result of `useAnimatedRef`. */
     ref?: (scrollView: ComponentRef<typeof Animated.ScrollView> | null) => void;
-    /** Called when the content is let go after it was pulled far down at the top. */
+    /** Called when the content is let go while it is pulled far down at the top. */
     onLongPull?: () => void;
+    /** Shows above the content what a long pull does. It is `ready` while letting go would do it. */
+    renderPreview?: (ready: boolean) => ReactNode;
 };
 
 /** A scroll view that can be pulled past its top and bottom and snaps back. */
@@ -48,8 +58,10 @@ export function BouncyScrollView({
     ref,
     contentContainerStyle,
     scrollEnabled = true,
+    onScrollBeginDrag,
     onScrollEndDrag,
     onLongPull,
+    renderPreview,
     children,
     ...props
 }: BouncyScrollViewProps) {
@@ -57,6 +69,8 @@ export function BouncyScrollView({
     const scrollRef = useAnimatedRef<Animated.ScrollView>();
     const contentRef = useAnimatedRef<Animated.View>();
     const offset = useScrollOffset(scrollRef);
+    /** Whether a finger is moving the content. */
+    const held = useSharedValue(false);
 
     // ------------------------------------------------
     // Android: pull past the ends
@@ -79,6 +93,9 @@ export function BouncyScrollView({
             flick.set(0);
             maxOffset.set((measure(contentRef)?.height ?? 0) - (measure(scrollRef)?.height ?? 0));
         },
+        onActivate: () => {
+            held.set(true);
+        },
         onUpdate: ({ changeY }) => {
             const before = pull.get();
             const pullsPastEnd = changeY > 0 ? offset.get() <= 0 : offset.get() >= maxOffset.get() - 1;
@@ -90,11 +107,11 @@ export function BouncyScrollView({
             pull.set(crossedEnd ? 0 : after);
             pulling.set(!crossedEnd && after !== 0);
         },
-        onDeactivate: ({ velocityY, canceled }) => {
+        onDeactivate: ({ velocityY }) => {
             if (pull.get() === 0) flick.set(velocityY);
-            else if (onLongPull && !canceled && rubberBand(pull.get(), height) > LONG_PULL) scheduleOnRN(onLongPull);
         },
         onFinalize: () => {
+            held.set(false);
             pulling.set(false);
             if (pull.get() !== 0) pull.set(withSpring(0));
         },
@@ -125,6 +142,38 @@ export function BouncyScrollView({
     }));
 
     // ------------------------------------------------
+    // Long pull
+    // ------------------------------------------------
+
+    const hasLongPull = !!onLongPull;
+    /** Whether letting go now counts as a long pull. */
+    const [ready, setReady] = useState(false);
+
+    /** How far the finger has pulled the content down at the top. */
+    const pulledDown = useDerivedValue(() => {
+        if (!held.get()) return 0;
+        return IS_ANDROID ? rubberBand(pull.get(), height) : -offset.get();
+    });
+
+    function changeReady(isReady: boolean, letGo: boolean) {
+        // The preview disappears in the same moment in which the long pull takes effect.
+        setReady(isReady);
+        if (letGo) onLongPull?.();
+        if (isReady) void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    }
+
+    useAnimatedReaction(
+        () => hasLongPull && pulledDown.get() > LONG_PULL,
+        (isReady, wasReady) => {
+            if (isReady !== !!wasReady) scheduleOnRN(changeReady, isReady, !held.get());
+        },
+    );
+
+    const fadingPreview = useAnimatedStyle(() => ({
+        opacity: interpolate(pulledDown.get(), [PREVIEW_START, LONG_PULL], [0, 1], Extrapolation.CLAMP),
+    }));
+
+    // ------------------------------------------------
     // Render
     // ------------------------------------------------
 
@@ -136,15 +185,30 @@ export function BouncyScrollView({
                 ref?.(scrollView);
             }}
             scrollEnabled={scrollEnabled}
+            onScrollBeginDrag={event => {
+                onScrollBeginDrag?.(event);
+                if (!IS_ANDROID) held.set(true);
+            }}
             onScrollEndDrag={event => {
                 onScrollEndDrag?.(event);
-                // Only iOS gets here with the content pulled down.
-                if (event.nativeEvent.contentOffset.y < -LONG_PULL) onLongPull?.();
+                if (!IS_ANDROID) held.set(false);
             }}
             overScrollMode="never"
             animatedProps={IS_ANDROID ? scrollProps : undefined}
         >
             <Animated.View ref={contentRef} style={[contentContainerStyle, pulledContent]}>
+                {renderPreview && (
+                    <View aria-hidden style={bouncyStyles.previewAnchor}>
+                        {ready ? (
+                            <View style={bouncyStyles.preview}>{renderPreview(true)}</View>
+                        ) : (
+                            <Animated.View style={[bouncyStyles.preview, fadingPreview]}>
+                                {renderPreview(false)}
+                            </Animated.View>
+                        )}
+                    </View>
+                )}
+
                 {children}
             </Animated.View>
         </Animated.ScrollView>
