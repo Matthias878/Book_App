@@ -8,6 +8,7 @@ import type { Book } from '@/constants/book';
 type Shelf = {
     id: string;
     name: string;
+    open: boolean;
     /** In the order they are shown. */
     books: Book[];
 };
@@ -24,8 +25,8 @@ export type Library = {
 // --------------------------------------------------
 
 /** The shelf every library starts with. It has the id of its library. */
-function standardShelf(libraryId: string, libraryName: string, books: Book[] = []): Shelf {
-    return { id: libraryId, name: `${libraryName} shelf`, books };
+function standardShelf(libraryId: string, libraryName: string, open: boolean = true, books: Book[] = []): Shelf {
+    return { id: libraryId, name: `${libraryName} shelf`, open, books };
 }
 
 export const LIBRARIES: Library[] = [
@@ -37,6 +38,7 @@ export const LIBRARIES: Library[] = [
             {
                 id: 'fantasy',
                 name: 'Fantasy',
+                open: true,
                 books: [
                     { id: '1', title: 'Piranesi', author: 'Susanna Clarke', status: 'sharable' },
                     { id: '2', title: 'The Night Circus', author: 'Erin Morgenstern', status: 'reading' },
@@ -51,6 +53,7 @@ export const LIBRARIES: Library[] = [
             {
                 id: 'mythology',
                 name: 'Mythology',
+                open: true,
                 books: [
                     { id: '3', title: 'Circe', author: 'Madeline Miller', status: 'to-read' },
                     { id: '11', title: 'Circe', author: 'Madeline Miller', status: 'to-read' },
@@ -67,7 +70,7 @@ export const LIBRARIES: Library[] = [
         id: 'reading',
         name: 'Reading now',
         shelves: [
-            standardShelf('reading', 'Reading now', [
+            standardShelf('reading', 'Reading now', true, [
                 { id: '4', title: 'Project Hail Mary', author: 'Andy Weir' },
                 { id: '5', title: 'Klara and the Sun', author: 'Kazuo Ishiguro' },
             ]),
@@ -77,7 +80,7 @@ export const LIBRARIES: Library[] = [
         id: 'classics',
         name: 'Classics',
         shelves: [
-            standardShelf('classics', 'Classics', [
+            standardShelf('classics', 'Classics', true, [
                 { id: '6', title: 'Frankenstein', author: 'Mary Shelley' },
                 { id: '7', title: 'Jane Eyre', author: 'Charlotte Brontë' },
             ]),
@@ -87,7 +90,7 @@ export const LIBRARIES: Library[] = [
         id: 'to-read',
         name: 'To read',
         shelves: [
-            standardShelf('to-read', 'To read', [
+            standardShelf('to-read', 'To read', true, [
                 { id: '8', title: 'Babel', author: 'R. F. Kuang' },
                 { id: '9', title: 'Beloved', author: 'Toni Morrison' },
             ]),
@@ -218,7 +221,7 @@ export function createNumberedShelves(libraryId: string, count: number) {
 }
 
 function appendShelves(library: Library, names: string[]): Library {
-    const added = names.map((name, index) => ({ id: `shelf-${Date.now()}-${index}`, name, books: [] }));
+    const added = names.map((name, index) => ({ id: `shelf-${Date.now()}-${index}`, name, open: true, books: [] }));
 
     return { ...library, shelves: [...library.shelves, ...added] };
 }
