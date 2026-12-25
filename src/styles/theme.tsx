@@ -457,6 +457,10 @@ export const feedStyles = StyleSheet.create({
     bottom: Radius.small - lineWidth + postButtonHalf,
   },
 
+  quote: {
+    fontStyle: 'italic',
+  },
+
   // Looks like the text of a post.
   draftInput: {
     ...themedTextStyles.default,

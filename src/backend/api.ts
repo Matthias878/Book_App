@@ -57,16 +57,18 @@ export async function getPosts(): Promise<Post[]> {
   return dummyPosts;
 }
 
-// Saves a new post, or an answer to the post with the id answerTo, and returns it.
-export async function createPost(text: string, answerTo?: string): Promise<Post> {
-  await wait();
-  const post: Post = {
-    id: String(dummyPosts.length + 1),
+// Creates a post, or an answer to the post with the id answerTo. It still has to be sent.
+export function createPost(text: string, answerTo?: string): Post {
+  return {
+    id: String(Date.now()),
     authorName: 'Me',
     text,
     createdAt: new Date().toISOString(),
     answerTo,
   };
+}
+
+export async function sendPost(post: Post): Promise<void> {
+  await wait();
   dummyPosts = [post, ...dummyPosts];
-  return post;
 }

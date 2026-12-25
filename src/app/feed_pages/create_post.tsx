@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { createPost } from '@/backend/api';
+import { createPost, sendPost } from '@/backend/api';
 import { MAX_POST_LENGTH } from '@/constants/post';
 
 import {
@@ -31,7 +31,7 @@ export default function CreatePostScreen() {
         setHasError(false);
 
         try {
-            await createPost(trimmedText);
+            await sendPost(createPost(trimmedText));
             router.back();
         } catch {
             // The text stays in the box, so nothing is lost.

@@ -1,14 +1,14 @@
 // path: src/app/feed_screen.tsx
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { useWindowDimensions, View } from 'react-native';
+import { Alert, useWindowDimensions, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PostList } from '@/components/PostCard';
 import { RadialMenu } from '@/components/UI/radial_menu';
 
-import { getPosts } from '@/backend/api';
+import { createPost, getPosts, sendPost } from '@/backend/api';
 import type { Post } from '@/constants/post';
 
 import {
@@ -44,6 +44,23 @@ export default function FeedScreen() {
     );
 
     // ------------------------------------------------
+    // Send answer
+    // ------------------------------------------------
+
+    async function handleAnswer(text: string, answerTo: string) {
+        // Shown at once, because sending takes a moment.
+        const answer = createPost(text, answerTo);
+        setPosts(posts => posts && [answer, ...posts]);
+
+        try {
+            await sendPost(answer);
+        } catch {
+            setPosts(posts => posts && posts.filter(post => post !== answer));
+            Alert.alert('Could not send your answer', text);
+        }
+    }
+
+    // ------------------------------------------------
     // Menu position
     // ------------------------------------------------
 
@@ -68,10 +85,7 @@ export default function FeedScreen() {
                 {/* Posts */}
 
                 {posts ? (
-                    <PostList
-                        posts={posts}
-                        onAnswered={answer => setPosts([answer, ...posts])}
-                    />
+                    <PostList posts={posts} onAnswer={handleAnswer} />
                 ) : (
                     <View style={styles.centeredScreen}>
                         <ThemedText type="small" themeColor="textSecondary">
