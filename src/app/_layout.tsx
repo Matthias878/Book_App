@@ -10,11 +10,13 @@ import { Appstyles } from '@/styles/theme';
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
-  const onFeed = usePathname() === '/feed_screen';
+  const pathname = usePathname();
 
   // A quick tilt opens the feed, the next one returns to the screen before it.
   useTilt(() => {
-    if (onFeed) router.back();
+    if (pathname === '/feed_screen') router.back();
+    // Create post is opened from the feed, so both are closed.
+    else if (pathname === '/feed_pages/create_post') router.dismiss(2);
     else router.push('/feed_screen');
   });
 
