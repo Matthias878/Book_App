@@ -68,7 +68,10 @@ export default function FeedScreen() {
                 {/* Posts */}
 
                 {posts ? (
-                    <PostList posts={posts} />
+                    <PostList
+                        posts={posts}
+                        onAnswered={answer => setPosts([answer, ...posts])}
+                    />
                 ) : (
                     <View style={styles.centeredScreen}>
                         <ThemedText type="small" themeColor="textSecondary">
