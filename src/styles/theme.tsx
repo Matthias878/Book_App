@@ -196,6 +196,8 @@ const lineStyles = StyleSheet.create({
     ...bentLine,
     bottom: 0,
     borderBottomWidth: lineWidth,
+    borderLeftWidth: lineWidth,
+    borderRightWidth: lineWidth,
     borderBottomLeftRadius: Radius.small,
     borderBottomRightRadius: Radius.small,
   },
@@ -204,6 +206,8 @@ const lineStyles = StyleSheet.create({
     ...bentLine,
     top: 0,
     borderTopWidth: lineWidth,
+    borderLeftWidth: lineWidth,
+    borderRightWidth: lineWidth,
     borderTopLeftRadius: Radius.small,
     borderTopRightRadius: Radius.small,
   },
@@ -211,18 +215,19 @@ const lineStyles = StyleSheet.create({
 
 type LineProps = {
   themeColor?: ThemeColor;
-  /** Bends the ends only one way, for a line with nothing on its other side. */
-  bend?: 'up' | 'down';
+  /** Which way the ends bend: around the item above, the one below, both or not at all. */
+  bend?: 'up' | 'down' | 'both' | 'none';
 };
 
-/** A thin line between two items. Its ends bend up around the item above and down around the one below. */
-export function Line({ themeColor = 'text', bend }: LineProps) {
-  const color = { borderColor: Colors[themeColor] };
+/** A thin line between two items. Its ends can bend up around the item above and down around the one below. */
+export function Line({ themeColor = 'text', bend = 'both' }: LineProps) {
+  const color = Colors[themeColor];
+  const border = { borderColor: color };
 
   return (
-    <View style={lineStyles.line}>
-      {bend !== 'down' && <View style={[lineStyles.bentUp, color]} />}
-      {bend !== 'up' && <View style={[lineStyles.bentDown, color]} />}
+    <View style={[lineStyles.line, bend === 'none' && { backgroundColor: color }]}>
+      {(bend === 'up' || bend === 'both') && <View style={[lineStyles.bentUp, border]} />}
+      {(bend === 'down' || bend === 'both') && <View style={[lineStyles.bentDown, border]} />}
     </View>
   );
 }
