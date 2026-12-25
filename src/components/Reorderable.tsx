@@ -1,6 +1,8 @@
 // path: src/components/Reorderable.tsx
-import { createContext, Fragment, startTransition, use, useEffect, useState, type ReactNode } from 'react';
+import * as Haptics from 'expo-haptics';
+import { createContext, Fragment, use, useDeferredValue, type ReactNode } from 'react';
 import { View } from 'react-native';
+import { GestureDetector, useLongPressGesture } from 'react-native-gesture-handler';
 import Animated, { type AnimatedRef } from 'react-native-reanimated';
 import Sortable, { useIsInPortalOutlet, type SortableGridProps } from 'react-native-sortables';
 
@@ -51,17 +53,28 @@ export function Reorderable<T>({
 
     const inDraggedItem = useIsInPortalOutlet();
 
-    // Making books draggable takes much longer than showing them, so it is done right after.
-    const [draggable, setDraggable] = useState(!leavable);
-    useEffect(() => startTransition(() => setDraggable(true)), []);
+    // Making an item draggable costs far more than showing it, and there can be many books.
+    // So they only become draggable once they jiggle.
+    const draggable = useDeferredValue(!leavable || jiggling);
 
-    // Until then, and inside an item that is being dragged, a list is only a picture of itself.
+    const hold = useLongPressGesture({
+        minDuration: START_JIGGLE_MS,
+        onActivate: () => {
+            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+            startJiggling();
+        },
+        runOnJS: true,
+    });
+
     if (inDraggedItem || !draggable) {
-        return (
+        const items = (
             <View>
                 {data.map((item, index) => <Fragment key={index}>{renderItem(item, index)}</Fragment>)}
             </View>
         );
+
+        // Inside an item that is being dragged, the list is only a picture of itself.
+        return inDraggedItem ? items : <GestureDetector gesture={hold}>{items}</GestureDetector>;
     }
 
     const direction = rowHeight
