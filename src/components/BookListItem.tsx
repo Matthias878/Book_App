@@ -9,6 +9,7 @@ import Sortable, { useIsInPortalOutlet } from 'react-native-sortables';
 import type { Book } from '@/constants/book';
 import { createNextShelf, nextShelfName, setBookStatus, setShelves, type Library } from '@/constants/library';
 import {
+    Colors,
     homeStyles,
     Line,
     Appstyles as styles,
@@ -101,8 +102,9 @@ type ShelfProps = {
 function Shelf({ name, count, open, last, onToggle, children }: ShelfProps) {
     const { jiggling } = use(JiggleContext);
     const dragged = useIsInPortalOutlet();
-    // Without books there is nothing to open or close.
+    // Without books there is nothing to open, so an empty shelf always looks closed.
     const empty = count === 0;
+    const showsBooks = open && !empty;
 
     return (
         <View>
@@ -114,7 +116,7 @@ function Shelf({ name, count, open, last, onToggle, children }: ShelfProps) {
             <Sortable.Handle>
                 <Pressable
                     accessibilityRole="button"
-                    accessibilityState={{ expanded: open }}
+                    accessibilityState={{ expanded: showsBooks }}
                     onPress={jiggling || empty ? undefined : onToggle}
                     style={homeStyles.shelfHeader}
                 >
@@ -128,7 +130,7 @@ function Shelf({ name, count, open, last, onToggle, children }: ShelfProps) {
                 </Pressable>
             </Sortable.Handle>
 
-            {open ? !empty && children : <View style={homeStyles.closedShelfSides} />}
+            {showsBooks ? children : <View style={homeStyles.closedShelfSides} />}
 
             <Line bend={last ? 'up' : undefined} />
 
@@ -157,6 +159,8 @@ function NextShelf({ name, ready }: { name: string; ready: boolean }) {
                     {ready ? 'Let go to add' : 'Keep pulling'}
                 </ThemedText>
             </View>
+
+            <View style={[homeStyles.closedShelfSides, { borderColor: Colors[themeColor] }]} />
 
             <Line themeColor={themeColor} bend="up" />
         </View>
