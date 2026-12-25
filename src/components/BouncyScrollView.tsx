@@ -1,6 +1,6 @@
 // path: src/components/BouncyScrollView.tsx
-import type { ReactNode } from 'react';
-import { Platform, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
+import type { ComponentRef } from 'react';
+import { Platform, useWindowDimensions, type ScrollViewProps } from 'react-native';
 import {
     GestureDetector,
     useNativeGesture,
@@ -19,11 +19,8 @@ import Animated, {
     withSequence,
     withSpring,
     withTiming,
-    type AnimatedRef,
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
-
-import { Appstyles as styles } from '@/styles/theme';
 
 // iOS scrolls past the ends by itself. Android can't, so there it is done here.
 const IS_ANDROID = Platform.OS === 'android';
@@ -39,24 +36,25 @@ function rubberBand(distance: number, height: number) {
     return Math.sign(distance) * height * (1 - 1 / ((Math.abs(distance) * 0.55) / height + 1));
 }
 
-type BouncyScrollViewProps = {
-    scrollRef: AnimatedRef<Animated.ScrollView>;
-    contentStyle: StyleProp<ViewStyle>;
-    scrollEnabled: boolean;
-    /** Called after the content was pulled far down at the top, with how long it was held there. */
-    onLongPull: (seconds: number) => void;
-    children: ReactNode;
+type BouncyScrollViewProps = ScrollViewProps & {
+    /** Also takes the result of `useAnimatedRef`. */
+    ref?: (scrollView: ComponentRef<typeof Animated.ScrollView> | null) => void;
+    /** Called when the content is let go after it was pulled far down at the top. */
+    onLongPull?: () => void;
 };
 
 /** A scroll view that can be pulled past its top and bottom and snaps back. */
 export function BouncyScrollView({
-    scrollRef,
-    contentStyle,
-    scrollEnabled,
+    ref,
+    contentContainerStyle,
+    scrollEnabled = true,
+    onScrollEndDrag,
     onLongPull,
     children,
+    ...props
 }: BouncyScrollViewProps) {
     const { height } = useWindowDimensions();
+    const scrollRef = useAnimatedRef<Animated.ScrollView>();
     const contentRef = useAnimatedRef<Animated.View>();
     const offset = useScrollOffset(scrollRef);
 
@@ -92,8 +90,9 @@ export function BouncyScrollView({
             pull.set(crossedEnd ? 0 : after);
             pulling.set(!crossedEnd && after !== 0);
         },
-        onDeactivate: ({ velocityY }) => {
+        onDeactivate: ({ velocityY, canceled }) => {
             if (pull.get() === 0) flick.set(velocityY);
+            else if (onLongPull && !canceled && rubberBand(pull.get(), height) > LONG_PULL) scheduleOnRN(onLongPull);
         },
         onFinalize: () => {
             pulling.set(false);
@@ -126,33 +125,26 @@ export function BouncyScrollView({
     }));
 
     // ------------------------------------------------
-    // Long pull
-    // ------------------------------------------------
-
-    const longPullStart = useSharedValue(0);
-
-    useAnimatedReaction(
-        () => (IS_ANDROID ? rubberBand(pull.get(), height) : -offset.get()) > LONG_PULL,
-        (isLong, wasLong) => {
-            if (isLong && !wasLong) longPullStart.set(Date.now());
-            if (!isLong && wasLong) scheduleOnRN(onLongPull, (Date.now() - longPullStart.get()) / 1000);
-        },
-    );
-
-    // ------------------------------------------------
     // Render
     // ------------------------------------------------
 
     const scrollView = (
         <Animated.ScrollView
-            ref={scrollRef}
-            style={styles.fill}
-            showsVerticalScrollIndicator={false}
+            {...props}
+            ref={scrollView => {
+                scrollRef(scrollView);
+                ref?.(scrollView);
+            }}
             scrollEnabled={scrollEnabled}
+            onScrollEndDrag={event => {
+                onScrollEndDrag?.(event);
+                // Only iOS gets here with the content pulled down.
+                if (event.nativeEvent.contentOffset.y < -LONG_PULL) onLongPull?.();
+            }}
             overScrollMode="never"
             animatedProps={IS_ANDROID ? scrollProps : undefined}
         >
-            <Animated.View ref={contentRef} style={[contentStyle, pulledContent]}>
+            <Animated.View ref={contentRef} style={[contentContainerStyle, pulledContent]}>
                 {children}
             </Animated.View>
         </Animated.ScrollView>

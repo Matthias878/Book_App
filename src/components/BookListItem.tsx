@@ -7,7 +7,7 @@ import { useAnimatedRef } from 'react-native-reanimated';
 import Sortable, { useIsInPortalOutlet } from 'react-native-sortables';
 
 import type { Book } from '@/constants/book';
-import { setBookStatus, setShelves, type Library } from '@/constants/library';
+import { createNextShelf, setBookStatus, setShelves, type Library } from '@/constants/library';
 import {
     homeStyles,
     Line,
@@ -97,6 +97,8 @@ type ShelfProps = {
 
 function Shelf({ name, count, open, last, onToggle, children }: ShelfProps) {
     const { jiggling } = use(JiggleContext);
+    // Without books there is nothing to open or close.
+    const empty = count === 0;
 
     return (
         <View>
@@ -106,7 +108,7 @@ function Shelf({ name, count, open, last, onToggle, children }: ShelfProps) {
                 <Pressable
                     accessibilityRole="button"
                     accessibilityState={{ expanded: open }}
-                    onPress={jiggling ? undefined : onToggle}
+                    onPress={jiggling || empty ? undefined : onToggle}
                     style={homeStyles.shelfHeader}
                 >
                     <ThemedText style={homeStyles.shelfName}>
@@ -119,11 +121,7 @@ function Shelf({ name, count, open, last, onToggle, children }: ShelfProps) {
                 </Pressable>
             </Sortable.Handle>
 
-            {open && (count > 0 ? children : (
-                <ThemedText type="small" themeColor="textSecondary" style={homeStyles.listEmpty}>
-                    No books yet
-                </ThemedText>
-            ))}
+            {open && !empty && children}
 
             <Line bend={last ? 'up' : undefined} />
 
@@ -134,11 +132,6 @@ function Shelf({ name, count, open, last, onToggle, children }: ShelfProps) {
 // --------------------------------------------------
 // Public book list component
 // --------------------------------------------------
-
-/** Placeholder: a long pull at the top could reload the library, for example. */
-function logLongPull(seconds: number) {
-    console.log(`Long pull: ${seconds.toFixed(1)} s`);
-}
 
 export function BookList({
     library,
@@ -207,10 +200,12 @@ export function BookList({
         <View style={styles.fill}>
             <Sortable.MultiZoneProvider>
                 <BouncyScrollView
-                    scrollRef={scrollRef}
-                    contentStyle={[homeStyles.bookList, homeStyles.belowLibraryBar]}
+                    ref={scrollRef}
+                    style={styles.fill}
+                    contentContainerStyle={[homeStyles.bookList, homeStyles.belowLibraryBar]}
+                    showsVerticalScrollIndicator={false}
                     scrollEnabled={!statusPicker.scrollLocked}
-                    onLongPull={logLongPull}
+                    onLongPull={() => createNextShelf(library.id)}
                 >
                     {/* Every shelf only draws the line below it, so the first one needs one above. */}
                     <Line bend="down" />
