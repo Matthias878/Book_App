@@ -28,9 +28,9 @@ test('closing a post also hides the answers to its answers', () => {
     assert.deepEqual(show(['2']), ['4', '1']);
 });
 
-test('only direct answers are counted', () => {
+test('answers to answers are counted too', () => {
     assert.deepEqual(
         getFeedRows(POSTS, ['1', '2']).map(row => row.answerCount),
-        [0, 1, 1, 0],
+        [0, 2, 1, 0],
     );
 });

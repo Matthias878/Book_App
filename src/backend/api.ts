@@ -5,10 +5,17 @@ import type { Post } from '@/constants/post';
 // Newest first, answers included.
 let dummyPosts: Post[] = [
   {
-    id: '5',
+    id: '6',
     authorName: 'Ben',
     text: 'Does anyone know a good place for coffee?',
     createdAt: '2026-12-24T12:30:00.000Z',
+  },
+  {
+    id: '5',
+    authorName: 'Clara',
+    text: 'Then I should finally start it.',
+    createdAt: '2026-12-24T11:50:00.000Z',
+    answerTo: '4',
   },
   {
     id: '4',

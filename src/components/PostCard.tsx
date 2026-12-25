@@ -29,18 +29,30 @@ type PostListProps = {
     onAnswered: (answer: Post) => void;
 };
 
-/** What follows below a post or an answer. */
-type Below = 'answer' | 'post' | 'nothing';
+/** A post in the feed, a direct answer to it, or an answer to an answer, no matter how deep. */
+type Kind = 'post' | 'answer' | 'nested';
+
+/** The kind of a post that answers this one, or none. */
+function getKind(answered?: Post): Kind {
+    if (!answered) return 'post';
+    return answered.answerTo ? 'nested' : 'answer';
+}
 
 // --------------------------------------------------
 // End of a post: the line below it, with a button on the line
 // --------------------------------------------------
 
-function PostEnd({ below, children }: { below: Below; children?: ReactNode }) {
+type PostEndProps = {
+    /** What follows below the line, if anything. */
+    below?: Kind;
+    children?: ReactNode;
+};
+
+function PostEnd({ below, children }: PostEndProps) {
     return (
         <View style={feedStyles.postEnd}>
-            {below === 'answer' ? (
-                <View style={feedStyles.answerLine}>
+            {below === 'answer' || below === 'nested' ? (
+                <View style={below === 'nested' && feedStyles.nestedLine}>
                     <Line themeColor="textSecondary" bend="none" />
                 </View>
             ) : (
@@ -53,41 +65,55 @@ function PostEnd({ below, children }: { below: Below; children?: ReactNode }) {
 }
 
 // --------------------------------------------------
+// Beginning of the post that a nested answer answers
+// --------------------------------------------------
+
+function AnswerHint({ authorName, answered }: { authorName?: string; answered: Post }) {
+    return (
+        <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
+            {authorName && `${authorName} `}→ {answered.text}
+        </ThemedText>
+    );
+}
+
+// --------------------------------------------------
 // Post or answer: opens like a shelf
 // --------------------------------------------------
 
 type PostCardProps = FeedRow & {
-    below: Below;
+    /** What follows below. */
+    below?: Kind;
     onToggle: () => void;
     /** Is missing while the answer is being written. */
     onAnswer?: () => void;
 };
 
-function PostCard({ post, answered, answerCount, below, onToggle, onAnswer }: PostCardProps) {
-    const showsAnswers = below === 'answer';
+function PostCard({ post, answered, answerCount, open, below, onToggle, onAnswer }: PostCardProps) {
+    const nested = getKind(answered) === 'nested';
+    const time = new Date(post.createdAt).toLocaleString();
 
     return (
         <View>
 
-            {!answered && !showsAnswers && (
+            {!answered && !open && (
                 <View style={[homeStyles.closedShelfSides, feedStyles.closedPostSides]} />
             )}
 
             <Pressable
                 accessibilityRole="button"
-                accessibilityState={{ expanded: showsAnswers }}
+                accessibilityState={{ expanded: open }}
                 onPress={onToggle}
-                style={[feedStyles.post, answered && feedStyles.answer]}
+                style={[feedStyles.post, nested && feedStyles.nested]}
             >
                 <View style={styles.fill}>
                     <ThemedText>
                         {post.text}
                     </ThemedText>
 
+                    {answered && nested && <AnswerHint authorName={post.authorName} answered={answered} />}
+
                     <ThemedText type="small" themeColor="textSecondary">
-                        {post.authorName}
-                        {answered && ` → ${answered.authorName}`}
-                        {` · ${new Date(post.createdAt).toLocaleString()}`}
+                        {nested ? time : `${post.authorName} · ${time}`}
                     </ThemedText>
                 </View>
 
@@ -121,7 +147,8 @@ function PostCard({ post, answered, answerCount, below, onToggle, onAnswer }: Po
 type DraftProps = {
     /** The post that is answered. */
     answered: Post;
-    below: Below;
+    /** What follows below. */
+    below?: Kind;
     onSent: (answer: Post) => void;
     onClose: () => void;
 };
@@ -131,6 +158,7 @@ function Draft({ answered, below, onSent, onClose }: DraftProps) {
     const [sending, setSending] = useState(false);
     const [hasError, setHasError] = useState(false);
 
+    const nested = getKind(answered) === 'nested';
     const trimmedText = text.trim();
     const disabled = sending || trimmedText === '';
 
@@ -151,7 +179,7 @@ function Draft({ answered, below, onSent, onClose }: DraftProps) {
 
     return (
         <>
-            <View style={[feedStyles.post, feedStyles.answer]}>
+            <View style={[feedStyles.post, nested && feedStyles.nested]}>
                 <View style={styles.fill}>
                     <TextInput
                         value={text}
@@ -172,9 +200,7 @@ function Draft({ answered, below, onSent, onClose }: DraftProps) {
                         style={feedStyles.draftInput}
                     />
 
-                    <ThemedText type="small" themeColor="textSecondary">
-                        → {answered.authorName}
-                    </ThemedText>
+                    {nested && <AnswerHint answered={answered} />}
 
                     {hasError && (
                         <ThemedText type="small" style={styles.error}>
@@ -254,14 +280,15 @@ export function PostList({ posts, onAnswered }: PostListProps) {
     function renderRow(row: FeedRow, index: number) {
         const { post } = row;
         const next = rows[index + 1];
-        const below = next ? (next.answered ? 'answer' : 'post') : 'nothing';
+        const below = next && getKind(next.answered);
         const answering = answeringId === post.id;
 
         return (
             <View>
                 <PostCard
                     {...row}
-                    below={answering ? 'answer' : below}
+                    open={row.open || answering}
+                    below={answering ? getKind(post) : below}
                     onToggle={() => toggle(post.id)}
                     onAnswer={answering ? undefined : () => startDraft(post.id)}
                 />

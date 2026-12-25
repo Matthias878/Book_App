@@ -406,8 +406,8 @@ const postButtonSize = 32;
 /** The button lies in the middle of the line, so one half is in the post above and one in the post below. */
 const postButtonHalf = postButtonSize / 2;
 
-/** How far answers are moved to the right. */
-const answerIndent = Spacing.four;
+/** How far answers to answers are moved to the right. */
+const nestedIndent = Spacing.four;
 
 export const feedStyles = StyleSheet.create({
   // Below every other line, the lower half of the button takes this space.
@@ -423,8 +423,8 @@ export const feedStyles = StyleSheet.create({
     paddingBottom: Spacing.two + postButtonHalf,
   },
 
-  answer: {
-    paddingLeft: Spacing.three + answerIndent,
+  nested: {
+    paddingLeft: Spacing.three + nestedIndent,
   },
 
   postEnd: {
@@ -434,8 +434,8 @@ export const feedStyles = StyleSheet.create({
     pointerEvents: 'box-none',
   },
 
-  answerLine: {
-    marginLeft: answerIndent,
+  nestedLine: {
+    marginLeft: nestedIndent,
   },
 
   postButton: {
