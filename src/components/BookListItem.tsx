@@ -9,6 +9,7 @@ import type { Book } from '@/constants/book';
 import { setBookStatus, setShelves, type Library } from '@/constants/library';
 import {
     homeStyles,
+    Line,
     Appstyles as styles,
     ThemedText,
 } from '@/styles/theme';
@@ -20,7 +21,6 @@ import {
     BookStatusPickerOverlay,
     useBookStatusPicker,
 } from '@/components/UI/BookStatusPicker';
-import { LineBelow } from '@/components/UI/line_below';
 
 type BookListProps = {
     library: Library;
@@ -41,9 +41,12 @@ function BookListItem({ book, hidden, controller, onStatusChange }: BookListItem
     const dragged = useIsInPortalOutlet();
 
     return (
-        <View style={[homeStyles.bookCard, dragged && homeStyles.draggedBook]}>
+        <View style={dragged && homeStyles.draggedBook}>
 
-            <View style={styles.row}>
+            {/* Only above: the line below is the one of the next book, or of the shelf. */}
+            <Line themeColor="textSecondary" />
+
+            <View style={[homeStyles.bookCard, styles.row]}>
 
                 <View style={styles.fill}>
 
@@ -71,8 +74,6 @@ function BookListItem({ book, hidden, controller, onStatusChange }: BookListItem
                 </View>
 
             </View>
-
-            {<LineBelow themeColor="textSecondary"/>}
 
         </View>
     );
@@ -122,7 +123,7 @@ function Shelf({ name, count, open, onToggle, children }: ShelfProps) {
                 </ThemedText>
             ))}
 
-            <LineBelow themeColor="text" />
+            <Line />
 
         </View>
     );
@@ -138,15 +139,14 @@ export function BookList({
 }: BookListProps) {
     const statusPicker = useBookStatusPicker();
     const scrollRef = useAnimatedRef<Animated.ScrollView>();
-    const [openShelves, setOpenShelves] = useState<string[]>([]);
 
     // While a book is dragged: the shelf it comes from and the shelf it is over.
     const [drag, setDrag] = useState<{ from: string; over: string | null } | null>(null);
 
     function toggleShelf(id: string) {
-        setOpenShelves(open =>
-            open.includes(id) ? open.filter(other => other !== id) : [...open, id],
-        );
+        setShelves(library.id, library.shelves.map(shelf =>
+            shelf.id === id ? { ...shelf, open: !shelf.open } : shelf,
+        ));
     }
 
     /** Moves a book to the end of the shelf it was dropped on, or to its new place on its own shelf. */
@@ -184,7 +184,7 @@ export function BookList({
                 leavable
                 onDragStart={() => setDrag({ from: shelfId, over: shelfId })}
                 onReorder={(ordered, moved) => dropBook(shelfId, ordered, moved)}
-                renderItem={(book, index) => (
+                renderItem={book => (
                     <BookListItem
                         book={book}
                         hidden={statusPicker.activeBookId === book.id}
@@ -215,7 +215,7 @@ export function BookList({
                             <Shelf
                                 name={shelf.name}
                                 count={shelf.books.length}
-                                open={openShelves.includes(shelf.id)}
+                                open={shelf.open}
                                 onToggle={() => toggleShelf(shelf.id)}
                             >
                                 {renderBooks(shelf.id, shelf.books)}
