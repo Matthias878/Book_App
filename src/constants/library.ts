@@ -34,20 +34,24 @@ export const LIBRARIES: Library[] = [
         id: 'fiction',
         name: 'Fiction',
         shelves: [
-            standardShelf('fiction', 'Fiction'),
+            standardShelf('fiction', 'Fiction', true, [
+                { id: '1', title: 'Normal People', author: 'Sally Rooney', status: 'sharable' },
+                { id: '2', title: 'A Man Called Ove', author: 'Fredrik Backman', status: 'sharable' },
+                { id: '3', title: 'Never Let Me Go', author: 'Kazuo Ishiguro', status: 'reading' },
+                { id: '4', title: 'The Kite Runner', author: 'Khaled Hosseini', status: 'to-read' },
+                { id: '5', title: 'Where the Crawdads Sing', author: 'Delia Owens', status: 'to-read' },
+            ]),
             {
                 id: 'fantasy',
                 name: 'Fantasy',
                 open: true,
                 books: [
-                    { id: '1', title: 'Piranesi', author: 'Susanna Clarke', status: 'sharable' },
-                    { id: '2', title: 'The Night Circus', author: 'Erin Morgenstern', status: 'reading' },
-                    { id: '10', title: 'The Night Circus', author: 'Erin Morgenstern', status: 'reading' },
-                    { id: '12', title: 'The Night Circus', author: 'Erin Morgenstern', status: 'reading' },
-                    { id: '14', title: 'The Night Circus', author: 'Erin Morgenstern', status: 'reading' },
-                    { id: '16', title: 'The Night Circus', author: 'Erin Morgenstern', status: 'reading' },
-                    { id: '18', title: 'The Night Circus', author: 'Erin Morgenstern', status: 'reading' },
-                    { id: '20', title: 'The Night Circus', author: 'Erin Morgenstern', status: 'reading' },
+                    { id: '6', title: 'The Hobbit', author: 'J. R. R. Tolkien', status: 'sharable' },
+                    { id: '7', title: 'Piranesi', author: 'Susanna Clarke', status: 'sharable' },
+                    { id: '8', title: 'The Night Circus', author: 'Erin Morgenstern', status: 'reading' },
+                    { id: '9', title: 'A Wizard of Earthsea', author: 'Ursula K. Le Guin', status: 'to-read' },
+                    { id: '10', title: 'The Name of the Wind', author: 'Patrick Rothfuss', status: 'to-read' },
+                    { id: '11', title: 'The Final Empire', author: 'Brandon Sanderson', status: 'to-read' },
                 ],
             },
             {
@@ -55,13 +59,11 @@ export const LIBRARIES: Library[] = [
                 name: 'Mythology',
                 open: true,
                 books: [
-                    { id: '3', title: 'Circe', author: 'Madeline Miller', status: 'to-read' },
-                    { id: '11', title: 'Circe', author: 'Madeline Miller', status: 'to-read' },
-                    { id: '13', title: 'Circe', author: 'Madeline Miller', status: 'to-read' },
-                    { id: '15', title: 'Circe', author: 'Madeline Miller', status: 'to-read' },
-                    { id: '17', title: 'Circe', author: 'Madeline Miller', status: 'to-read' },
-                    { id: '19', title: 'Circe', author: 'Madeline Miller', status: 'to-read' },
-                    { id: '21', title: 'Circe', author: 'Madeline Miller', status: 'to-read' },
+                    { id: '12', title: 'Circe', author: 'Madeline Miller', status: 'sharable' },
+                    { id: '13', title: 'The Song of Achilles', author: 'Madeline Miller', status: 'sharable' },
+                    { id: '14', title: 'Mythos', author: 'Stephen Fry', status: 'reading' },
+                    { id: '15', title: 'Norse Mythology', author: 'Neil Gaiman', status: 'to-read' },
+                    { id: '16', title: 'The Penelopiad', author: 'Margaret Atwood', status: 'to-read' },
                 ],
             },
         ],
@@ -71,8 +73,9 @@ export const LIBRARIES: Library[] = [
         name: 'Reading now',
         shelves: [
             standardShelf('reading', 'Reading now', true, [
-                { id: '4', title: 'Project Hail Mary', author: 'Andy Weir' },
-                { id: '5', title: 'Klara and the Sun', author: 'Kazuo Ishiguro' },
+                { id: '17', title: 'Project Hail Mary', author: 'Andy Weir', status: 'reading' },
+                { id: '18', title: 'Klara and the Sun', author: 'Kazuo Ishiguro', status: 'reading' },
+                { id: '19', title: 'Sapiens', author: 'Yuval Noah Harari', status: 'reading' },
             ]),
         ],
     },
@@ -81,9 +84,32 @@ export const LIBRARIES: Library[] = [
         name: 'Classics',
         shelves: [
             standardShelf('classics', 'Classics', true, [
-                { id: '6', title: 'Frankenstein', author: 'Mary Shelley' },
-                { id: '7', title: 'Jane Eyre', author: 'Charlotte Brontë' },
+                { id: '20', title: 'Pride and Prejudice', author: 'Jane Austen', status: 'sharable' },
+                { id: '21', title: 'Frankenstein', author: 'Mary Shelley', status: 'sharable' },
+                { id: '22', title: 'Jane Eyre', author: 'Charlotte Brontë', status: 'reading' },
+                { id: '23', title: 'The Picture of Dorian Gray', author: 'Oscar Wilde', status: 'to-read' },
+                { id: '24', title: 'Dracula', author: 'Bram Stoker', status: 'to-read' },
             ]),
+            {
+                id: 'german-classics',
+                name: 'German classics',
+                open: true,
+                books: [
+                    { id: '25', title: 'Faust', author: 'Johann Wolfgang von Goethe', status: 'sharable' },
+                    { id: '26', title: 'The Trial', author: 'Franz Kafka', status: 'reading' },
+                    { id: '27', title: 'Buddenbrooks', author: 'Thomas Mann', status: 'to-read' },
+                ],
+            },
+            {
+                id: 'russian-classics',
+                name: 'Russian classics',
+                open: true,
+                books: [
+                    { id: '28', title: 'Crime and Punishment', author: 'Fyodor Dostoevsky', status: 'sharable' },
+                    { id: '29', title: 'Anna Karenina', author: 'Leo Tolstoy', status: 'to-read' },
+                    { id: '30', title: 'The Master and Margarita', author: 'Mikhail Bulgakov', status: 'to-read' },
+                ],
+            },
         ],
     },
     {
@@ -91,9 +117,20 @@ export const LIBRARIES: Library[] = [
         name: 'To read',
         shelves: [
             standardShelf('to-read', 'To read', true, [
-                { id: '8', title: 'Babel', author: 'R. F. Kuang' },
-                { id: '9', title: 'Beloved', author: 'Toni Morrison' },
+                { id: '31', title: 'Babel', author: 'R. F. Kuang', status: 'to-read' },
+                { id: '32', title: 'Beloved', author: 'Toni Morrison', status: 'to-read' },
+                { id: '33', title: 'Pachinko', author: 'Min Jin Lee', status: 'to-read' },
             ]),
+            {
+                id: 'non-fiction',
+                name: 'Non-fiction',
+                open: true,
+                books: [
+                    { id: '34', title: 'Educated', author: 'Tara Westover', status: 'to-read' },
+                    { id: '35', title: 'Thinking, Fast and Slow', author: 'Daniel Kahneman', status: 'to-read' },
+                    { id: '36', title: 'A Short History of Nearly Everything', author: 'Bill Bryson', status: 'to-read' },
+                ],
+            },
         ],
     },
 ];
@@ -203,8 +240,18 @@ export function hasShelf(library: Library, name: string) {
 /** Adds a shelf. Does nothing if the library doesn't exist or already has that shelf. */
 export function createShelf(libraryId: string, name: string) {
     updateLibrary(libraryId, library =>
-        hasShelf(library, name) ? library : appendShelves(library, [name]),
+        hasShelf(library, name) ? library : { ...library, shelves: [...library.shelves, ...newShelves([name])] },
     );
+}
+
+/** Adds a shelf at the top, named like the standard shelf with the next free number: "Fiction shelf 2". */
+export function createNextShelf(libraryId: string) {
+    updateLibrary(libraryId, library => {
+        let number = 2;
+        while (hasShelf(library, `${library.name} shelf ${number}`)) number++;
+
+        return { ...library, shelves: [...newShelves([`${library.name} shelf ${number}`]), ...library.shelves] };
+    });
 }
 
 /** Adds `count` shelves named "Shelf 1", "Shelf 2", ..., skipping names already in use. */
@@ -216,14 +263,12 @@ export function createNumberedShelves(libraryId: string, count: number) {
             if (!hasShelf(library, name)) names.push(name);
         }
 
-        return appendShelves(library, names);
+        return { ...library, shelves: [...library.shelves, ...newShelves(names)] };
     });
 }
 
-function appendShelves(library: Library, names: string[]): Library {
-    const added = names.map((name, index) => ({ id: `shelf-${Date.now()}-${index}`, name, open: true, books: [] }));
-
-    return { ...library, shelves: [...library.shelves, ...added] };
+function newShelves(names: string[]): Shelf[] {
+    return names.map((name, index) => ({ id: `shelf-${Date.now()}-${index}`, name, open: true, books: [] }));
 }
 
 /** Replaces the shelves of a library, after a shelf or a book was moved. */

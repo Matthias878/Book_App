@@ -1,6 +1,7 @@
 // path: src/components/PostCard.tsx
 import { FlatList, View } from 'react-native';
 
+import { BouncyScrollView } from '@/components/BouncyScrollView';
 import type { Post } from '@/constants/post';
 import {
     homeStyles,
@@ -60,6 +61,7 @@ export function PostList({ posts }: PostListProps) {
             data={posts}
             keyExtractor={post => post.id}
             renderItem={({ item }) => <PostCard post={item} />}
+            renderScrollComponent={props => <BouncyScrollView {...props} />}
             ItemSeparatorComponent={Line}
             style={styles.fill}
             contentContainerStyle={homeStyles.bookList}
