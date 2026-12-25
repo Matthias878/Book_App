@@ -1,5 +1,5 @@
 // path: src/styles/theme.tsx
-import { StyleSheet, Text, type TextProps } from 'react-native';
+import { StyleSheet, Text, View, type TextProps } from 'react-native';
 
 // ============================================================
 // COLORS
@@ -173,7 +173,7 @@ export function ThemedText({
 }
 
 // ============================================================
-// GENERAL STYLES FOR THE APP
+// LINE
 // ============================================================
 
 const lineWidth = 1;
@@ -184,6 +184,46 @@ const bentLine = {
   right: 0,
   height: Radius.small,
 } as const;
+
+const lineStyles = StyleSheet.create({
+  line: {
+    height: lineWidth,
+    pointerEvents: 'none',
+  },
+
+  // Both reach out of the line, but their straight parts lie exactly on it.
+  bentUp: {
+    ...bentLine,
+    bottom: 0,
+    borderBottomWidth: lineWidth,
+    borderBottomLeftRadius: Radius.small,
+    borderBottomRightRadius: Radius.small,
+  },
+
+  bentDown: {
+    ...bentLine,
+    top: 0,
+    borderTopWidth: lineWidth,
+    borderTopLeftRadius: Radius.small,
+    borderTopRightRadius: Radius.small,
+  },
+});
+
+/** A thin line between two items. Its ends bend up around the item above and down around the one below. */
+export function Line({ themeColor = 'text' }: { themeColor?: ThemeColor }) {
+  const color = { borderColor: Colors[themeColor] };
+
+  return (
+    <View style={lineStyles.line}>
+      <View style={[lineStyles.bentUp, color]} />
+      <View style={[lineStyles.bentDown, color]} />
+    </View>
+  );
+}
+
+// ============================================================
+// GENERAL STYLES FOR THE APP
+// ============================================================
 
 export const Appstyles = StyleSheet.create({
   screen,
@@ -277,24 +317,6 @@ export const Appstyles = StyleSheet.create({
   error: {
     marginTop: Spacing.three,
     color: ExtraColors.error,
-  },
-
-  // The line below an item, which bends up into its corners.
-  lineBentUp: {
-    ...bentLine,
-    bottom: 0,
-    borderBottomWidth: lineWidth,
-    borderBottomLeftRadius: Radius.small,
-    borderBottomRightRadius: Radius.small,
-  },
-
-  // Reaches into the next item. Its straight part lies exactly on the one of `lineBentUp`.
-  lineBentDown: {
-    ...bentLine,
-    bottom: lineWidth - Radius.small,
-    borderTopWidth: lineWidth,
-    borderTopLeftRadius: Radius.small,
-    borderTopRightRadius: Radius.small,
   },
 });
 

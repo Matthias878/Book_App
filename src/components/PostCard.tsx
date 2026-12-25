@@ -1,10 +1,10 @@
 // path: src/components/PostCard.tsx
 import { FlatList, View } from 'react-native';
 
-import { LineBelow } from '@/components/UI/line_below';
 import type { Post } from '@/constants/post';
 import {
     homeStyles,
+    Line,
     Appstyles as styles,
     ThemedText,
 } from '@/styles/theme';
@@ -21,13 +21,7 @@ type PostListProps = {
 // Internal post card
 // --------------------------------------------------
 
-type PostCardProps = {
-    post: Post;
-    /** Whether a line separates the post from the one below it. */
-    separated: boolean;
-};
-
-function PostCard({ post, separated }: PostCardProps) {
+function PostCard({ post }: { post: Post }) {
     return (
         <View style={homeStyles.bookCard}>
 
@@ -52,8 +46,6 @@ function PostCard({ post, separated }: PostCardProps) {
                 {post.text}
             </ThemedText>
 
-            {separated && <LineBelow />}
-
         </View>
     );
 }
@@ -67,7 +59,8 @@ export function PostList({ posts }: PostListProps) {
         <FlatList
             data={posts}
             keyExtractor={post => post.id}
-            renderItem={({ item, index }) => <PostCard post={item} separated={index < posts.length - 1} />}
+            renderItem={({ item }) => <PostCard post={item} />}
+            ItemSeparatorComponent={Line}
             style={styles.fill}
             contentContainerStyle={homeStyles.bookList}
             showsVerticalScrollIndicator={false}
