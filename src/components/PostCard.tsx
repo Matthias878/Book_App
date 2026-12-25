@@ -1,9 +1,8 @@
 // path: src/components/PostCard.tsx
 import { SendHorizontal } from 'lucide-react-native';
-import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { FlatList, Keyboard, KeyboardAvoidingView, Pressable, TextInput, View } from 'react-native';
 
-import { createPost } from '@/backend/api';
 import { BouncyScrollView } from '@/components/BouncyScrollView';
 import { QuillIcon } from '@/components/UI/quill_icon';
 import { MAX_POST_LENGTH, type Post } from '@/constants/post';
@@ -25,8 +24,7 @@ import { getFeedRows, type FeedRow } from '@/utils/feed-rows';
 type PostListProps = {
     /** All posts and answers, newest first. */
     posts: Post[];
-    /** Called with a new answer after it was sent. */
-    onAnswered: (answer: Post) => void;
+    onAnswer: (text: string, answerTo: string) => void;
 };
 
 /** A post in the feed, a direct answer to it, or an answer to an answer, no matter how deep. */
@@ -65,13 +63,13 @@ function PostEnd({ below, children }: PostEndProps) {
 }
 
 // --------------------------------------------------
-// Beginning of the post that a nested answer answers
+// Beginning of the text that a nested answer answers
 // --------------------------------------------------
 
-function AnswerHint({ authorName, answered }: { authorName?: string; answered: Post }) {
+function Quote({ text }: { text: string }) {
     return (
-        <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
-            {authorName && `${authorName} `}→ {answered.text}
+        <ThemedText type="small" themeColor="textSecondary" style={feedStyles.quote}>
+            {`"${text}`}
         </ThemedText>
     );
 }
@@ -90,7 +88,6 @@ type PostCardProps = FeedRow & {
 
 function PostCard({ post, answered, answerCount, open, below, onToggle, onAnswer }: PostCardProps) {
     const nested = getKind(answered) === 'nested';
-    const time = new Date(post.createdAt).toLocaleString();
 
     return (
         <View>
@@ -110,10 +107,9 @@ function PostCard({ post, answered, answerCount, open, below, onToggle, onAnswer
                         {post.text}
                     </ThemedText>
 
-                    {answered && nested && <AnswerHint authorName={post.authorName} answered={answered} />}
-
-                    <ThemedText type="small" themeColor="textSecondary">
-                        {nested ? time : `${post.authorName} · ${time}`}
+                    <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
+                        {post.authorName}
+                        {answered && nested && <> → <Quote text={answered.text} /></>}
                     </ThemedText>
                 </View>
 
@@ -149,32 +145,18 @@ type DraftProps = {
     answered: Post;
     /** What follows below. */
     below?: Kind;
-    onSent: (answer: Post) => void;
-    onClose: () => void;
+    onSend: (text: string) => void;
 };
 
-function Draft({ answered, below, onSent, onClose }: DraftProps) {
+function Draft({ answered, below, onSend }: DraftProps) {
     const [text, setText] = useState('');
-    const [sending, setSending] = useState(false);
-    const [hasError, setHasError] = useState(false);
 
     const nested = getKind(answered) === 'nested';
     const trimmedText = text.trim();
-    const disabled = sending || trimmedText === '';
+    const disabled = trimmedText === '';
 
-    async function handleSend() {
-        if (disabled) return;
-
-        setSending(true);
-        setHasError(false);
-
-        try {
-            onSent(await createPost(trimmedText, answered.id));
-        } catch {
-            // The text stays, so nothing is lost.
-            setHasError(true);
-            setSending(false);
-        }
+    function handleSend() {
+        if (!disabled) onSend(trimmedText);
     }
 
     return (
@@ -187,24 +169,18 @@ function Draft({ answered, below, onSent, onClose }: DraftProps) {
                         placeholder="Your answer"
                         placeholderTextColor={Colors.textSecondary}
                         maxLength={MAX_POST_LENGTH}
-                        editable={!sending}
                         autoFocus
                         multiline
                         // The enter key sends the answer.
                         submitBehavior="submit"
                         returnKeyType="send"
                         onSubmitEditing={handleSend}
-                        onBlur={() => {
-                            if (trimmedText === '') onClose();
-                        }}
                         style={feedStyles.draftInput}
                     />
 
-                    {nested && <AnswerHint answered={answered} />}
-
-                    {hasError && (
-                        <ThemedText type="small" style={styles.error}>
-                            Could not send your answer. Please try again.
+                    {nested && (
+                        <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
+                            → <Quote text={answered.text} />
                         </ThemedText>
                     )}
                 </View>
@@ -234,7 +210,7 @@ function Draft({ answered, below, onSent, onClose }: DraftProps) {
 // Public post list component
 // --------------------------------------------------
 
-export function PostList({ posts, onAnswered }: PostListProps) {
+export function PostList({ posts, onAnswer }: PostListProps) {
     const [openIds, setOpenIds] = useState<string[]>([]);
     /** The post that is being answered. */
     const [answeringId, setAnsweringId] = useState<string | null>(null);
@@ -246,25 +222,26 @@ export function PostList({ posts, onAnswered }: PostListProps) {
 
     const rows = getFeedRows(posts, openIds);
 
+    // Closing the keyboard discards the draft.
+    useEffect(() => {
+        const subscription = Keyboard.addListener('keyboardDidHide', () => setAnsweringId(null));
+        return () => subscription.remove();
+    }, []);
+
     function toggle(id: string) {
-        // While writing, a tap next to the text only closes the keyboard.
+        // While writing, a tap on a post only closes the keyboard.
         if (Keyboard.isVisible()) {
             Keyboard.dismiss();
             return;
         }
 
         setOpenIds(ids => (ids.includes(id) ? ids.filter(openId => openId !== id) : [...ids, id]));
-        closeDraft(id);
+        setAnsweringId(null);
     }
 
     function startDraft(id: string) {
         setOpenIds(ids => (ids.includes(id) ? ids : [...ids, id]));
         setAnsweringId(id);
-    }
-
-    /** Does nothing if another post is answered by now. */
-    function closeDraft(id: string) {
-        setAnsweringId(answeringId => (answeringId === id ? null : answeringId));
     }
 
     /** Scrolls down as far as needed to see the whole draft above the keyboard. */
@@ -299,11 +276,10 @@ export function PostList({ posts, onAnswered }: PostListProps) {
                         <Draft
                             answered={post}
                             below={below}
-                            onSent={answer => {
-                                onAnswered(answer);
-                                closeDraft(post.id);
+                            onSend={text => {
+                                onAnswer(text, post.id);
+                                setAnsweringId(null);
                             }}
-                            onClose={() => closeDraft(post.id)}
                         />
                     </View>
                 )}
