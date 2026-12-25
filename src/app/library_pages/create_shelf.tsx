@@ -59,12 +59,12 @@ function ShelfButton({ label, onPress, disabled = false, fill = false }: ShelfBu
 export default function NewShelfScreen() {
   const [name, setName] = useState('');
 
-  const { libraries, activeLibraryId } = useSyncExternalStore(
+  const { libraries, active } = useSyncExternalStore(
     subscribeLibraries,
     getLibraryState,
     getLibraryState,
   );
-  const library = libraries.find(item => item.id === activeLibraryId);
+  const library = libraries.find(item => item.id === active.libraryId);
 
   const trimmedName = name.trim();
   const shelfCount = parseShelfCount(trimmedName);
@@ -74,14 +74,14 @@ export default function NewShelfScreen() {
   function handleCreateNamed() {
     if (!canCreateNamed) return;
 
-    createShelf(activeLibraryId, trimmedName);
+    createShelf(active.libraryId, trimmedName);
     router.back();
   }
 
   function handleCreateMany() {
     if (!library || shelfCount === null) return;
 
-    createNumberedShelves(activeLibraryId, shelfCount);
+    createNumberedShelves(active.libraryId, shelfCount);
     router.back();
   }
 

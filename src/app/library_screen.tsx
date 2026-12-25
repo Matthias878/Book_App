@@ -17,9 +17,7 @@ import { LibrarySelector } from '@/components/UI/library_selector';
 import {
     getLibraryState,
     reorderLibraries,
-    reorderShelves,
     setActiveLibrary,
-    setBooks,
     subscribeLibraries,
 } from '@/constants/library';
 
@@ -43,7 +41,7 @@ export default function HomeScreen() {
         runOnJS: true,
     });
 
-    const { libraries, activeLibraryId } = useSyncExternalStore(
+    const { libraries, active } = useSyncExternalStore(
         subscribeLibraries,
         getLibraryState,
     );
@@ -51,7 +49,7 @@ export default function HomeScreen() {
     const activeIndex = Math.max(
         0,
         libraries.findIndex(
-            library => library.id === activeLibraryId,
+            library => library.id === active.libraryId,
         ),
     );
 
@@ -150,10 +148,7 @@ if (selection === 'tap') {
 
                             <BookList
                                 key={activeLibrary.id}
-                                shelves={activeLibrary.shelves}
-                                books={activeLibrary.books}
-                                onReorderShelves={shelves => reorderShelves(activeLibrary.id, shelves)}
-                                onReorder={books => setBooks(activeLibrary.id, books)}
+                                library={activeLibrary}
                             />
 
                             {/* Library selector, floating above the books */}
