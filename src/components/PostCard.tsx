@@ -1,8 +1,10 @@
 // path: src/components/PostCard.tsx
-import { FlatList, View } from 'react-native';
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { FlatList, Pressable, View } from 'react-native';
 
 import { BouncyScrollView } from '@/components/BouncyScrollView';
-import type { Post } from '@/constants/post';
+import type { Comment, Post } from '@/constants/post';
 import {
     homeStyles,
     Line,
@@ -18,34 +20,90 @@ type PostListProps = {
     posts: Post[];
 };
 
+type PostCardProps = {
+    post: Post;
+    /** Nothing follows below, so the closing line only bends up. */
+    last: boolean;
+};
+
 // --------------------------------------------------
-// Internal post card
+// Text of a post or a comment, looks like a book
 // --------------------------------------------------
 
-function PostCard({ post }: { post: Post }) {
+function Message({ message }: { message: Comment }) {
     return (
-        <View style={homeStyles.bookCard}>
-
-            <View style={styles.row}>
-
-                <View style={styles.fill}>
-                    <ThemedText type="smallBold">
-                        {post.authorName}
-                    </ThemedText>
-                </View>
-
-                <ThemedText
-                    type="small"
-                    themeColor="textSecondary"
-                >
-                    {new Date(post.createdAt).toLocaleString()}
-                </ThemedText>
-
-            </View>
+        <View style={styles.fill}>
 
             <ThemedText>
-                {post.text}
+                {message.text}
             </ThemedText>
+
+            <ThemedText
+                type="small"
+                themeColor="textSecondary"
+            >
+                {message.authorName} · {new Date(message.createdAt).toLocaleString()}
+            </ThemedText>
+
+        </View>
+    );
+}
+
+// --------------------------------------------------
+// Internal post card: opens like a shelf, with its comments as the books
+// --------------------------------------------------
+
+function PostCard({ post, last }: PostCardProps) {
+    const [open, setOpen] = useState(false);
+
+    return (
+        <View>
+
+            <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ expanded: open }}
+                onPress={() => setOpen(!open)}
+                style={[homeStyles.bookCard, styles.row]}
+            >
+                <Message message={post} />
+
+                <ThemedText type="small" themeColor="textSecondary">
+                    {post.comments.length}
+                </ThemedText>
+            </Pressable>
+
+            {open ? (
+                <>
+                    {post.comments.map(comment => (
+                        <View key={comment.id}>
+                            <Line themeColor="textSecondary" bend="none" />
+
+                            <View style={[homeStyles.bookCard, styles.row]}>
+                                <Message message={comment} />
+                            </View>
+                        </View>
+                    ))}
+
+                    <Line themeColor="textSecondary" bend="none" />
+
+                    <Pressable
+                        accessibilityRole="button"
+                        onPress={() => router.push({
+                            pathname: '/feed_pages/create_post',
+                            params: { postId: post.id },
+                        })}
+                        style={homeStyles.bookCard}
+                    >
+                        <ThemedText themeColor="textSecondary">
+                            Write a comment...
+                        </ThemedText>
+                    </Pressable>
+                </>
+            ) : (
+                <View style={homeStyles.closedShelfSides} />
+            )}
+
+            <Line bend={last ? 'up' : undefined} />
 
         </View>
     );
@@ -60,9 +118,12 @@ export function PostList({ posts }: PostListProps) {
         <FlatList
             data={posts}
             keyExtractor={post => post.id}
-            renderItem={({ item }) => <PostCard post={item} />}
+            renderItem={({ item, index }) => (
+                <PostCard post={item} last={index === posts.length - 1} />
+            )}
             renderScrollComponent={props => <BouncyScrollView {...props} />}
-            ItemSeparatorComponent={Line}
+            // Every post only draws the line below it, so the first one needs one above.
+            ListHeaderComponent={posts.length > 0 ? <Line bend="down" /> : undefined}
             style={styles.fill}
             contentContainerStyle={homeStyles.bookList}
             showsVerticalScrollIndicator={false}
