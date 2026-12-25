@@ -10,9 +10,10 @@ export type BookLookupResult = {
     author: string;
 };
 
-type LookupState = {
+/** What came out of the last finished lookup. */
+type LookupResult = {
+    isbn: string;
     data: BookLookupResult | null;
-    loading: boolean;
     error: string | null;
 };
 
@@ -87,44 +88,44 @@ export async function fetchBookByIsbn(
  *
  * const { data, loading, error, retry } = useBookByIsbn(isbn);
  */
-export function useBookByIsbn(isbn?: string | null): LookupState & { retry: () => void } {
-    const [state, setState] = useState<LookupState>({
-        data: null,
-        loading: false,
-        error: null,
-    });
+export function useBookByIsbn(isbn?: string | null) {
+    const [result, setResult] = useState<LookupResult | null>(null);
     const [attempt, setAttempt] = useState(0);
 
     const retry = useCallback(() => setAttempt(n => n + 1), []);
 
     useEffect(() => {
-        if (!isbn) {
-            setState({ data: null, loading: false, error: null });
-            return;
-        }
+        if (!isbn) return;
 
         const controller = new AbortController();
-        setState({ data: null, loading: true, error: null });
 
         fetchBookByIsbn(isbn, controller.signal)
             .then(data => {
-                setState({
-                    data,
-                    loading: false,
-                    error: data ? null : 'No book found for this ISBN.',
-                });
+                setResult({ isbn, data, error: data ? null : 'No book found for this ISBN.' });
             })
             .catch((err: unknown) => {
                 if (err instanceof Error && err.name === 'AbortError') return;
-                setState({
+                setResult({
+                    isbn,
                     data: null,
-                    loading: false,
                     error: err instanceof Error ? err.message : 'Something went wrong.',
                 });
             });
 
-        return () => controller.abort();
+        return () => {
+            controller.abort();
+            // The next lookup starts without the old result.
+            setResult(null);
+        };
     }, [isbn, attempt]);
 
-    return { ...state, retry };
+    // Without a result for the current ISBN, its lookup is still running.
+    const current = result?.isbn === isbn ? result : null;
+
+    return {
+        data: current?.data ?? null,
+        loading: !!isbn && !current,
+        error: current?.error ?? null,
+        retry,
+    };
 }
