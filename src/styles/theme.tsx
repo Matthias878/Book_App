@@ -54,6 +54,7 @@ const Radius = {
 export const Sizes = {
   icon: 48,
   headerIcon: 21,
+  postIcon: 18,
   inputHeight: 52,
   buttonHeight: 48,
   tabHeight: 56,
@@ -395,6 +396,74 @@ export const homeStyles = StyleSheet.create({
   },
 
   dropTarget: selectedSurface,
+});
+
+// ============================================================
+// FEED
+// ============================================================
+
+const postButtonSize = 32;
+/** The button lies in the middle of the line, so one half is in the post above and one in the post below. */
+const postButtonHalf = postButtonSize / 2;
+
+/** How far answers to answers are moved to the right. */
+const nestedIndent = Spacing.four;
+
+export const feedStyles = StyleSheet.create({
+  // Below every other line, the lower half of the button takes this space.
+  firstLine: {
+    paddingBottom: postButtonHalf,
+  },
+
+  // Reaches down to the line, where the button lies on top of it.
+  post: {
+    ...row,
+    alignItems: 'flex-start',
+    paddingHorizontal: Spacing.three,
+    paddingBottom: Spacing.two + postButtonHalf,
+  },
+
+  nested: {
+    paddingLeft: Spacing.three + nestedIndent,
+  },
+
+  postEnd: {
+    justifyContent: 'center',
+    marginTop: -postButtonHalf,
+    paddingVertical: postButtonHalf,
+    pointerEvents: 'box-none',
+  },
+
+  nestedLine: {
+    marginLeft: nestedIndent,
+  },
+
+  postButton: {
+    ...centered,
+    ...square(postButtonSize),
+    position: 'absolute',
+    alignSelf: 'center',
+    borderRadius: Radius.round,
+    backgroundColor: Colors.backgroundShifted,
+  },
+
+  sendButton: {
+    backgroundColor: Colors.selected,
+  },
+
+  // Like the sides of a closed shelf, but the lines are half a button away from the edges of the post.
+  closedPostSides: {
+    top: Radius.small - 2 * lineWidth - postButtonHalf,
+    bottom: Radius.small - lineWidth + postButtonHalf,
+  },
+
+  // Looks like the text of a post.
+  draftInput: {
+    ...themedTextStyles.default,
+    padding: 0,
+    color: Colors.text,
+    textAlignVertical: 'top',
+  },
 });
 
 // ============================================================
