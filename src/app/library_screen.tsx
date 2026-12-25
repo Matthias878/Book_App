@@ -1,6 +1,6 @@
 // path: src/app/library_screen.tsx
 import { router } from 'expo-router';
-import { useState, useSyncExternalStore } from 'react';
+import { useDeferredValue, useState, useSyncExternalStore } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 import { GestureDetector, GestureHandlerRootView, useTapGesture } from 'react-native-gesture-handler';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -54,6 +54,10 @@ export default function HomeScreen() {
     );
 
     const activeLibrary = libraries[activeIndex];
+
+    // A tap selects the library at once. Its books take longer, so they follow right after.
+    const shownId = useDeferredValue(activeLibrary?.id);
+    const shownLibrary = libraries.find(library => library.id === shownId);
 
     // ------------------------------------------------
     // Menu position
@@ -146,10 +150,12 @@ if (selection === 'tap') {
 
                             {/* Books */}
 
-                            <BookList
-                                key={activeLibrary.id}
-                                library={activeLibrary}
-                            />
+                            {shownLibrary && (
+                                <BookList
+                                    key={shownLibrary.id}
+                                    library={shownLibrary}
+                                />
+                            )}
 
                             {/* Library selector, floating above the books */}
 

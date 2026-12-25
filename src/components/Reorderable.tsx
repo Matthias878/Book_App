@@ -1,5 +1,5 @@
 // path: src/components/Reorderable.tsx
-import { createContext, Fragment, use, type ReactNode } from 'react';
+import { createContext, Fragment, startTransition, use, useEffect, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import Animated, { type AnimatedRef } from 'react-native-reanimated';
 import Sortable, { useIsInPortalOutlet, type SortableGridProps } from 'react-native-sortables';
@@ -49,8 +49,14 @@ export function Reorderable<T>({
 }: ReorderableProps<T>) {
     const { jiggling, startJiggling } = use(JiggleContext);
 
-    // A list inside the item that is being dragged is only a picture of itself.
-    if (useIsInPortalOutlet()) {
+    const inDraggedItem = useIsInPortalOutlet();
+
+    // Making books draggable takes much longer than showing them, so it is done right after.
+    const [draggable, setDraggable] = useState(!leavable);
+    useEffect(() => startTransition(() => setDraggable(true)), []);
+
+    // Until then, and inside an item that is being dragged, a list is only a picture of itself.
+    if (inDraggedItem || !draggable) {
         return (
             <View>
                 {data.map((item, index) => <Fragment key={index}>{renderItem(item, index)}</Fragment>)}
