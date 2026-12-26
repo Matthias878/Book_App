@@ -11,7 +11,7 @@ import { RadialMenu, type RadialMenuSelection } from '@/components/UI/radial_men
 
 import { createPost, getPosts, sendLike, sendPost } from '@/backend/api';
 import type { Post } from '@/constants/post';
-import { changeLike } from '@/utils/change-like';
+import { changeLike } from '@/utils/likes';
 
 import {
   RadialMenuDesign,

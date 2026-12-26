@@ -1,7 +1,7 @@
 // The only file that will talk to the backend.
 // For now it returns dummy posts, which reset when the app reloads.
 import type { Post } from '@/constants/post';
-import { changeLike } from '../utils/change-like.ts';
+import { changeLike } from '../utils/likes.ts';
 
 // The user, until there are accounts.
 export const USER = { name: 'Me', handle: 'me' };

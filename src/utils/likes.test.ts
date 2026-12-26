@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { changeLike } from './change-like.ts';
+import { changeLike, getLikeStep } from './likes.ts';
 
 const POSTS = [
     { id: '2', likeCount: 5, liked: true },
@@ -12,6 +12,11 @@ const POSTS = [
 function show(id: string, liked: boolean) {
     return changeLike(POSTS, id, liked).map(post => `${post.likeCount}${post.liked ? '*' : ''}`);
 }
+
+test('each step has its first and its last number of likes', () => {
+    const counts = [1, 2, 3, 4, 10, 11, 74, 75, 250, 251, 9999];
+    assert.deepEqual(counts.map(getLikeStep), [0, 1, 2, 3, 3, 4, 4, 5, 5, 6, 6]);
+});
 
 test('only the post with the id gets the like', () => {
     assert.deepEqual(show('1', true), ['5*', '1*']);
