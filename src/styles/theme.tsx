@@ -602,18 +602,18 @@ const likesTop = Spacing.half - postButtonHalf;
 const emojiSpace = 1.3;
 
 export const LikeDesign = {
+  /** One for each step in src/utils/likes.ts. */
+  sizes: [13, 15.5, 18, 20.5, 23, 25.5, 28],
   bigSize: 56,
+  numberHeight: themedTextStyles.small.lineHeight,
 
   // Milliseconds
-  pop: 300,
-  stay: 350,
-  land: 250,
+  pop: 220,
+  stay: 200,
+  land: 200,
+  turn: 600,
+  numberStays: 2500,
 } as const;
-
-/** Grows by the same step each time there are ten times as many likes, but not forever. */
-export function likeSize(count: number) {
-  return Math.min(14 + 5 * Math.log10(count), 28);
-}
 
 export function emojiStyle(size: number) {
   const space = Math.round(size * emojiSpace);
@@ -643,6 +643,18 @@ export const likeStyles = StyleSheet.create({
 
   likesOpen: {
     paddingLeft: Spacing.two,
+  },
+
+  // All digits are equally wide, so nothing moves aside while one of them turns.
+  number: {
+    fontVariant: ['tabular-nums'],
+  },
+
+  // Only one digit of a wheel can be seen.
+  wheels: {
+    flexDirection: 'row',
+    height: LikeDesign.numberHeight,
+    overflow: 'hidden',
   },
 
   emoji: {

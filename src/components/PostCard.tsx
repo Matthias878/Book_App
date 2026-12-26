@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from '
 import { FlatList, Keyboard, KeyboardAvoidingView, Pressable, TextInput, View } from 'react-native';
 
 import { BouncyScrollView } from '@/components/BouncyScrollView';
-import { BigLike, Likes } from '@/components/Likes';
+import { Likes, type LikesHandle } from '@/components/Likes';
 import { QuillIcon } from '@/components/UI/quill_icon';
 import { MAX_POST_LENGTH, type Post } from '@/constants/post';
 import { useDoublePress } from '@/hooks/use-double-press';
@@ -91,17 +91,10 @@ type PostCardProps = FeedRow & {
 };
 
 function PostCard({ post, answered, answerCount, open, below, onToggle, onAnswer, onLike }: PostCardProps) {
-    const { likeCount, liked } = post;
-    const [justLiked, setJustLiked] = useState(false);
-    /** Whether the big 🥰 of a new like can be seen. The like is only added to the others once it lands there. */
-    const landing = liked && justLiked;
+    const likesRef = useRef<LikesHandle>(null);
+    const press = useDoublePress(onToggle, () => likesRef.current?.like());
 
     const nested = getKind(answered) === 'nested';
-
-    const press = useDoublePress(onToggle, () => {
-        setJustLiked(!liked);
-        onLike(!liked);
-    });
 
     return (
         <View>
@@ -146,8 +139,7 @@ function PostCard({ post, answered, answerCount, open, below, onToggle, onAnswer
                 )}
             </PostEnd>
 
-            <Likes count={landing ? likeCount - 1 : likeCount} liked={liked && !landing} />
-            {landing && <BigLike count={likeCount} onLanded={() => setJustLiked(false)} />}
+            <Likes ref={likesRef} count={post.likeCount} liked={post.liked} onLike={onLike} />
 
         </View>
     );
