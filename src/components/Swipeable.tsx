@@ -5,6 +5,8 @@ import { GestureDetector, usePanGesture, type PanGesture } from 'react-native-ge
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { ProfileGesture } from '@/components/ProfileGestures';
+
 // How far the finger moves before the content follows it.
 const START = 10;
 // Letting go counts as a swipe after this share of the screen, or at this speed in points per second.
@@ -30,6 +32,7 @@ export function Swipeable({ onSwipeLeft, onSwipeRight, ready = true, style, chil
     const { width } = useWindowDimensions();
     const x = useSharedValue(0);
     const [swipes, countSwipe] = useReducer((count: number) => count + 1, 0);
+    const profile = use(ProfileGesture);
 
     function finishSwipe(onSwipe: () => void) {
         onSwipe();
@@ -42,6 +45,7 @@ export function Swipeable({ onSwipeLeft, onSwipeRight, ready = true, style, chil
     const pan = usePanGesture({
         enabled: canLeft || canRight,
         block: use(OuterSwipe),
+        simultaneousWith: profile?.gesture,
         activeOffsetX: canLeft && canRight ? [-START, START] : canLeft ? -START : START,
         failOffsetX: canLeft && canRight ? undefined : canLeft ? START : -START,
         failOffsetY: [-START, START],
@@ -54,7 +58,7 @@ export function Swipeable({ onSwipeLeft, onSwipeRight, ready = true, style, chil
             const fast = Math.abs(velocityX) > SWIPE_SPEED && velocityX * translationX > 0;
             const onSwipe = translationX > 0 ? onSwipeRight : onSwipeLeft;
 
-            if (canceled || !(far || fast) || !onSwipe) {
+            if (canceled || profile?.opened.get() || !(far || fast) || !onSwipe) {
                 x.set(withTiming(0, SLIDE));
                 return;
             }

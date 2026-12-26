@@ -6,6 +6,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PostList } from '@/components/PostCard';
+import { ProfileGestures } from '@/components/ProfileGestures';
 import { RadialMenu, type RadialMenuSelection } from '@/components/UI/radial_menu';
 
 import { createPost, getPosts, sendPost } from '@/backend/api';
@@ -92,24 +93,26 @@ export default function FeedScreen() {
     return (
         <GestureHandlerRootView style={styles.screen}>
 
-            <SafeAreaView
-                style={styles.fill}
-                edges={['top']}
-            >
+            <ProfileGestures>
+                <SafeAreaView
+                    style={styles.fill}
+                    edges={['top']}
+                >
 
-                {/* Posts */}
+                    {/* Posts */}
 
-                {posts ? (
-                    <PostList posts={posts} onAnswer={handleAnswer} />
-                ) : (
-                    <View style={styles.centeredScreen}>
-                        <ThemedText type="small" themeColor="textSecondary">
-                            {hasError ? 'Could not load posts' : 'Loading...'}
-                        </ThemedText>
-                    </View>
-                )}
+                    {posts ? (
+                        <PostList posts={posts} onAnswer={handleAnswer} />
+                    ) : (
+                        <View style={styles.centeredScreen}>
+                            <ThemedText type="small" themeColor="textSecondary">
+                                {hasError ? 'Could not load posts' : 'Loading...'}
+                            </ThemedText>
+                        </View>
+                    )}
 
-            </SafeAreaView>
+                </SafeAreaView>
+            </ProfileGestures>
 
             {/* Plus menu */}
 

@@ -12,6 +12,7 @@ import {
 
 import { BookList } from '@/components/BookListItem';
 import { JiggleContext, useJiggling } from '@/components/Jiggle';
+import { ProfileGestures } from '@/components/ProfileGestures';
 import { Swipeable } from '@/components/Swipeable';
 import { LibrarySelector } from '@/components/UI/library_selector';
 
@@ -144,46 +145,48 @@ if (selection === 'tap') {
         <JiggleContext value={jiggle}>
             <GestureHandlerRootView style={styles.screen}>
 
-                <GestureDetector gesture={tapAnywhere}>
-                    <SafeAreaView
-                        style={styles.fill}
-                        edges={['top']}
-                    >
+                <ProfileGestures enabled={!jiggling}>
+                    <GestureDetector gesture={tapAnywhere}>
+                        <SafeAreaView
+                            style={styles.fill}
+                            edges={['top']}
+                        >
 
-                        {/* The selector is placed inside this view, because it would ignore the padding of the safe area. */}
-                        <KeyboardAvoidingView behavior="padding" style={styles.fill}>
+                            {/* The selector is placed inside this view, because it would ignore the padding of the safe area. */}
+                            <KeyboardAvoidingView behavior="padding" style={styles.fill}>
 
-                            {/* Books */}
+                                {/* Books */}
 
-                            {shownLibrary && (
-                                <Swipeable
-                                    onSwipeLeft={!jiggling && !isLast ? () => stepActiveLibrary(1) : undefined}
-                                    onSwipeRight={!jiggling && !isFirst ? () => stepActiveLibrary(-1) : undefined}
-                                    ready={shownLibrary === activeLibrary}
-                                    style={styles.fill}
-                                >
-                                    <BookList
-                                        key={shownLibrary.id}
-                                        library={shownLibrary}
+                                {shownLibrary && (
+                                    <Swipeable
+                                        onSwipeLeft={!jiggling && !isLast ? () => stepActiveLibrary(1) : undefined}
+                                        onSwipeRight={!jiggling && !isFirst ? () => stepActiveLibrary(-1) : undefined}
+                                        ready={shownLibrary === activeLibrary}
+                                        style={styles.fill}
+                                    >
+                                        <BookList
+                                            key={shownLibrary.id}
+                                            library={shownLibrary}
+                                        />
+                                    </Swipeable>
+                                )}
+
+                                {/* Library selector, floating above the books */}
+
+                                <View style={homeStyles.libraryContainer}>
+                                    <LibrarySelector
+                                        libraries={libraries}
+                                        activeIndex={activeIndex}
+                                        onSelect={handleLibrarySelect}
+                                        onReorder={reorderLibraries}
                                     />
-                                </Swipeable>
-                            )}
+                                </View>
 
-                            {/* Library selector, floating above the books */}
+                            </KeyboardAvoidingView>
 
-                            <View style={homeStyles.libraryContainer}>
-                                <LibrarySelector
-                                    libraries={libraries}
-                                    activeIndex={activeIndex}
-                                    onSelect={handleLibrarySelect}
-                                    onReorder={reorderLibraries}
-                                />
-                            </View>
-
-                        </KeyboardAvoidingView>
-
-                    </SafeAreaView>
-                </GestureDetector>
+                        </SafeAreaView>
+                    </GestureDetector>
+                </ProfileGestures>
 
                 {/* Radial menu */}
 
