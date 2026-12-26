@@ -138,4 +138,5 @@ test('new libraries, new books and new statuses are published as activities', as
         'Me has established the library Test',
     ]);
     assert.equal(posts[0].authorName, 'Me-activity');
+    assert.deepEqual(posts.slice(0, 4).map(post => post.bookId), [id, id, id, undefined]);
 });

@@ -9,7 +9,7 @@ import { ProfileGesture } from '@/components/ProfileGestures';
 
 // How far the finger moves before the content follows it.
 const START = 10;
-// Letting go counts as a swipe after this share of the screen, or at this speed in points per second.
+// Letting go counts as a swipe after this share of the width, or at this speed in points per second.
 const SWIPE_SHARE = 1 / 3;
 const SWIPE_SPEED = 500;
 // Starts fast, so that the content goes on at about the speed of the finger.
@@ -24,13 +24,16 @@ type SwipeableProps = {
     onSwipeRight?: () => void;
     /** Once this is true after a swipe, the content comes in again from the other side. Otherwise it stays out. */
     ready?: boolean;
+    /** How far the content moves until it is out of sight. By default, this is the width of the screen. */
+    width?: number;
     style?: StyleProp<ViewStyle>;
     children: ReactNode;
 };
 
 /** Content that can be swiped out of the screen to the left or right. */
-export function Swipeable({ onSwipeLeft, onSwipeRight, ready = false, style, children }: SwipeableProps) {
-    const { width } = useWindowDimensions();
+export function Swipeable({ onSwipeLeft, onSwipeRight, ready = false, width: ownWidth, style, children }: SwipeableProps) {
+    const { width: screenWidth } = useWindowDimensions();
+    const width = ownWidth ?? screenWidth;
     const x = useSharedValue(0);
     const [swipes, countSwipe] = useReducer((count: number) => count + 1, 0);
     const { gesture: profileGesture, opened: profileOpened } = use(ProfileGesture) ?? {};

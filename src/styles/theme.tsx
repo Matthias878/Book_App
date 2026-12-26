@@ -62,6 +62,7 @@ export const Sizes = {
   icon: 48,
   headerIcon: 21,
   postIcon: 18,
+  pictureIcon: 48,
   inputHeight: 52,
   buttonHeight: wholePixels(48),
   tabHeight: 56,
@@ -554,6 +555,91 @@ export const feedStyles = StyleSheet.create({
     padding: 0,
     color: Colors.text,
     textAlignVertical: 'top',
+  },
+});
+
+// ============================================================
+// PROFILE
+// ============================================================
+
+const dayDotSize = 14;
+const dayDotGap = 10;
+/** A month has up to five lines of seven days. */
+const monthWidth = 7 * dayDotSize + 6 * dayDotGap;
+const monthHeight = 5 * dayDotSize + 4 * dayDotGap;
+
+const coverWidth = 96;
+
+export const profileStyles = StyleSheet.create({
+  content: {
+    gap: Spacing.four,
+    paddingTop: Spacing.three,
+    paddingBottom: Spacing.four,
+  },
+
+  // Everything but the covers, which can be scrolled up to the edges of the screen.
+  section: {
+    marginHorizontal: Spacing.three,
+  },
+
+  // As high as the dots next to it.
+  picture: {
+    ...centered,
+    ...square(monthHeight),
+    alignSelf: 'flex-start',
+    borderRadius: Radius.round,
+    backgroundColor: Colors.backgroundShifted,
+  },
+
+  // Cuts off the month while it is swiped out.
+  monthArea: {
+    flex: 1,
+    overflow: 'hidden',
+  },
+
+  month: {
+    alignItems: 'center',
+    gap: Spacing.two,
+  },
+
+  // Always as high as the longest month, so that nothing below moves.
+  days: {
+    width: monthWidth,
+    height: monthHeight,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignContent: 'flex-start',
+    gap: dayDotGap,
+  },
+
+  day: {
+    ...square(dayDotSize),
+    borderRadius: Radius.round,
+    backgroundColor: Colors.textSecondary,
+  },
+
+  dayActive: {
+    backgroundColor: Colors.text,
+  },
+
+  // For buttons, which otherwise look selected.
+  unselected: {
+    backgroundColor: Colors.backgroundShifted,
+  },
+
+  covers: {
+    gap: Spacing.twoAndHalf,
+    paddingTop: Spacing.two,
+    paddingHorizontal: Spacing.three,
+  },
+
+  cover: {
+    ...centered,
+    width: coverWidth,
+    height: coverWidth * 1.5,
+    padding: Spacing.two,
+    borderRadius: Radius.small,
+    backgroundColor: Colors.backgroundShifted,
   },
 });
 

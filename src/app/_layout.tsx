@@ -15,7 +15,7 @@ export default function RootLayout() {
   // A quick tilt opens the feed, the next one returns to the screen before it. It also closes the profile.
   useTilt(() => {
     if (pathname === '/feed_screen' || pathname === '/profile_screen') router.back();
-    // These pages are opened from the feed, so both are closed.
+    // These pages are opened from the feed or the profile, so both are closed.
     else if (pathname.startsWith('/feed_pages/')) router.dismiss(2);
     else router.push('/feed_screen');
   });

@@ -2,8 +2,11 @@
 // For now it returns dummy posts, which reset when the app reloads.
 import type { Post } from '@/constants/post';
 
-// The name of the user, until there are accounts.
-const USERNAME = 'Me';
+// The user, until there are accounts.
+export const USER = { name: 'Me', handle: 'me' };
+
+// The name on everything that is published automatically.
+const ACTIVITY_NAME = `${USER.name}-activity`;
 
 // Newest first, answers included.
 let dummyPosts: Post[] = [
@@ -60,11 +63,17 @@ export async function getPosts(): Promise<Post[]> {
   return dummyPosts;
 }
 
+// Returns everything the user did, newest first.
+export async function getActivities(): Promise<Post[]> {
+  const posts = await getPosts();
+  return posts.filter(post => post.authorName === ACTIVITY_NAME);
+}
+
 // Creates a post, or an answer to the post with the id answerTo. It still has to be sent.
 export function createPost(text: string, answerTo?: string): Post {
   return {
     id: String(Date.now()),
-    authorName: USERNAME,
+    authorName: USER.name,
     text,
     createdAt: new Date().toISOString(),
     answerTo,
@@ -77,10 +86,11 @@ export async function sendPost(post: Post): Promise<void> {
 }
 
 // Publishes a post about something the user did, e.g. "has started to read Dune by Frank Herbert".
-export function publishActivity(action: string) {
+export function publishActivity(action: string, bookId?: string) {
   const activity = {
-    ...createPost(`${USERNAME} ${action}`),
-    authorName: `${USERNAME}-activity`,
+    ...createPost(`${USER.name} ${action}`),
+    authorName: ACTIVITY_NAME,
+    bookId,
   };
 
   // Nobody waits for an activity, so one that can't be sent is dropped.
