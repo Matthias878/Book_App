@@ -1,6 +1,6 @@
 // path: src/app/library_pages/add-by-isbn/[id].tsx
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
-import { BookOpenText as BookIcon } from 'lucide-react-native';
+import BookIcon from 'lucide-react-native/icons/book-open-text';
 import { useEffect, useRef, useState } from 'react';
 import { Keyboard } from 'react-native';
 

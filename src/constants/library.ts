@@ -1,5 +1,6 @@
 // path: src/constants/library.ts
 import type { Book } from '@/constants/book';
+import type { IconName } from '@/utils/search-icons';
 // Not '@/backend/api', because the tests run without the alias.
 import { publishActivity } from '../backend/api.ts';
 
@@ -10,6 +11,8 @@ import { publishActivity } from '../backend/api.ts';
 type Shelf = {
     id: string;
     name: string;
+    /** Without one, it is the library icon. */
+    icon?: IconName;
     open: boolean;
     /** In the order they are shown. */
     books: Book[];
@@ -338,6 +341,14 @@ export function renameShelf(libraryId: string, shelfId: string, name: string) {
         ...library,
         shelves: library.shelves.map(shelf => (shelf.id === shelfId ? { ...shelf, name: name.trim() } : shelf)),
     });
+}
+
+/** Changes the icon of a shelf. */
+export function setShelfIcon(libraryId: string, shelfId: string, icon: IconName) {
+    updateLibrary(libraryId, library => ({
+        ...library,
+        shelves: library.shelves.map(shelf => (shelf.id === shelfId ? { ...shelf, icon } : shelf)),
+    }));
 }
 
 /** Replaces the shelves of a library, after a shelf or a book was moved. */

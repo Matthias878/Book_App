@@ -1,6 +1,6 @@
 // path: src/app/library_pages/create_book.tsx
 import { router, useLocalSearchParams } from 'expo-router';
-import { BookOpenText as BookIcon } from 'lucide-react-native';
+import BookIcon from 'lucide-react-native/icons/book-open-text';
 import { useState } from 'react';
 
 import { FormField, FormScreen } from '@/components/FormScreen';

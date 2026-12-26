@@ -1,4 +1,5 @@
 // path: src/app/_layout.tsx
+import { useFonts } from 'expo-font';
 import { DarkTheme, router, Stack, ThemeProvider, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -8,7 +9,7 @@ import { View } from 'react-native';
 import { ReadingMode } from '@/components/ReadingMode';
 import { useReadingMode } from '@/hooks/use-reading-mode';
 import { useTilt } from '@/hooks/use-tilt';
-import { Appstyles } from '@/styles/theme';
+import { Appstyles, ICON_FONT } from '@/styles/theme';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -27,9 +28,15 @@ export default function RootLayout() {
     else router.push('/feed_screen');
   }, !reading);
 
+  // Only a text that appears after its font was loaded is shown in it.
+  const [fontLoaded, fontError] = useFonts({ [ICON_FONT]: require('lucide-static/font/lucide.ttf') });
+  const ready = fontLoaded || !!fontError;
+
   useEffect(() => {
-    SplashScreen.hideAsync();
-  }, []);
+    if (ready) SplashScreen.hideAsync();
+  }, [ready]);
+
+  if (!ready) return null;
 
   return (
     <ThemeProvider value={DarkTheme}>
