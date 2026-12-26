@@ -6,7 +6,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PostList } from '@/components/PostCard';
-import { RadialMenu } from '@/components/UI/radial_menu';
+import { RadialMenu, type RadialMenuSelection } from '@/components/UI/radial_menu';
 
 import { createPost, getPosts, sendPost } from '@/backend/api';
 import type { Post } from '@/constants/post';
@@ -16,6 +16,11 @@ import {
   Appstyles as styles,
   ThemedText,
 } from '@/styles/theme';
+
+const MENU_LABELS = {
+    left: 'Scan\nfriendcode',
+    right: 'Add friend\nvia handle',
+};
 
 // --------------------------------------------------
 // Feed screen
@@ -71,6 +76,16 @@ export default function FeedScreen() {
     };
 
     // ------------------------------------------------
+    // Menu selection
+    // ------------------------------------------------
+
+    function handleMenuSelect(selection: RadialMenuSelection) {
+        if (selection === 'tap') router.push('/feed_pages/create_post');
+        if (selection === 'left') router.push('/feed_pages/scan_friendcode');
+        if (selection === 'right') router.push('/feed_pages/add_friend');
+    }
+
+    // ------------------------------------------------
     // Render
     // ------------------------------------------------
 
@@ -100,9 +115,8 @@ export default function FeedScreen() {
 
             <RadialMenu
                 center={menuCenter}
-                onSelect={selection => {
-                    if (selection === 'tap') router.push('/feed_pages/create_post');
-                }}
+                labels={MENU_LABELS}
+                onSelect={handleMenuSelect}
             />
 
         </GestureHandlerRootView>

@@ -72,16 +72,22 @@ type Position = {
     y: number;
 };
 
+/** Two opposite directions share the circle in halves, all four in quarters. */
+type Labels =
+    | Record<Sector, string>
+    | Record<'left' | 'right', string>
+    | Record<'up' | 'down', string>;
+
 type Props = {
     center: Position;
+    /** The text of each direction that can be chosen. */
+    labels?: Labels;
     onSelect: (selection: RadialMenuSelection) => void;
 };
 
 // --------------------------------------------------
 // Sector data
 // --------------------------------------------------
-
-const SECTORS: Sector[] = ['up', 'right', 'down', 'left'];
 
 const SECTOR_CENTER_ANGLE: Record<Sector, number> = {
     up: -90,
@@ -90,11 +96,7 @@ const SECTOR_CENTER_ANGLE: Record<Sector, number> = {
     left: 180,
 };
 
-const SECTOR_HALF_SPAN = 45;
-
-const SEPARATOR_ANGLES = [-135, -45, 45, 135];
-
-const LABELS: Record<Sector, string> = {
+const LIBRARY_LABELS: Labels = {
     up: 'New\nlibrary',
     right: 'Add\nentry',
     down: 'New\nshelf',
@@ -114,36 +116,34 @@ function polar(angleDegrees: number, radius: number): Position {
     };
 }
 
-export function getDirection(
+/** The sector whose center is closest to the direction of the movement. */
+function getDirection(
+    sectors: Sector[],
     dx: number,
     dy: number,
 ): Sector {
     const angle = Math.atan2(dy, dx) * (180 / Math.PI);
 
-    if (angle >= -135 && angle < -45) {
-        return 'up';
+    function distanceTo(sector: Sector) {
+        const difference = Math.abs(angle - SECTOR_CENTER_ANGLE[sector]);
+        return Math.min(difference, 360 - difference);
     }
 
-    if (angle >= -45 && angle < 45) {
-        return 'right';
-    }
-
-    if (angle >= 45 && angle < 135) {
-        return 'down';
-    }
-
-    return 'left';
+    return sectors.reduce((closest, sector) =>
+        distanceTo(sector) < distanceTo(closest) ? sector : closest,
+    );
 }
 
 function createSectorPath(
     direction: Sector,
+    halfSpan: number,
     outerRadius: number,
 ): string {
     if (outerRadius <= INNER_RADIUS) return '';
 
     const center = SECTOR_CENTER_ANGLE[direction];
-    const startAngle = center - SECTOR_HALF_SPAN;
-    const endAngle = center + SECTOR_HALF_SPAN;
+    const startAngle = center - halfSpan;
+    const endAngle = center + halfSpan;
 
     const outerStart = polar(startAngle, outerRadius);
     const outerEnd = polar(endAngle, outerRadius);
@@ -163,11 +163,18 @@ function createSectorPath(
 // Separators
 // --------------------------------------------------
 
-const SEPARATORS = SEPARATOR_ANGLES.map((angle, index) => ({
-    id: `separatorFade${index}`,
-    from: polar(angle, INNER_RADIUS),
-    to: polar(angle, MENU_RADIUS),
-}));
+/** One line at the end of each sector. */
+function createSeparators(sectors: Sector[], halfSpan: number) {
+    return sectors.map((sector) => {
+        const angle = SECTOR_CENTER_ANGLE[sector] + halfSpan;
+
+        return {
+            id: `separatorFade-${sector}`,
+            from: polar(angle, INNER_RADIUS),
+            to: polar(angle, MENU_RADIUS),
+        };
+    });
+}
 
 // --------------------------------------------------
 // Soft edge
@@ -206,9 +213,11 @@ const FADES = [
 
 function SectorHighlight({
     direction,
+    halfSpan,
     progress,
 }: {
     direction: Sector;
+    halfSpan: number;
     progress: Animated.Value;
 }) {
     const [value, setValue] = useState(0);
@@ -229,14 +238,14 @@ function SectorHighlight({
     return (
         <G>
             <Path
-                d={createSectorPath(direction, MENU_RADIUS)}
+                d={createSectorPath(direction, halfSpan, MENU_RADIUS)}
                 fill="url(#selectedFade)"
                 fillOpacity={RadialMenuDesign.sectorOpacity}
             />
 
             {value > 0 && (
                 <Path
-                    d={createSectorPath(direction, fillRadius)}
+                    d={createSectorPath(direction, halfSpan, fillRadius)}
                     fill="url(#selectedFade)"
                     fillOpacity={RadialMenuDesign.sectorFillOpacity}
                 />
@@ -249,7 +258,7 @@ function SectorHighlight({
 // Label
 // --------------------------------------------------
 
-function SectorLabel({ direction }: { direction: Sector }) {
+function SectorLabel({ direction, label }: { direction: Sector; label: string }) {
     const point = polar(SECTOR_CENTER_ANGLE[direction], LABEL_RADIUS);
 
     return (
@@ -268,7 +277,7 @@ function SectorLabel({ direction }: { direction: Sector }) {
                 themeColor="text"
                 style={styles.labelText}
             >
-                {LABELS[direction]}
+                {label}
             </ThemedText>
         </View>
     );
@@ -280,8 +289,13 @@ function SectorLabel({ direction }: { direction: Sector }) {
 
 export function RadialMenu({
     center,
+    labels = LIBRARY_LABELS,
     onSelect,
 }: Props) {
+    const sectors = Object.keys(labels) as Sector[];
+    const halfSpan = 180 / sectors.length;
+    const separators = createSeparators(sectors, halfSpan);
+
     const [visible, setVisible] = useState(false);
     const [direction, setDirection] = useState<Direction>(null);
 
@@ -406,7 +420,7 @@ export function RadialMenu({
         });
 
         updateDirection(
-            distance > INNER_RADIUS ? getDirection(dx, dy) : null,
+            distance > INNER_RADIUS ? getDirection(sectors, dx, dy) : null,
         );
     }
 
@@ -456,7 +470,7 @@ export function RadialMenu({
         } else if (distance <= INNER_RADIUS) {
             selection = 'none';
         } else {
-            selection = getDirection(dx, dy);
+            selection = getDirection(sectors, dx, dy);
         }
 
         gestureDone.current = true;
@@ -515,7 +529,7 @@ export function RadialMenu({
                         style={styles.canvas}
                     >
                         <Defs>
-                            {SEPARATORS.map((separator) => (
+                            {separators.map((separator) => (
                                 <LinearGradient
                                     key={separator.id}
                                     id={separator.id}
@@ -572,12 +586,13 @@ export function RadialMenu({
                         {direction && (
                             <SectorHighlight
                                 direction={direction}
+                                halfSpan={halfSpan}
                                 progress={progress}
                             />
                         )}
 
                         {/* Separators */}
-                        {SEPARATORS.map((separator) => (
+                        {separators.map((separator) => (
                             <Line
                                 key={separator.id}
                                 x1={separator.from.x}
@@ -603,8 +618,12 @@ export function RadialMenu({
                     </Svg>
 
                     {/* Labels */}
-                    {SECTORS.map((sector) => (
-                        <SectorLabel key={sector} direction={sector} />
+                    {Object.entries(labels).map(([sector, label]) => (
+                        <SectorLabel
+                            key={sector}
+                            direction={sector as Sector}
+                            label={label}
+                        />
                     ))}
                 </View>
             )}
@@ -626,7 +645,6 @@ export function RadialMenu({
                         transform: [
                             { translateX: drag.x },
                             { translateY: drag.y },
-                            { scale: visible ? 1.1 : 1 },
                         ],
                     },
                 ]}

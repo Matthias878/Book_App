@@ -15,8 +15,8 @@ export default function RootLayout() {
   // A quick tilt opens the feed, the next one returns to the screen before it.
   useTilt(() => {
     if (pathname === '/feed_screen') router.back();
-    // Create post is opened from the feed, so both are closed.
-    else if (pathname === '/feed_pages/create_post') router.dismiss(2);
+    // These pages are opened from the feed, so both are closed.
+    else if (pathname.startsWith('/feed_pages/')) router.dismiss(2);
     else router.push('/feed_screen');
   });
 
