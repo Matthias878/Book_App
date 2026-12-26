@@ -1,9 +1,9 @@
 // path: src/components/MonthDots.tsx
 import { useState } from 'react';
-import { View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 
 import { Swipeable } from '@/components/Swipeable';
-import { profileStyles, ThemedText } from '@/styles/theme';
+import { daySizes, profileStyles, ThemedText } from '@/styles/theme';
 
 /** The month that lies this many months after the given one. */
 function addMonths(month: Date, count: number) {
@@ -12,7 +12,10 @@ function addMonths(month: Date, count: number) {
 
 /** One dot for each day of a month, one line for each week. Swiping shows the month before or after. */
 export function MonthDots({ activeDates }: { activeDates: Date[] }) {
-    const [width, setWidth] = useState(0);
+    const { width: screenWidth } = useWindowDimensions();
+    /** The room for the dots, which is only known after the first layout. */
+    const [width, setWidth] = useState(screenWidth);
+    const sizes = daySizes(width);
     const [month, setMonth] = useState(() => addMonths(new Date(), 0));
 
     // The day before the next month starts is the last one of this month.
@@ -34,7 +37,7 @@ export function MonthDots({ activeDates }: { activeDates: Date[] }) {
                 width={width}
                 style={profileStyles.month}
             >
-                <View style={profileStyles.days}>
+                <View style={[profileStyles.days, sizes.line]}>
                     {Array.from({ length: gapCount + dayCount }, (_, index) => {
                         const day = index - gapCount + 1;
 
@@ -43,6 +46,7 @@ export function MonthDots({ activeDates }: { activeDates: Date[] }) {
                                 key={index}
                                 style={[
                                     profileStyles.day,
+                                    sizes.day,
                                     day < 1 && profileStyles.dayGap,
                                     activeDays.has(day) && profileStyles.dayActive,
                                 ]}
