@@ -263,10 +263,10 @@ const pages = [0.2, 0.4, 0.6, 0.8, 1].map(bend => {
   return `M${right} 0Q${right - 2 * bentBy} ${Sizes.bookHeight / 2} ${right} ${Sizes.bookHeight}`;
 }).join('');
 
-/** The right side of a book in a list: its pages, as seen from below on a thick book. */
-export function Pages() {
+/** One side of a book in a list: its pages, as seen from below on a thick book. */
+export function Pages({ side }: { side: 'left' | 'right' }) {
   return (
-    <View style={Appstyles.noTouches}>
+    <View style={[Appstyles.noTouches, side === 'left' && homeStyles.leftPages]}>
       <Svg width={pagesWidth} height={Sizes.bookHeight}>
         <Path d={pages} fill="none" stroke={Colors.textSecondary} strokeWidth={pageLineWidth} />
       </Svg>
@@ -408,6 +408,11 @@ export const homeStyles = StyleSheet.create({
     ...row,
     height: Sizes.bookHeight,
     paddingHorizontal: Spacing.three,
+  },
+
+  // Outside of the lines above and below, but the pages still end exactly on them.
+  leftPages: {
+    marginLeft: pageLineWidth - pagesWidth,
   },
 
   // As high as the book, so that it can be tapped everywhere.

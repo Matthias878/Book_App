@@ -69,6 +69,8 @@ function BookListItem({ book, hidden, controller, onStatusChange }: BookListItem
 
             <View style={homeStyles.bookRow}>
 
+                <Pages side="left" />
+
                 <Pressable
                     accessibilityRole="button"
                     onPress={jiggling ? undefined : () => router.push('/library_pages/book_details')}
@@ -97,7 +99,7 @@ function BookListItem({ book, hidden, controller, onStatusChange }: BookListItem
                     />
                 </View>
 
-                <Pages />
+                <Pages side="right" />
 
             </View>
 
