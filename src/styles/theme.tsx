@@ -58,6 +58,8 @@ export const Sizes = {
   inputHeight: 52,
   buttonHeight: 48,
   tabHeight: 56,
+  /** Every book takes up the same space. */
+  bookHeight: 64,
 } as const;
 
 const FontSizes = {
@@ -336,6 +338,8 @@ export const Appstyles = StyleSheet.create({
 // HOME SCREEN
 // ============================================================
 
+const shelfNamePadding = (Sizes.buttonHeight - themedTextStyles.default.lineHeight) / 2;
+
 export const homeStyles = StyleSheet.create({
   // Floats above the books, which scroll underneath it.
   libraryContainer: {
@@ -360,9 +364,18 @@ export const homeStyles = StyleSheet.create({
     paddingBottom: Spacing.three,
   },
 
-  bookCard: {
-    padding: Spacing.three,
-    gap: Spacing.half,
+  // The text is as far away from the lines above and below as from the sides.
+  bookRow: {
+    ...row,
+    height: Sizes.bookHeight,
+    paddingHorizontal: Spacing.three,
+  },
+
+  // As high as the book, so that it can be tapped everywhere.
+  bookText: {
+    flex: 1,
+    alignSelf: 'stretch',
+    justifyContent: 'center',
   },
 
   // Hides what is below the book.
@@ -377,8 +390,24 @@ export const homeStyles = StyleSheet.create({
     paddingHorizontal: Spacing.three,
   },
 
+  // As high as the header, so that it is easy to tap.
   shelfName: {
     flexShrink: 1,
+    paddingVertical: shelfNamePadding,
+  },
+
+  // Looks like the name it replaces.
+  shelfNameInput: {
+    ...themedTextStyles.default,
+    flex: 1,
+    paddingHorizontal: 0,
+    paddingVertical: shelfNamePadding,
+    color: Colors.text,
+    textAlignVertical: 'center',
+  },
+
+  nameNotAllowed: {
+    color: Colors.textSecondary,
   },
 
   // Connects the bent ends of the lines above and below a closed shelf to a box.
@@ -391,6 +420,19 @@ export const homeStyles = StyleSheet.create({
     right: 0,
     borderLeftWidth: lineWidth,
     borderRightWidth: lineWidth,
+    borderColor: Colors.text,
+    pointerEvents: 'none',
+  },
+
+  // An empty shelf takes its whole box along when it is swiped. Until then, the box lies exactly on the lines.
+  emptyShelfBox: {
+    position: 'absolute',
+    top: -lineWidth,
+    bottom: -lineWidth,
+    left: 0,
+    right: 0,
+    borderWidth: lineWidth,
+    borderRadius: Radius.small,
     borderColor: Colors.text,
     pointerEvents: 'none',
   },
@@ -510,7 +552,7 @@ export const librarySelectorStyles = StyleSheet.create({
     ...centered,
     height: Sizes.tabHeight - 2 * libraryItemPadding,
     borderRadius: Radius.round,
-    paddingHorizontal: Spacing.two,
+    paddingHorizontal: Spacing.one,
     overflow: 'hidden',
   },
 
@@ -528,23 +570,11 @@ export const librarySelectorStyles = StyleSheet.create({
 // REORDERABLE LISTS
 // ============================================================
 
-function jiggleBetween(from: string, to: string) {
-  return {
-    animationName: {
-      from: { transform: [{ rotate: from }] },
-      to: { transform: [{ rotate: to }] },
-    },
-    animationDuration: '130ms',
-    animationIterationCount: 'infinite',
-    animationDirection: 'alternate',
-    animationTimingFunction: 'ease-in-out',
-  } as const;
-}
-
-// Neighbours turn in opposite directions.
-export const jiggle = {
-  left: jiggleBetween('-0.6deg', '0.6deg'),
-  right: jiggleBetween('0.6deg', '-0.6deg'),
+export const JiggleDesign = {
+  /** How far items turn to each side, in degrees. */
+  angle: 0.6,
+  /** Milliseconds to turn to both sides and back. */
+  duration: 260,
 } as const;
 
 // ============================================================
@@ -572,8 +602,9 @@ export const bouncyStyles = StyleSheet.create({
 
 export const StatusPickerDesign = {
   // Collapsed (the little indicator inside the card)
-  dotSmall: 11,
-  gapSmall: Spacing.two,
+  // Together as high as the title and author next to it.
+  dotSmall: 8,
+  gapSmall: Spacing.one,
 
   // Expanded (the overlay)
   dotLarge: 20,

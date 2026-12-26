@@ -6,8 +6,9 @@ import {
 } from 'react-native';
 import Animated, { useAnimatedRef } from 'react-native-reanimated';
 
-import { JiggleContext, Reorderable } from '@/components/Reorderable';
-import { Library } from '@/constants/library';
+import { Jiggle, JiggleContext } from '@/components/Jiggle';
+import { Reorderable } from '@/components/Reorderable';
+import { countBooks, type Library } from '@/constants/library';
 import {
   LibrarySelectorDesign,
   Sizes,
@@ -104,7 +105,7 @@ export function LibrarySelector({
             rowHeight={Sizes.tabHeight}
             scrollRef={scrollRef}
             onReorder={onReorder}
-            renderItem={(item) => {
+            renderItem={(item, index) => {
               const selected = item.id === activeId;
               const ownWidth = selected ? activeWidth : itemWidth;
 
@@ -118,26 +119,31 @@ export function LibrarySelector({
                     { width: ownWidth },
                   ]}
                 >
-                  <Animated.View
-                    style={[
-                      styles.libraryChip,
-                      selected && styles.libraryChipSelected,
-                      { width: ownWidth - 2 * LibrarySelectorDesign.itemPadding },
-                      LibrarySelectorDesign.chipTransition,
-                    ]}
-                  >
-                    <ThemedText
-                      type="smallBold"
-                      themeColor={
-                        selected ? 'text' : 'textSecondary'
-                      }
-                      numberOfLines={selected && wide ? 2 : 1}
-                      ellipsizeMode="tail"
-                      style={styles.libraryName}
+                  <Jiggle index={index}>
+                    <Animated.View
+                      style={[
+                        styles.libraryChip,
+                        selected && styles.libraryChipSelected,
+                        { width: ownWidth - 2 * LibrarySelectorDesign.itemPadding },
+                        LibrarySelectorDesign.chipTransition,
+                      ]}
                     >
-                      {item.name}
-                    </ThemedText>
-                  </Animated.View>
+                      <ThemedText
+                        type="smallBold"
+                        themeColor={
+                          selected ? 'text' : 'textSecondary'
+                        }
+                        numberOfLines={selected && wide ? 2 : 1}
+                        ellipsizeMode="tail"
+                        style={styles.libraryName}
+                      >
+                        <ThemedText type="small" themeColor="textSecondary">
+                          {countBooks(item)}
+                        </ThemedText>
+                        {` ${item.name}`}
+                      </ThemedText>
+                    </Animated.View>
+                  </Jiggle>
                 </Pressable>
               );
             }}
