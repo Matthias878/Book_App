@@ -72,7 +72,7 @@ export function BouncyScrollView({
     const offset = useScrollOffset(scrollRef);
     /** Whether a finger is moving the content. */
     const held = useSharedValue(false);
-    const profile = use(ProfileGesture);
+    const { gesture: profileGesture, opened: profileOpened } = use(ProfileGesture) ?? {};
 
     // ------------------------------------------------
     // Android: pull past the ends
@@ -86,11 +86,11 @@ export function BouncyScrollView({
     const maxOffset = useSharedValue(0);
 
     // Like the pull, scrolling goes on when the finger leaves the list.
-    const scroll = useNativeGesture({ shouldCancelWhenOutside: false, simultaneousWith: profile?.gesture });
+    const scroll = useNativeGesture({ shouldCancelWhenOutside: false, simultaneousWith: profileGesture });
 
     const pan = usePanGesture({
         enabled: scrollEnabled,
-        simultaneousWith: profile?.gesture,
+        simultaneousWith: profileGesture,
         activeOffsetY: [-10, 10],
         onBegin: () => {
             flick.set(0);
@@ -166,7 +166,7 @@ export function BouncyScrollView({
     }
 
     useAnimatedReaction(
-        () => hasLongPull && !profile?.opened.get() && pulledDown.get() > LONG_PULL,
+        () => hasLongPull && !profileOpened?.get() && pulledDown.get() > LONG_PULL,
         (isReady, wasReady) => {
             if (isReady !== !!wasReady) scheduleOnRN(changeReady, isReady, !held.get());
         },

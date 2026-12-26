@@ -14,7 +14,11 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { Appstyles as styles } from '@/styles/theme';
 import { continueTrail, opensProfile, startTrail, type Trail } from '@/utils/profile-gestures';
 
-/** For the gestures inside, which run at the same time but have no effect once the profile was opened. */
+/**
+ * For the gestures inside, which run at the same time but have no effect once the profile was opened.
+ * Their callbacks may only use `opened`: everything they use is locked on a phone, and the `gesture`
+ * has to change whenever one of them is added.
+ */
 export const ProfileGesture = createContext<{
     gesture: ManualGesture;
     /** Whether the fingers on the screen have opened the profile. */
