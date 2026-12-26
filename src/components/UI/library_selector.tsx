@@ -21,9 +21,11 @@ const WIDEN_AFTER_MS = 3000;
 
 type Props = {
   libraries: Library[];
+  /** Is -1 when no library is selected. */
   activeIndex: number;
   onSelect: (id: string) => void;
-  onReorder: (libraries: Library[]) => void;
+  /** Without it, the libraries can't be moved. */
+  onReorder?: (libraries: Library[]) => void;
 };
 
 export function LibrarySelector({

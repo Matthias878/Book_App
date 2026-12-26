@@ -5,6 +5,8 @@ export type Post = {
   createdAt: string; // ISO date, e.g. "2026-12-24T14:00:00.000Z"
   /** The id of the post this one answers. Without it, the post stands in the feed by itself. */
   answerTo?: string;
+  /** The book an activity is about. */
+  bookId?: string;
 };
 
 export const MAX_POST_LENGTH = 280;

@@ -62,6 +62,7 @@ export const Sizes = {
   icon: 48,
   headerIcon: 21,
   postIcon: 18,
+  pictureIcon: 48,
   inputHeight: 52,
   buttonHeight: wholePixels(48),
   tabHeight: 56,
@@ -554,6 +555,95 @@ export const feedStyles = StyleSheet.create({
     padding: 0,
     color: Colors.text,
     textAlignVertical: 'top',
+  },
+});
+
+// ============================================================
+// PROFILE
+// ============================================================
+
+const dayDotSize = 14;
+const dayDotGap = 10;
+/** A month has up to six lines of seven days. */
+const monthWidth = 7 * dayDotSize + 6 * dayDotGap;
+const monthHeight = 6 * dayDotSize + 5 * dayDotGap;
+
+const coverWidth = 96;
+
+export const profileStyles = StyleSheet.create({
+  content: {
+    gap: Spacing.four,
+    paddingTop: Spacing.three,
+    paddingBottom: Spacing.four,
+  },
+
+  // Everything but the covers, which can be scrolled up to the edges of the screen.
+  section: {
+    marginHorizontal: Spacing.three,
+  },
+
+  // As high as the longest month next to it.
+  picture: {
+    ...centered,
+    ...square(monthHeight),
+    alignSelf: 'flex-start',
+    borderRadius: Radius.round,
+    backgroundColor: Colors.backgroundShifted,
+  },
+
+  // Cuts off the month while it is swiped out.
+  monthArea: {
+    flex: 1,
+    overflow: 'hidden',
+  },
+
+  // Always as high as the longest month and its name, so that nothing below moves.
+  month: {
+    alignItems: 'center',
+    gap: Spacing.two,
+    minHeight: monthHeight + Spacing.two + themedTextStyles.small.lineHeight,
+  },
+
+  days: {
+    width: monthWidth,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: dayDotGap,
+  },
+
+  day: {
+    ...square(dayDotSize),
+    borderRadius: Radius.round,
+    backgroundColor: Colors.textSecondary,
+  },
+
+  // Takes up the space of a day that belongs to the month before.
+  dayGap: {
+    opacity: 0,
+  },
+
+  dayActive: {
+    backgroundColor: Colors.text,
+  },
+
+  // For buttons, which otherwise look selected.
+  unselected: {
+    backgroundColor: Colors.backgroundShifted,
+  },
+
+  covers: {
+    gap: Spacing.twoAndHalf,
+    paddingTop: Spacing.two,
+    paddingHorizontal: Spacing.three,
+  },
+
+  cover: {
+    ...centered,
+    width: coverWidth,
+    height: coverWidth * 1.5,
+    padding: Spacing.two,
+    borderRadius: Radius.small,
+    backgroundColor: Colors.backgroundShifted,
   },
 });
 

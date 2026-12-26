@@ -18,8 +18,8 @@ type ReorderableProps<T> = {
     data: T[];
     /** What should jiggle has to be inside `Jiggle`. */
     renderItem: (item: T, index: number) => ReactNode;
-    /** Receives all items in their new order and the one that was moved. */
-    onReorder: (ordered: T[], moved: T) => void;
+    /** Receives all items in their new order and the one that was moved. Without it, nothing can be moved. */
+    onReorder?: (ordered: T[], moved: T) => void;
     onDragStart?: () => void;
     /** The scroll view around the list, which scrolls along when dragging to its edge. */
     scrollRef: AnimatedRef<Animated.ScrollView>;
@@ -90,7 +90,8 @@ export function Reorderable<T>({
                 startJiggling();
                 onDragStart?.();
             }}
-            onDragEnd={({ data: ordered, fromIndex }) => onReorder(ordered, data[fromIndex])}
+            onDragEnd={({ data: ordered, fromIndex }) => onReorder?.(ordered, data[fromIndex])}
+            sortEnabled={!!onReorder}
             dragActivationDelay={jiggling ? PICK_UP_MS : START_JIGGLE_MS}
             scrollableRef={scrollRef}
             customHandle={customHandle}

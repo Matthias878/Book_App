@@ -198,6 +198,11 @@ export function countBooks(library: Library) {
     return library.shelves.reduce((count, shelf) => count + shelf.books.length, 0);
 }
 
+/** The books of all libraries, in the order they are shown. */
+export function getAllBooks(libraries: Library[]) {
+    return libraries.flatMap(library => library.shelves).flatMap(shelf => shelf.books);
+}
+
 export function createLibrary(name: string) {
     const id = createId('library');
     const newLibrary: Library = { id, name, shelves: [standardShelf(id)] };
@@ -355,7 +360,7 @@ export function addBook(libraryId: string, book: Omit<Book, 'id'>, shelfName?: s
         const shelves = existing ? library.shelves : [...library.shelves, target];
         const added = { ...book, id: createId('book') };
 
-        publishActivity(`has added ${book.title} by ${book.author} to ${library.name}`);
+        publishActivity(`has added ${book.title} by ${book.author} to ${library.name}`, added.id);
 
         return {
             ...library,
@@ -375,10 +380,7 @@ const STATUS_ACTIVITIES: Record<NonNullable<Book['status']>, string> = {
 
 /** Sets the reading status of a book. Does nothing if the book doesn't exist or already has it. */
 export function setBookStatus(bookId: string, status: NonNullable<Book['status']>) {
-    const changed = state.libraries
-        .flatMap(library => library.shelves)
-        .flatMap(shelf => shelf.books)
-        .find(book => book.id === bookId);
+    const changed = getAllBooks(state.libraries).find(book => book.id === bookId);
     if (!changed || changed.status === status) return;
 
     state = {
@@ -393,5 +395,5 @@ export function setBookStatus(bookId: string, status: NonNullable<Book['status']
     };
 
     notifyLibraries();
-    publishActivity(`${STATUS_ACTIVITIES[status]} ${changed.title} by ${changed.author}`);
+    publishActivity(`${STATUS_ACTIVITIES[status]} ${changed.title} by ${changed.author}`, bookId);
 }
