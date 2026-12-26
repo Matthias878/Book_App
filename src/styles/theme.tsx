@@ -1,5 +1,5 @@
 // path: src/styles/theme.tsx
-import { StyleSheet, Text, View, type TextProps } from 'react-native';
+import { PixelRatio, StyleSheet, Text, View, type TextProps } from 'react-native';
 
 // ============================================================
 // COLORS
@@ -51,15 +51,21 @@ const Radius = {
   round: 999,
 } as const;
 
+/**
+ * For the height of everything in a list. Otherwise, each item is rounded on its own on most phones,
+ * and the lines of neighbours may no longer lie on top of each other after one was moved.
+ */
+const wholePixels = (size: number) => PixelRatio.roundToNearestPixel(size);
+
 export const Sizes = {
   icon: 48,
   headerIcon: 21,
   postIcon: 18,
   inputHeight: 52,
-  buttonHeight: 48,
+  buttonHeight: wholePixels(48),
   tabHeight: 56,
   /** Every book takes up the same space. */
-  bookHeight: 64,
+  bookHeight: wholePixels(64),
 } as const;
 
 const FontSizes = {
@@ -179,7 +185,7 @@ export function ThemedText({
 // LINE
 // ============================================================
 
-const lineWidth = 1;
+const lineWidth = wholePixels(1);
 
 const bentLine = {
   position: 'absolute',
@@ -343,7 +349,7 @@ export const Appstyles = StyleSheet.create({
 // HOME SCREEN
 // ============================================================
 
-const shelfNamePadding = (Sizes.buttonHeight - themedTextStyles.default.lineHeight) / 2;
+const shelfNamePadding = wholePixels((Sizes.buttonHeight - themedTextStyles.default.lineHeight) / 2);
 
 export const homeStyles = StyleSheet.create({
   // Floats above the books, which scroll underneath it.

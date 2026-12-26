@@ -48,7 +48,7 @@ export function Reorderable<T>({
     entering,
     exiting,
 }: ReorderableProps<T>) {
-    const { jiggling, startJiggling } = use(JiggleContext);
+    const { jiggling, round, startJiggling } = use(JiggleContext);
 
     const inDraggedItem = useIsInPortalOutlet();
 
@@ -82,6 +82,7 @@ export function Reorderable<T>({
 
     return (
         <Sortable.Grid
+            key={round}
             {...direction}
             data={data}
             renderItem={({ item, index }) => renderItem(item, index)}

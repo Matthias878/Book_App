@@ -51,23 +51,22 @@ type BookListProps = {
 // Internal book list item
 type BookListItemProps = {
     book: Book;
-    index: number;
     hidden: boolean;
     controller: StatusPickerController;
     onStatusChange: (bookId: string, status: BookStatus) => void;
 };
 
-function BookListItem({ book, index, hidden, controller, onStatusChange }: BookListItemProps) {
+function BookListItem({ book, hidden, controller, onStatusChange }: BookListItemProps) {
     const { jiggling } = use(JiggleContext);
     const dragged = useIsInPortalOutlet();
 
     return (
-        <View style={dragged && homeStyles.draggedBook}>
+        // The books turn the same way, so the line of the next one always runs along the bottom of this one.
+        <Jiggle style={dragged && homeStyles.draggedBook}>
 
-            {/* Only above: the line below is the one of the next book, or of the shelf. */}
             <Line themeColor="textSecondary" bend="none" />
 
-            <Jiggle index={index} style={homeStyles.bookRow}>
+            <View style={homeStyles.bookRow}>
 
                 <Pressable
                     accessibilityRole="button"
@@ -97,9 +96,12 @@ function BookListItem({ book, index, hidden, controller, onStatusChange }: BookL
                     />
                 </View>
 
-            </Jiggle>
+            </View>
 
-        </View>
+            {/* In the list, this is the line of the next book, or of the shelf. */}
+            {dragged && <Line themeColor="textSecondary" bend="none" />}
+
+        </Jiggle>
     );
 }
 
@@ -333,10 +335,9 @@ export function BookList({
                 leavable
                 onDragStart={() => setDrag({ from: shelfId, over: shelfId })}
                 onReorder={(ordered, moved) => dropBook(shelfId, ordered, moved)}
-                renderItem={(book, index) => (
+                renderItem={book => (
                     <BookListItem
                         book={book}
-                        index={index}
                         hidden={statusPicker.activeBookId === book.id}
                         controller={statusPicker.controller}
                         onStatusChange={onStatusChange}

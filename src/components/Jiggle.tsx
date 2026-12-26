@@ -7,7 +7,7 @@ import { JiggleDesign } from '@/styles/theme';
 /** While jiggling, items can be moved and do nothing else. Shared by all lists on a screen. */
 export const JiggleContext = createContext({
     jiggling: false,
-    /** How often the jiggling has ended. */
+    /** How often the jiggling has ended. Lists start afresh then, so that nothing can stay moved or turned. */
     round: 0,
     startJiggling: () => {},
 });
@@ -58,21 +58,18 @@ export function useJiggling() {
 }
 
 type JiggleProps = {
-    /** Neighbours turn in opposite directions. */
-    index: number;
+    /** Neighbours turn in opposite directions. Without it, all turn the same way. */
+    index?: number;
     style?: StyleProp<ViewStyle>;
     children: ReactNode;
 };
 
-/** The part of an item that jiggles. The lines between the items stay outside, so they are always straight. */
-export function Jiggle({ index, style, children }: JiggleProps) {
-    const { jiggling, round } = use(JiggleContext);
+/** The part of an item that jiggles. */
+export function Jiggle({ index = 0, style, children }: JiggleProps) {
+    const { jiggling } = use(JiggleContext);
 
     return (
         <Animated.View
-            // A new view after each round, so that nothing can stay turned. Not at the start of one,
-            // because a finger is holding the view then.
-            key={round}
             // Android only draws the content once and then turns the picture of it.
             renderToHardwareTextureAndroid={jiggling}
             style={[style, jiggling && { transform: [{ rotate: index % 2 ? TURN : TURN_BACK }] }]}
