@@ -1,5 +1,7 @@
 // path: src/constants/library.ts
 import type { Book } from '@/constants/book';
+// Not '@/backend/api', because the tests run without the alias.
+import { publishActivity } from '../backend/api.ts';
 
 // --------------------------------------------------
 // Types
@@ -206,6 +208,7 @@ export function createLibrary(name: string) {
     };
 
     notifyLibraries();
+    publishActivity(`has established the library ${name}`);
 }
 
 export function setActiveLibrary(id: string) {
@@ -352,6 +355,8 @@ export function addBook(libraryId: string, book: Omit<Book, 'id'>, shelfName?: s
         const shelves = existing ? library.shelves : [...library.shelves, target];
         const added = { ...book, id: createId('book') };
 
+        publishActivity(`has added ${book.title} by ${book.author} to ${library.name}`);
+
         return {
             ...library,
             shelves: shelves.map(shelf =>
@@ -361,8 +366,21 @@ export function addBook(libraryId: string, book: Omit<Book, 'id'>, shelfName?: s
     });
 }
 
-/** Sets the reading status of a book. */
+/** What the feed says when a book gets this status, followed by the book. */
+const STATUS_ACTIVITIES: Record<NonNullable<Book['status']>, string> = {
+    'to-read': 'wants to read',
+    'reading': 'has started to read',
+    'sharable': 'is ready to share',
+};
+
+/** Sets the reading status of a book. Does nothing if the book doesn't exist or already has it. */
 export function setBookStatus(bookId: string, status: NonNullable<Book['status']>) {
+    const changed = state.libraries
+        .flatMap(library => library.shelves)
+        .flatMap(shelf => shelf.books)
+        .find(book => book.id === bookId);
+    if (!changed || changed.status === status) return;
+
     state = {
         ...state,
         libraries: state.libraries.map(library => ({
@@ -375,4 +393,5 @@ export function setBookStatus(bookId: string, status: NonNullable<Book['status']
     };
 
     notifyLibraries();
+    publishActivity(`${STATUS_ACTIVITIES[status]} ${changed.title} by ${changed.author}`);
 }

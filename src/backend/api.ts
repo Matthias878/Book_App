@@ -2,6 +2,9 @@
 // For now it returns dummy posts, which reset when the app reloads.
 import type { Post } from '@/constants/post';
 
+// The name of the user, until there are accounts.
+const USERNAME = 'Me';
+
 // Newest first, answers included.
 let dummyPosts: Post[] = [
   {
@@ -61,7 +64,7 @@ export async function getPosts(): Promise<Post[]> {
 export function createPost(text: string, answerTo?: string): Post {
   return {
     id: String(Date.now()),
-    authorName: 'Me',
+    authorName: USERNAME,
     text,
     createdAt: new Date().toISOString(),
     answerTo,
@@ -71,4 +74,15 @@ export function createPost(text: string, answerTo?: string): Post {
 export async function sendPost(post: Post): Promise<void> {
   await wait();
   dummyPosts = [post, ...dummyPosts];
+}
+
+// Publishes a post about something the user did, e.g. "has started to read Dune by Frank Herbert".
+export function publishActivity(action: string) {
+  const activity = {
+    ...createPost(`${USERNAME} ${action}`),
+    authorName: `${USERNAME}-activity`,
+  };
+
+  // Nobody waits for an activity, so one that can't be sent is dropped.
+  sendPost(activity).catch(() => {});
 }
