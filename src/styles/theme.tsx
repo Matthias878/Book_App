@@ -263,10 +263,10 @@ const pages = [0.2, 0.4, 0.6, 0.8, 1].map(bend => {
   return `M${right} 0Q${right - 2 * bentBy} ${Sizes.bookHeight / 2} ${right} ${Sizes.bookHeight}`;
 }).join('');
 
-/** The right side of a book in a list: its pages, as seen from below on a thick book. */
-export function Pages() {
+/** One side of a book in a list: its pages, as seen from below on a thick book. */
+export function Pages({ side }: { side: 'left' | 'right' }) {
   return (
-    <View style={Appstyles.noTouches}>
+    <View style={[Appstyles.noTouches, side === 'left' && Appstyles.mirrored]}>
       <Svg width={pagesWidth} height={Sizes.bookHeight}>
         <Path d={pages} fill="none" stroke={Colors.textSecondary} strokeWidth={pageLineWidth} />
       </Svg>
@@ -298,6 +298,10 @@ export const Appstyles = StyleSheet.create({
 
   noTouches: {
     pointerEvents: 'none',
+  },
+
+  mirrored: {
+    transform: [{ scaleX: -1 }],
   },
 
   backdrop: {
