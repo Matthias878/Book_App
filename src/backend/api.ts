@@ -1,6 +1,7 @@
 // The only file that will talk to the backend.
 // For now it returns dummy posts, which reset when the app reloads.
 import type { Post } from '@/constants/post';
+import { changeLike } from '../utils/change-like.ts';
 
 // The user, until there are accounts.
 export const USER = { name: 'Me', handle: 'me' };
@@ -15,6 +16,8 @@ let dummyPosts: Post[] = [
     authorName: 'Ben',
     text: 'Does anyone know a good place for coffee?',
     createdAt: '2026-12-24T12:30:00.000Z',
+    likeCount: 3,
+    liked: false,
   },
   {
     id: '5',
@@ -22,6 +25,8 @@ let dummyPosts: Post[] = [
     text: 'Then I should finally start it.',
     createdAt: '2026-12-24T11:50:00.000Z',
     answerTo: '4',
+    likeCount: 0,
+    liked: false,
   },
   {
     id: '4',
@@ -29,6 +34,8 @@ let dummyPosts: Post[] = [
     text: 'Dune, for the third time.',
     createdAt: '2026-12-24T11:45:00.000Z',
     answerTo: '3',
+    likeCount: 12,
+    liked: true,
   },
   {
     id: '3',
@@ -36,6 +43,8 @@ let dummyPosts: Post[] = [
     text: 'Nice to see you here. What are you reading at the moment?',
     createdAt: '2026-12-24T11:20:00.000Z',
     answerTo: '1',
+    likeCount: 1,
+    liked: false,
   },
   {
     id: '2',
@@ -43,12 +52,16 @@ let dummyPosts: Post[] = [
     text: 'Welcome, Anna!',
     createdAt: '2026-12-24T10:05:00.000Z',
     answerTo: '1',
+    likeCount: 0,
+    liked: false,
   },
   {
     id: '1',
     authorName: 'Anna',
     text: 'Hello world, this is the first post!',
     createdAt: '2026-12-24T10:00:00.000Z',
+    likeCount: 240,
+    liked: false,
   },
 ];
 
@@ -77,12 +90,20 @@ export function createPost(text: string, answerTo?: string): Post {
     text,
     createdAt: new Date().toISOString(),
     answerTo,
+    likeCount: 0,
+    liked: false,
   };
 }
 
 export async function sendPost(post: Post): Promise<void> {
   await wait();
   dummyPosts = [post, ...dummyPosts];
+}
+
+// Likes a post for the user, or takes the like back.
+export async function sendLike(id: string, liked: boolean): Promise<void> {
+  await wait();
+  dummyPosts = changeLike(dummyPosts, id, liked);
 }
 
 // Publishes a post about something the user did, e.g. "has started to read Dune by Frank Herbert".
