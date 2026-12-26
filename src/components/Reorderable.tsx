@@ -31,6 +31,8 @@ type ReorderableProps<T> = {
     customHandle?: boolean;
     /** How a new item appears. */
     entering?: SortableGridProps<T>['itemEntering'];
+    /** How a removed item disappears. By default, it shrinks and fades out. */
+    exiting?: SortableGridProps<T>['itemExiting'];
 };
 
 /** A list whose items can be rearranged like on a homescreen: hold one until all jiggle, then drag. */
@@ -44,6 +46,7 @@ export function Reorderable<T>({
     leavable,
     customHandle,
     entering,
+    exiting,
 }: ReorderableProps<T>) {
     const { jiggling, startJiggling } = use(JiggleContext);
 
@@ -91,6 +94,7 @@ export function Reorderable<T>({
             scrollableRef={scrollRef}
             customHandle={customHandle}
             {...(entering && { itemEntering: entering })}
+            {...(exiting !== undefined && { itemExiting: exiting })}
             overDrag={leavable ? 'vertical' : 'none'}
             enableActiveItemSnap={false}
             // Smaller when it can be dropped elsewhere, so that the place below it stays visible.

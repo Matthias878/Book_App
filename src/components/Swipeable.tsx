@@ -2,7 +2,7 @@
 import { createContext, use, useLayoutEffect, useReducer, type ReactNode } from 'react';
 import { useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
 import { GestureDetector, usePanGesture, type PanGesture } from 'react-native-gesture-handler';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
 // How far the finger moves before the content follows it.
@@ -10,7 +10,8 @@ const START = 10;
 // Letting go counts as a swipe after this share of the screen, or at this speed in points per second.
 const SWIPE_SHARE = 1 / 3;
 const SWIPE_SPEED = 500;
-const SLIDE = { duration: 150 };
+// Starts fast, so that the content goes on at about the speed of the finger.
+const SLIDE = { duration: 150, easing: Easing.out(Easing.quad) };
 
 /** The swipe around this one, which waits for it. */
 const OuterSwipe = createContext<PanGesture | undefined>(undefined);
@@ -19,14 +20,14 @@ type SwipeableProps = {
     /** Called once the content was swiped out on this side. Without it, the content can't be moved there. */
     onSwipeLeft?: () => void;
     onSwipeRight?: () => void;
-    /** After a swipe, the content comes in again from the other side, but only once it is ready. */
+    /** Once this is true after a swipe, the content comes in again from the other side. Otherwise it stays out. */
     ready?: boolean;
     style?: StyleProp<ViewStyle>;
     children: ReactNode;
 };
 
 /** Content that can be swiped out of the screen to the left or right. */
-export function Swipeable({ onSwipeLeft, onSwipeRight, ready = true, style, children }: SwipeableProps) {
+export function Swipeable({ onSwipeLeft, onSwipeRight, ready = false, style, children }: SwipeableProps) {
     const { width } = useWindowDimensions();
     const x = useSharedValue(0);
     const [swipes, countSwipe] = useReducer((count: number) => count + 1, 0);

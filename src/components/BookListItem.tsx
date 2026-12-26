@@ -152,7 +152,7 @@ function ShelfNameInput({ ref, name, canRename, onRename, onLayout, onClose }: S
 }
 
 // --------------------------------------------------
-// Shelf: its name and books, closed by a line in its own color
+// Shelf: its name and books, between two lines in its own color
 // --------------------------------------------------
 
 type ShelfProps = {
@@ -160,8 +160,6 @@ type ShelfProps = {
     count: number;
     open: boolean;
     index: number;
-    /** Nothing follows below, so the closing line only bends up. */
-    last: boolean;
     onToggle: () => void;
     onEditName: () => void;
     /** Replaces the name while it is edited. */
@@ -176,7 +174,6 @@ function Shelf({
     count,
     open,
     index,
-    last,
     onToggle,
     onEditName,
     nameInput,
@@ -184,7 +181,6 @@ function Shelf({
     children,
 }: ShelfProps) {
     const { jiggling } = use(JiggleContext);
-    const dragged = useIsInPortalOutlet();
     // Without books there is nothing to open, so an empty shelf always looks closed.
     const empty = count === 0;
     const showsBooks = open && !empty;
@@ -219,27 +215,27 @@ function Shelf({
         </Sortable.Handle>
     );
 
-    return (
-        <View>
+    // Both lines belong to the shelf, so they move along with it and nothing of it stays behind.
+    const shelf = (
+        <>
+            <View style={homeStyles.shelfTop}>
+                <Line bend="down" />
+            </View>
 
-            {/* While dragged, the shelf leaves behind the line above it. */}
-            {dragged && <Line bend="down" />}
+            {header}
 
-            {empty ? (
-                <Swipeable onSwipeRight={jiggling || nameInput ? undefined : onDelete}>
-                    {header}
-                    <View style={homeStyles.emptyShelfBox} />
-                </Swipeable>
-            ) : (
-                <>
-                    {header}
-                    {open ? children : <View style={homeStyles.closedShelfSides} />}
-                </>
-            )}
+            {showsBooks ? children : <View style={homeStyles.closedShelfSides} />}
 
-            <Line bend={last ? 'up' : undefined} />
+            <Line bend="up" />
+        </>
+    );
 
-        </View>
+    return empty ? (
+        <Swipeable onSwipeRight={jiggling || nameInput ? undefined : onDelete}>
+            {shelf}
+        </Swipeable>
+    ) : (
+        <View>{shelf}</View>
     );
 }
 
@@ -363,14 +359,13 @@ export function BookList({
                     onLongPull={() => createNextShelf(library.id)}
                     renderPreview={ready => <NextShelf name={nextShelfName(library)} ready={ready} />}
                 >
-                    {/* Every shelf only draws the line below it, so the first one needs one above. */}
-                    {library.shelves.length > 0 && <Line bend="down" />}
-
                     <Reorderable
                         data={library.shelves}
                         scrollRef={scrollRef}
                         customHandle
                         entering={NEW_SHELF}
+                        // A deleted shelf was already swiped out of the screen.
+                        exiting={null}
                         onReorder={shelves => setShelves(library.id, shelves)}
                         renderItem={(shelf, index) => renderDropZone(shelf.id, (
                             <Shelf
@@ -378,7 +373,6 @@ export function BookList({
                                 count={shelf.books.length}
                                 open={shelf.open}
                                 index={index}
-                                last={index === library.shelves.length - 1}
                                 onToggle={() => toggleShelf(library.id, shelf.id)}
                                 onEditName={() => setEditedId(shelf.id)}
                                 nameInput={editedId === shelf.id && (
