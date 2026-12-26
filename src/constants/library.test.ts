@@ -4,12 +4,16 @@ import { beforeEach, test } from 'node:test';
 
 import {
     addBook,
+    countBooks,
     createLibrary,
     createNextShelf,
     createNumberedShelves,
     createShelf,
+    deleteShelf,
     getLibraryState,
+    renameShelf,
     setBookStatus,
+    stepActiveLibrary,
 } from './library.ts';
 
 const BOOK = { title: 'The Hobbit', author: 'J. R. R. Tolkien' };
@@ -31,7 +35,7 @@ function getShelfNames() {
 beforeEach(() => createLibrary('Test'));
 
 test('a new library starts with one empty shelf', () => {
-    assert.deepEqual(getShelfNames(), ['Test shelf']);
+    assert.deepEqual(getShelfNames(), ['Shelf 1']);
     assert.equal(getLibrary().shelves[0].books.length, 0);
 });
 
@@ -45,22 +49,61 @@ test('a book with a new shelf creates that shelf only once', () => {
     addBook(getLibrary().id, BOOK, 'Fantasy');
     addBook(getLibrary().id, BOOK, 'fantasy');
 
-    assert.deepEqual(getShelfNames(), ['Test shelf', 'Fantasy']);
+    assert.deepEqual(getShelfNames(), ['Shelf 1', 'Fantasy']);
     assert.equal(getLibrary().shelves[1].books.length, 2);
 });
 
+test('without any shelf, a book gets a new one', () => {
+    deleteShelf(getLibrary().id, getLibrary().shelves[0].id);
+    addBook(getLibrary().id, BOOK);
+
+    assert.deepEqual(getShelfNames(), ['Shelf 1']);
+    assert.equal(countBooks(getLibrary()), 1);
+});
+
+test('without the standard shelf, a book goes on the first one', () => {
+    createShelf(getLibrary().id, 'Fantasy');
+    deleteShelf(getLibrary().id, getLibrary().shelves[0].id);
+    addBook(getLibrary().id, BOOK);
+
+    assert.deepEqual(getShelfNames(), ['Fantasy']);
+    assert.equal(countBooks(getLibrary()), 1);
+});
+
 test('numbered shelves skip names that are already used', () => {
-    createShelf(getLibrary().id, 'Shelf 2');
+    createShelf(getLibrary().id, 'Shelf 3');
     createNumberedShelves(getLibrary().id, 2);
 
-    assert.deepEqual(getShelfNames(), ['Test shelf', 'Shelf 2', 'Shelf 1', 'Shelf 3']);
+    assert.deepEqual(getShelfNames(), ['Shelf 1', 'Shelf 3', 'Shelf 2', 'Shelf 4']);
+});
+
+test('a shelf only gets a new name that is not empty or used by another one', () => {
+    createShelf(getLibrary().id, 'Fantasy');
+    const { id } = getLibrary().shelves[1];
+
+    renameShelf(getLibrary().id, id, ' ');
+    renameShelf(getLibrary().id, id, 'shelf 1');
+    assert.deepEqual(getShelfNames(), ['Shelf 1', 'Fantasy']);
+
+    renameShelf(getLibrary().id, id, ' fantasy ');
+    assert.deepEqual(getShelfNames(), ['Shelf 1', 'fantasy']);
 });
 
 test('a long pull adds the next shelf at the top', () => {
     createNextShelf(getLibrary().id);
     createNextShelf(getLibrary().id);
 
-    assert.deepEqual(getShelfNames(), ['Test shelf 3', 'Test shelf 2', 'Test shelf']);
+    assert.deepEqual(getShelfNames(), ['Shelf 3', 'Shelf 2', 'Shelf 1']);
+});
+
+test('stepping through the libraries stops at the last one', () => {
+    const last = getLibrary();
+
+    stepActiveLibrary(1);
+    assert.equal(getLibrary(), last);
+
+    stepActiveLibrary(-1);
+    assert.equal(getLibraryState().libraries.at(-2), getLibrary());
 });
 
 test('a new status changes only that book', () => {

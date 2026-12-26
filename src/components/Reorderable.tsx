@@ -1,26 +1,22 @@
 // path: src/components/Reorderable.tsx
 import * as Haptics from 'expo-haptics';
-import { createContext, Fragment, use, useDeferredValue, type ReactNode } from 'react';
+import { Fragment, use, useDeferredValue, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { GestureDetector, useLongPressGesture } from 'react-native-gesture-handler';
-import Animated, { type AnimatedRef } from 'react-native-reanimated';
+import type Animated from 'react-native-reanimated';
+import type { AnimatedRef } from 'react-native-reanimated';
 import Sortable, { useIsInPortalOutlet, type SortableGridProps } from 'react-native-sortables';
 
-import { jiggle } from '@/styles/theme';
+import { JiggleContext } from '@/components/Jiggle';
 
 // How long to hold an item: once to start jiggling, then to pick up the next one.
 const START_JIGGLE_MS = 500;
 const PICK_UP_MS = 150;
 
-/** While jiggling, items can be moved and do nothing else. Shared by all lists on a screen. */
-export const JiggleContext = createContext({
-    jiggling: false,
-    startJiggling: () => {},
-});
-
 type ReorderableProps<T> = {
     /** Items need a unique `id` or `key`. */
     data: T[];
+    /** What should jiggle has to be inside `Jiggle`. */
     renderItem: (item: T, index: number) => ReactNode;
     /** Receives all items in their new order and the one that was moved. */
     onReorder: (ordered: T[], moved: T) => void;
@@ -85,11 +81,7 @@ export function Reorderable<T>({
         <Sortable.Grid
             {...direction}
             data={data}
-            renderItem={({ item, index }) => (
-                <Animated.View style={jiggling && (index % 2 ? jiggle.left : jiggle.right)}>
-                    {renderItem(item, index)}
-                </Animated.View>
-            )}
+            renderItem={({ item, index }) => renderItem(item, index)}
             onDragStart={() => {
                 startJiggling();
                 onDragStart?.();

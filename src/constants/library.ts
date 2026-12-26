@@ -16,7 +16,7 @@ type Shelf = {
 export type Library = {
     id: string;
     name: string;
-    /** In the order they are shown. Always includes the standard shelf. */
+    /** In the order they are shown. */
     shelves: Shelf[];
 };
 
@@ -25,8 +25,8 @@ export type Library = {
 // --------------------------------------------------
 
 /** The shelf every library starts with. It has the id of its library. */
-function standardShelf(libraryId: string, libraryName: string, open: boolean = true, books: Book[] = []): Shelf {
-    return { id: libraryId, name: `${libraryName} shelf`, open, books };
+function standardShelf(libraryId: string, books: Book[] = []): Shelf {
+    return { id: libraryId, name: 'Shelf 1', open: true, books };
 }
 
 export const LIBRARIES: Library[] = [
@@ -34,7 +34,7 @@ export const LIBRARIES: Library[] = [
         id: 'fiction',
         name: 'Fiction',
         shelves: [
-            standardShelf('fiction', 'Fiction', true, [
+            standardShelf('fiction', [
                 { id: '1', title: 'Normal People', author: 'Sally Rooney', status: 'sharable' },
                 { id: '2', title: 'A Man Called Ove', author: 'Fredrik Backman', status: 'sharable' },
                 { id: '3', title: 'Never Let Me Go', author: 'Kazuo Ishiguro', status: 'reading' },
@@ -72,7 +72,7 @@ export const LIBRARIES: Library[] = [
         id: 'reading',
         name: 'Reading now',
         shelves: [
-            standardShelf('reading', 'Reading now', true, [
+            standardShelf('reading', [
                 { id: '17', title: 'Project Hail Mary', author: 'Andy Weir', status: 'reading' },
                 { id: '18', title: 'Klara and the Sun', author: 'Kazuo Ishiguro', status: 'reading' },
                 { id: '19', title: 'Sapiens', author: 'Yuval Noah Harari', status: 'reading' },
@@ -83,7 +83,7 @@ export const LIBRARIES: Library[] = [
         id: 'classics',
         name: 'Classics',
         shelves: [
-            standardShelf('classics', 'Classics', true, [
+            standardShelf('classics', [
                 { id: '20', title: 'Pride and Prejudice', author: 'Jane Austen', status: 'sharable' },
                 { id: '21', title: 'Frankenstein', author: 'Mary Shelley', status: 'sharable' },
                 { id: '22', title: 'Jane Eyre', author: 'Charlotte Brontë', status: 'reading' },
@@ -116,7 +116,7 @@ export const LIBRARIES: Library[] = [
         id: 'to-read',
         name: 'To read',
         shelves: [
-            standardShelf('to-read', 'To read', true, [
+            standardShelf('to-read', [
                 { id: '31', title: 'Babel', author: 'R. F. Kuang', status: 'to-read' },
                 { id: '32', title: 'Beloved', author: 'Toni Morrison', status: 'to-read' },
                 { id: '33', title: 'Pachinko', author: 'Min Jin Lee', status: 'to-read' },
@@ -192,9 +192,13 @@ function createId(kind: 'library' | 'shelf' | 'book') {
 // Library management
 // --------------------------------------------------
 
+export function countBooks(library: Library) {
+    return library.shelves.reduce((count, shelf) => count + shelf.books.length, 0);
+}
+
 export function createLibrary(name: string) {
     const id = createId('library');
-    const newLibrary: Library = { id, name, shelves: [standardShelf(id, name)] };
+    const newLibrary: Library = { id, name, shelves: [standardShelf(id)] };
 
     state = {
         libraries: [...state.libraries, newLibrary],
@@ -213,6 +217,13 @@ export function setActiveLibrary(id: string) {
     };
 
     notifyLibraries();
+}
+
+/** Selects the library before (-1) or after (1) the selected one, if there is one. */
+export function stepActiveLibrary(step: 1 | -1) {
+    const index = state.libraries.findIndex(library => library.id === state.active.libraryId);
+    const next = state.libraries[index + step];
+    if (next) setActiveLibrary(next.id);
 }
 
 /** Replaces the libraries with the same ones in a new order. */
@@ -255,12 +266,20 @@ export function createShelf(libraryId: string, name: string) {
     );
 }
 
-/** The name of the standard shelf with the next free number: "Fiction shelf 2". */
-export function nextShelfName(library: Library) {
-    let number = 2;
-    while (hasShelf(library, `${library.name} shelf ${number}`)) number++;
+/** The first `count` names of "Shelf 1", "Shelf 2", ... that are not in use. */
+function freeShelfNames(library: Library, count: number) {
+    const names: string[] = [];
+    for (let number = 1; names.length < count; number++) {
+        const name = `Shelf ${number}`;
+        if (!hasShelf(library, name)) names.push(name);
+    }
 
-    return `${library.name} shelf ${number}`;
+    return names;
+}
+
+/** The name of the shelf that `createNextShelf` adds. */
+export function nextShelfName(library: Library) {
+    return freeShelfNames(library, 1)[0];
 }
 
 /** Adds a shelf with the next free number at the top. */
@@ -271,21 +290,46 @@ export function createNextShelf(libraryId: string) {
     }));
 }
 
-/** Adds `count` shelves named "Shelf 1", "Shelf 2", ..., skipping names already in use. */
+/** Adds `count` numbered shelves at the end. */
 export function createNumberedShelves(libraryId: string, count: number) {
-    updateLibrary(libraryId, library => {
-        const names: string[] = [];
-        for (let number = 1; names.length < count; number++) {
-            const name = `Shelf ${number}`;
-            if (!hasShelf(library, name)) names.push(name);
-        }
-
-        return { ...library, shelves: [...library.shelves, ...newShelves(names)] };
-    });
+    updateLibrary(libraryId, library => ({
+        ...library,
+        shelves: [...library.shelves, ...newShelves(freeShelfNames(library, count))],
+    }));
 }
 
 function newShelves(names: string[]): Shelf[] {
     return names.map(name => ({ id: createId('shelf'), name, open: true, books: [] }));
+}
+
+/** Opens or closes a shelf. */
+export function toggleShelf(libraryId: string, shelfId: string) {
+    updateLibrary(libraryId, library => ({
+        ...library,
+        shelves: library.shelves.map(shelf => (shelf.id === shelfId ? { ...shelf, open: !shelf.open } : shelf)),
+    }));
+}
+
+/** Deletes a shelf and all books on it. */
+export function deleteShelf(libraryId: string, shelfId: string) {
+    updateLibrary(libraryId, library => ({
+        ...library,
+        shelves: library.shelves.filter(shelf => shelf.id !== shelfId),
+    }));
+}
+
+/** Whether a shelf can get this name: it is not empty and no other shelf has it. */
+export function canRenameShelf(library: Library, shelfId: string, name: string) {
+    const sameName = findShelf(library, name.trim());
+    return !!name.trim() && (!sameName || sameName.id === shelfId);
+}
+
+/** Renames a shelf. Does nothing if it can't get this name. */
+export function renameShelf(libraryId: string, shelfId: string, name: string) {
+    updateLibrary(libraryId, library => !canRenameShelf(library, shelfId, name) ? library : {
+        ...library,
+        shelves: library.shelves.map(shelf => (shelf.id === shelfId ? { ...shelf, name: name.trim() } : shelf)),
+    });
 }
 
 /** Replaces the shelves of a library, after a shelf or a book was moved. */
@@ -297,18 +341,21 @@ export function setShelves(libraryId: string, shelves: Shelf[]) {
 // Book management
 // --------------------------------------------------
 
-/** Adds a book to the named shelf, which is created if needed, or else to the standard shelf. */
+/** Adds a book to the named shelf, or else to the standard shelf. If that was deleted, the first one replaces it. */
 export function addBook(libraryId: string, book: Omit<Book, 'id'>, shelfName?: string) {
-    if (shelfName) createShelf(libraryId, shelfName);
-
     updateLibrary(libraryId, library => {
-        const shelfId = shelfName ? findShelf(library, shelfName)?.id : library.id;
+        const existing = shelfName
+            ? findShelf(library, shelfName)
+            : library.shelves.find(shelf => shelf.id === library.id) ?? library.shelves[0];
+
+        const target = existing ?? newShelves([shelfName || nextShelfName(library)])[0];
+        const shelves = existing ? library.shelves : [...library.shelves, target];
         const added = { ...book, id: createId('book') };
 
         return {
             ...library,
-            shelves: library.shelves.map(shelf =>
-                shelf.id === shelfId ? { ...shelf, books: [...shelf.books, added] } : shelf,
+            shelves: shelves.map(shelf =>
+                shelf === target ? { ...shelf, books: [...shelf.books, added] } : shelf,
             ),
         };
     });
