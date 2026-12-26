@@ -194,6 +194,11 @@ const lineStyles = StyleSheet.create({
     pointerEvents: 'none',
   },
 
+  // As wide as the text next to it.
+  straight: {
+    marginHorizontal: Spacing.three,
+  },
+
   // Both reach out of the line, but their straight parts lie exactly on it.
   bentUp: {
     ...bentLine,
@@ -228,7 +233,7 @@ export function Line({ themeColor = 'text', bend = 'both' }: LineProps) {
   const border = { borderColor: color };
 
   return (
-    <View style={[lineStyles.line, bend === 'none' && { backgroundColor: color }]}>
+    <View style={[lineStyles.line, bend === 'none' && [lineStyles.straight, { backgroundColor: color }]]}>
       {(bend === 'up' || bend === 'both') && <View style={[lineStyles.bentUp, border]} />}
       {(bend === 'down' || bend === 'both') && <View style={[lineStyles.bentDown, border]} />}
     </View>
@@ -410,6 +415,14 @@ export const homeStyles = StyleSheet.create({
     color: Colors.textSecondary,
   },
 
+  // Lies exactly on the last line of the shelf above.
+  shelfTop: {
+    position: 'absolute',
+    top: -lineWidth,
+    left: 0,
+    right: 0,
+  },
+
   // Connects the bent ends of the lines above and below a closed shelf to a box.
   // Reaches a little into them, so that no gap is visible.
   closedShelfSides: {
@@ -420,19 +433,6 @@ export const homeStyles = StyleSheet.create({
     right: 0,
     borderLeftWidth: lineWidth,
     borderRightWidth: lineWidth,
-    borderColor: Colors.text,
-    pointerEvents: 'none',
-  },
-
-  // An empty shelf takes its whole box along when it is swiped. Until then, the box lies exactly on the lines.
-  emptyShelfBox: {
-    position: 'absolute',
-    top: -lineWidth,
-    bottom: -lineWidth,
-    left: 0,
-    right: 0,
-    borderWidth: lineWidth,
-    borderRadius: Radius.small,
     borderColor: Colors.text,
     pointerEvents: 'none',
   },
@@ -582,7 +582,8 @@ export const JiggleDesign = {
 // ============================================================
 
 export const bouncyStyles = StyleSheet.create({
-  // Takes no space: the preview lies above the content, with its last line on the first one of the content.
+  // Takes no space: the preview lies above the content, with its last line on the first one of the content,
+  // which also takes no space.
   previewAnchor: {
     height: 0,
     pointerEvents: 'none',
@@ -590,7 +591,7 @@ export const bouncyStyles = StyleSheet.create({
 
   preview: {
     position: 'absolute',
-    bottom: -lineWidth,
+    bottom: 0,
     left: 0,
     right: 0,
   },
