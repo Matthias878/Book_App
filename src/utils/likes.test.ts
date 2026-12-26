@@ -6,7 +6,7 @@ import { changeLike, getLikeStep } from './likes.ts';
 const POSTS = [
     { id: '2', likeCount: 5, liked: true },
     { id: '1', likeCount: 0, liked: false },
-].map(post => ({ ...post, authorName: 'Anna', text: 'Hello', createdAt: '2026-12-24T10:00:00.000Z' }));
+].map(post => ({ ...post, authorName: 'Anna', text: 'Hello', createdAt: '2026-12-24T10:00:00.000Z', reactions: {} }));
 
 /** The likes of each post after one was changed, with a star if one is from the user. */
 function show(id: string, liked: boolean) {

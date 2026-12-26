@@ -2,6 +2,7 @@
 // For now it returns dummy posts, which reset when the app reloads.
 import type { Post } from '@/constants/post';
 import { changeLike } from '../utils/likes.ts';
+import { changeReaction } from '../utils/reactions.ts';
 
 // The user, until there are accounts.
 export const USER = { name: 'Me', handle: 'me' };
@@ -18,6 +19,7 @@ let dummyPosts: Post[] = [
     createdAt: '2026-12-24T12:30:00.000Z',
     likeCount: 3,
     liked: false,
+    reactions: { '👍': 2, '😂': 1 },
   },
   {
     id: '5',
@@ -27,6 +29,7 @@ let dummyPosts: Post[] = [
     answerTo: '4',
     likeCount: 0,
     liked: false,
+    reactions: {},
   },
   {
     id: '4',
@@ -36,6 +39,8 @@ let dummyPosts: Post[] = [
     answerTo: '3',
     likeCount: 12,
     liked: true,
+    reactions: { '🔥': 4, '📚': 2, '🤯': 1 },
+    reaction: '🔥',
   },
   {
     id: '3',
@@ -45,6 +50,7 @@ let dummyPosts: Post[] = [
     answerTo: '1',
     likeCount: 1,
     liked: false,
+    reactions: { '👀': 1 },
   },
   {
     id: '2',
@@ -54,6 +60,7 @@ let dummyPosts: Post[] = [
     answerTo: '1',
     likeCount: 0,
     liked: false,
+    reactions: {},
   },
   {
     id: '1',
@@ -62,6 +69,7 @@ let dummyPosts: Post[] = [
     createdAt: '2026-12-24T10:00:00.000Z',
     likeCount: 240,
     liked: false,
+    reactions: { '🎉': 31, '❤️': 24, '👏': 12, '🙏': 2, '🔥': 9 },
   },
 ];
 
@@ -92,6 +100,7 @@ export function createPost(text: string, answerTo?: string): Post {
     answerTo,
     likeCount: 0,
     liked: false,
+    reactions: {},
   };
 }
 
@@ -104,6 +113,12 @@ export async function sendPost(post: Post): Promise<void> {
 export async function sendLike(id: string, liked: boolean): Promise<void> {
   await wait();
   dummyPosts = changeLike(dummyPosts, id, liked);
+}
+
+// Reacts to a post for the user. Without an emoji, the reaction is taken back.
+export async function sendReaction(id: string, reaction?: string): Promise<void> {
+  await wait();
+  dummyPosts = changeReaction(dummyPosts, id, reaction);
 }
 
 // Publishes a post about something the user did, e.g. "has started to read Dune by Frank Herbert".
