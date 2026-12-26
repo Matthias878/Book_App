@@ -248,27 +248,33 @@ export function Line({ themeColor = 'text', bend = 'both' }: LineProps) {
 }
 
 // ============================================================
-// PAGES
+// BOOK SIDES
 // ============================================================
 
 const pagesWidth = 10;
 const pageLineWidth = 0.75;
 
-/** Each page bends a little further to the left than the one before it. */
-const pages = [0.2, 0.4, 0.6, 0.8, 1].map(bend => {
+/** A line down the side of a book, bent to the left. A `bend` of 1 goes as far as there is room. */
+function bentPage(bend: number) {
   const right = pagesWidth - pageLineWidth / 2;
   const bentBy = bend * (pagesWidth - pageLineWidth);
 
   // The curve goes half as far as the point in the middle that pulls it.
   return `M${right} 0Q${right - 2 * bentBy} ${Sizes.bookHeight / 2} ${right} ${Sizes.bookHeight}`;
-}).join('');
+}
 
-/** One side of a book in a list: its pages, as seen from below on a thick book. */
-export function Pages({ side }: { side: 'left' | 'right' }) {
+/** A thick book as seen from below: its round back on the left, its pages on the right. */
+const bookSides = {
+  left: bentPage(1),
+  right: [0.2, 0.4, 0.6, 0.8, 1].map(bentPage).join(''),
+} as const;
+
+/** One side of a book in a list. */
+export function BookSide({ side }: { side: keyof typeof bookSides }) {
   return (
-    <View style={[Appstyles.noTouches, side === 'left' && homeStyles.leftPages]}>
+    <View style={[Appstyles.noTouches, side === 'left' && homeStyles.leftBookSide]}>
       <Svg width={pagesWidth} height={Sizes.bookHeight}>
-        <Path d={pages} fill="none" stroke={Colors.textSecondary} strokeWidth={pageLineWidth} />
+        <Path d={bookSides[side]} fill="none" stroke={Colors.textSecondary} strokeWidth={pageLineWidth} />
       </Svg>
     </View>
   );
@@ -410,8 +416,8 @@ export const homeStyles = StyleSheet.create({
     paddingHorizontal: Spacing.three,
   },
 
-  // Outside of the lines above and below, but the pages still end exactly on them.
-  leftPages: {
+  // Outside of the lines above and below, but still ends exactly on them.
+  leftBookSide: {
     marginLeft: pageLineWidth - pagesWidth,
   },
 
