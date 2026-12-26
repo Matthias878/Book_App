@@ -9,12 +9,12 @@ const TILT_SPEED = 800;
 const TILT_PAUSE = 1;
 
 /** Calls onTilt when the phone is quickly turned to the left or right, around its long axis. */
-export function useTilt(onTilt: () => void) {
+export function useTilt(onTilt: () => void, enabled: boolean) {
   const handleTilt = useEffectEvent(onTilt);
 
   useEffect(() => {
     // expo-sensors cannot listen to the gyroscope on web.
-    if (Platform.OS === 'web') return;
+    if (!enabled || Platform.OS === 'web') return;
 
     let lastTilt = 0;
 
@@ -29,5 +29,5 @@ export function useTilt(onTilt: () => void) {
     });
 
     return () => subscription.remove();
-  }, []);
+  }, [enabled]);
 }

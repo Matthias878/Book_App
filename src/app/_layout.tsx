@@ -3,7 +3,10 @@ import { DarkTheme, router, Stack, ThemeProvider, usePathname } from 'expo-route
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { View } from 'react-native';
 
+import { ReadingMode } from '@/components/ReadingMode';
+import { useReadingMode } from '@/hooks/use-reading-mode';
 import { useTilt } from '@/hooks/use-tilt';
 import { Appstyles } from '@/styles/theme';
 
@@ -11,14 +14,18 @@ SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const pathname = usePathname();
+  const { phase, handleInteraction, start, end } = useReadingMode(pathname);
+  const reading = phase === 'on';
 
   // A quick tilt opens the feed, the next one returns to the screen before it. It also closes the profile.
   useTilt(() => {
+    handleInteraction();
+
     if (pathname === '/feed_screen' || pathname === '/profile_screen') router.back();
     // These pages are opened from the feed or the profile, so both are closed.
     else if (pathname.startsWith('/feed_pages/')) router.dismiss(2);
     else router.push('/feed_screen');
-  });
+  }, !reading);
 
   useEffect(() => {
     SplashScreen.hideAsync();
@@ -26,13 +33,25 @@ export default function RootLayout() {
 
   return (
     <ThemeProvider value={DarkTheme}>
-      <StatusBar style="light" />
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          contentStyle: Appstyles.screen,
+      <StatusBar style="light" hidden={reading} />
+      <View
+        style={Appstyles.fill}
+        onStartShouldSetResponderCapture={() => {
+          handleInteraction();
+          // Whatever was touched still gets the touch.
+          return false;
         }}
-      />
+      >
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: Appstyles.screen,
+            navigationBarHidden: reading,
+            autoHideHomeIndicator: reading,
+          }}
+        />
+        <ReadingMode phase={phase} onDark={start} onEnd={end} />
+      </View>
     </ThemeProvider>
   );
 }

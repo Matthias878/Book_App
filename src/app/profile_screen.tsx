@@ -13,6 +13,7 @@ import { LibrarySelector } from '@/components/UI/library_selector';
 import { getActivities, USER } from '@/backend/api';
 import { getAllBooks, getLibraryState, setActiveLibrary, subscribeLibraries } from '@/constants/library';
 import type { Post } from '@/constants/post';
+import { getReadingDays, subscribeReadingDays } from '@/constants/reading-days';
 
 import { Colors, profileStyles, Sizes, Appstyles as styles, ThemedText } from '@/styles/theme';
 
@@ -22,6 +23,7 @@ import { Colors, profileStyles, Sizes, Appstyles as styles, ThemedText } from '@
 
 export default function ProfileScreen() {
     const { libraries } = useSyncExternalStore(subscribeLibraries, getLibraryState);
+    const readingDays = useSyncExternalStore(subscribeReadingDays, getReadingDays);
     const [activities, setActivities] = useState<Post[]>([]);
     const [following, setFollowing] = useState(false);
 
@@ -64,14 +66,14 @@ export default function ProfileScreen() {
                     showsVerticalScrollIndicator={false}
                 >
 
-                    {/* Picture and activity */}
+                    {/* Picture and reading days */}
 
                     <View style={[styles.row, profileStyles.section]}>
                         <View style={profileStyles.picture}>
                             <UserRound size={Sizes.pictureIcon} color={Colors.text} strokeWidth={1.25} />
                         </View>
 
-                        <MonthDots activeDates={activities.map(activity => new Date(activity.createdAt))} />
+                        <MonthDots activeDates={readingDays} />
                     </View>
 
                     {/* Follow button */}
