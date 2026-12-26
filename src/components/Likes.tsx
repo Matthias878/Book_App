@@ -52,18 +52,19 @@ export function Likes({ ref, count, liked, onLike }: LikesProps) {
         setNumber(landing ? 'turning' : 'still');
     }
 
-    /** Takes the like of the user back. Without one, the number is shown until the next tap. */
     function handlePress() {
+        // Otherwise, the second tap of a double tap would take the new like back.
+        if (flight) return;
+
         if (liked) {
-            setFlight(null);
             setNumber('hidden');
             onLike(false);
         } else {
-            setNumber(number === 'hidden' ? 'still' : 'hidden');
+            like();
         }
     }
 
-    const hidesNumber = liked && !flight && number !== 'hidden';
+    const hidesNumber = !flight && number !== 'hidden';
 
     useEffect(() => {
         if (!hidesNumber) return;
