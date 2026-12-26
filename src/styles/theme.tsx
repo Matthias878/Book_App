@@ -1,5 +1,6 @@
 // path: src/styles/theme.tsx
 import { PixelRatio, StyleSheet, Text, View, type TextProps } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 
 // ============================================================
 // COLORS
@@ -242,6 +243,33 @@ export function Line({ themeColor = 'text', bend = 'both' }: LineProps) {
     <View style={[lineStyles.line, bend === 'none' && [lineStyles.straight, { backgroundColor: color }]]}>
       {(bend === 'up' || bend === 'both') && <View style={[lineStyles.bentUp, border]} />}
       {(bend === 'down' || bend === 'both') && <View style={[lineStyles.bentDown, border]} />}
+    </View>
+  );
+}
+
+// ============================================================
+// PAGES
+// ============================================================
+
+const pagesWidth = 10;
+const pageLineWidth = 0.75;
+
+/** Each page bends a little further to the left than the one before it. */
+const pages = [0.2, 0.4, 0.6, 0.8, 1].map(bend => {
+  const right = pagesWidth - pageLineWidth / 2;
+  const bentBy = bend * (pagesWidth - pageLineWidth);
+
+  // The curve goes half as far as the point in the middle that pulls it.
+  return `M${right} 0Q${right - 2 * bentBy} ${Sizes.bookHeight / 2} ${right} ${Sizes.bookHeight}`;
+}).join('');
+
+/** The right side of a book in a list: its pages, as seen from below on a thick book. */
+export function Pages() {
+  return (
+    <View style={Appstyles.noTouches}>
+      <Svg width={pagesWidth} height={Sizes.bookHeight}>
+        <Path d={pages} fill="none" stroke={Colors.textSecondary} strokeWidth={pageLineWidth} />
+      </Svg>
     </View>
   );
 }
