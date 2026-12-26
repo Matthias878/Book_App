@@ -18,8 +18,9 @@ const DARKENING_MS = 60_000;
 const BRIGHTENING_MS = 300;
 const RINGS_MS = 2000;
 
-// The last press has to come before the rings of the first one are gone.
 const PRESSES_TO_END = 3;
+// The longest time from one press to the next. After a longer one, the presses are counted from the start.
+const PRESS_PAUSE_MS = 400;
 
 const { dim, edge, edgeStart, edgeEnd, picture, pictureWidth, ringDelays, ringDuration } = ReadingModeDesign;
 
@@ -37,7 +38,7 @@ function animate(value: Animated.Value, toValue: number, duration: number) {
 // Rings
 // --------------------------------------------------
 
-type Press = { id: number; x: number; y: number };
+type Press = { time: number; x: number; y: number };
 
 /** Shows that a press was recognized. */
 function Rings({ x, y, onGone }: Press & { onGone: () => void }) {
@@ -81,7 +82,7 @@ type ReadingModeProps = {
     phase: ReadingPhase;
     /** Called once the screen is dark. */
     onDark: () => void;
-    /** Called after three presses. */
+    /** Called after three quick presses. */
     onEnd: () => void;
 };
 
@@ -106,13 +107,16 @@ export function ReadingMode({ phase, onDark, onEnd }: ReadingModeProps) {
     }, [off, darkness]);
 
     function handlePress({ nativeEvent: { pageX, pageY, timestamp } }: GestureResponderEvent) {
-        if (presses.length === PRESSES_TO_END - 1) {
+        const times = [...presses.map(({ time }) => time), timestamp].slice(-PRESSES_TO_END);
+        const quick = times.every((time, index) => index === 0 || time - times[index - 1] <= PRESS_PAUSE_MS);
+
+        if (quick && times.length === PRESSES_TO_END) {
             setPresses([]);
             onEnd();
             return;
         }
 
-        setPresses([...presses, { id: timestamp, x: pageX, y: pageY }]);
+        setPresses([...presses, { time: timestamp, x: pageX, y: pageY }]);
     }
 
     return (
@@ -164,9 +168,9 @@ export function ReadingMode({ phase, onDark, onEnd }: ReadingModeProps) {
 
             {presses.map(press => (
                 <Rings
-                    key={press.id}
+                    key={press.time}
                     {...press}
-                    onGone={() => setPresses(presses => presses.filter(({ id }) => id !== press.id))}
+                    onGone={() => setPresses(presses => presses.filter(({ time }) => time !== press.time))}
                 />
             ))}
         </View>
