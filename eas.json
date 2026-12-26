@@ -1,3 +1,5 @@
+//path eas.json 
+//eas build --platform android --profile development
 {
   "cli": {
     "version": ">= 16.0.0"
