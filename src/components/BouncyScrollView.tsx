@@ -1,6 +1,6 @@
 // path: src/components/BouncyScrollView.tsx
 import * as Haptics from 'expo-haptics';
-import { useState, type ComponentRef, type ReactNode } from 'react';
+import { use, useState, type ComponentRef, type ReactNode } from 'react';
 import { Platform, useWindowDimensions, View, type ScrollViewProps } from 'react-native';
 import {
     GestureDetector,
@@ -26,6 +26,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { ProfileGesture } from '@/components/ProfileGestures';
 import { bouncyStyles } from '@/styles/theme';
 
 // iOS scrolls past the ends by itself. Android can't, so there it is done here.
@@ -71,6 +72,7 @@ export function BouncyScrollView({
     const offset = useScrollOffset(scrollRef);
     /** Whether a finger is moving the content. */
     const held = useSharedValue(false);
+    const profile = use(ProfileGesture);
 
     // ------------------------------------------------
     // Android: pull past the ends
@@ -84,10 +86,11 @@ export function BouncyScrollView({
     const maxOffset = useSharedValue(0);
 
     // Like the pull, scrolling goes on when the finger leaves the list.
-    const scroll = useNativeGesture({ shouldCancelWhenOutside: false });
+    const scroll = useNativeGesture({ shouldCancelWhenOutside: false, simultaneousWith: profile?.gesture });
 
     const pan = usePanGesture({
         enabled: scrollEnabled,
+        simultaneousWith: profile?.gesture,
         activeOffsetY: [-10, 10],
         onBegin: () => {
             flick.set(0);
@@ -163,7 +166,7 @@ export function BouncyScrollView({
     }
 
     useAnimatedReaction(
-        () => hasLongPull && pulledDown.get() > LONG_PULL,
+        () => hasLongPull && !profile?.opened.get() && pulledDown.get() > LONG_PULL,
         (isReady, wasReady) => {
             if (isReady !== !!wasReady) scheduleOnRN(changeReady, isReady, !held.get());
         },
@@ -214,5 +217,5 @@ export function BouncyScrollView({
         </Animated.ScrollView>
     );
 
-    return IS_ANDROID ? <GestureDetector gesture={gesture}>{scrollView}</GestureDetector> : scrollView;
+    return <GestureDetector gesture={IS_ANDROID ? gesture : scroll}>{scrollView}</GestureDetector>;
 }
