@@ -24,6 +24,7 @@ import {
     Colors,
     homeStyles,
     Line,
+    Pages,
     Appstyles as styles,
     ThemedText,
 } from '@/styles/theme';
@@ -95,6 +96,8 @@ function BookListItem({ book, hidden, controller, onStatusChange }: BookListItem
                         onChange={status => onStatusChange(book.id, status)}
                     />
                 </View>
+
+                <Pages />
 
             </View>
 
