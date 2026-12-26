@@ -9,8 +9,9 @@ import { PostList } from '@/components/PostCard';
 import { ProfileGestures } from '@/components/ProfileGestures';
 import { RadialMenu, type RadialMenuSelection } from '@/components/UI/radial_menu';
 
-import { createPost, getPosts, sendPost } from '@/backend/api';
+import { createPost, getPosts, sendLike, sendPost } from '@/backend/api';
 import type { Post } from '@/constants/post';
+import { changeLike } from '@/utils/change-like';
 
 import {
   RadialMenuDesign,
@@ -61,8 +62,23 @@ export default function FeedScreen() {
         try {
             await sendPost(answer);
         } catch {
-            setPosts(posts => posts && posts.filter(post => post !== answer));
+            setPosts(posts => posts && posts.filter(post => post.id !== answer.id));
             Alert.alert('Could not send your answer', text);
+        }
+    }
+
+    // ------------------------------------------------
+    // Like
+    // ------------------------------------------------
+
+    async function handleLike(id: string, liked: boolean) {
+        // Shown at once, like an answer.
+        setPosts(posts => posts && changeLike(posts, id, liked));
+
+        try {
+            await sendLike(id, liked);
+        } catch {
+            setPosts(posts => posts && changeLike(posts, id, !liked));
         }
     }
 
@@ -102,7 +118,7 @@ export default function FeedScreen() {
                     {/* Posts */}
 
                     {posts ? (
-                        <PostList posts={posts} onAnswer={handleAnswer} />
+                        <PostList posts={posts} onAnswer={handleAnswer} onLike={handleLike} />
                     ) : (
                         <View style={styles.centeredScreen}>
                             <ThemedText type="small" themeColor="textSecondary">

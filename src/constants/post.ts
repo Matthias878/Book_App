@@ -7,6 +7,10 @@ export type Post = {
   answerTo?: string;
   /** The book an activity is about. */
   bookId?: string;
+  /** How many people like the post, the user included. */
+  likeCount: number;
+  /** Whether the user likes the post. */
+  liked: boolean;
 };
 
 export const MAX_POST_LENGTH = 280;

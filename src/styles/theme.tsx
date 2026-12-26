@@ -591,6 +591,82 @@ export const feedStyles = StyleSheet.create({
 });
 
 // ============================================================
+// LIKES
+// ============================================================
+
+/** Middle of the likes, on the corner of the post. The line above it is half a button away from its top edge. */
+const likesRight = 10;
+const likesTop = Spacing.half - postButtonHalf;
+
+/** Emojis are wider and higher than their font size. */
+const emojiSpace = 1.3;
+
+export const LikeDesign = {
+  bigSize: 56,
+
+  // Milliseconds
+  pop: 300,
+  stay: 350,
+  land: 250,
+} as const;
+
+/** Grows by the same step each time there are ten times as many likes, but not forever. */
+export function likeSize(count: number) {
+  return Math.min(14 + 5 * Math.log10(count), 28);
+}
+
+export function emojiStyle(size: number) {
+  const space = Math.round(size * emojiSpace);
+  return { ...square(space), fontSize: size, lineHeight: space };
+}
+
+/** Puts the middle of an emoji on the corner, no matter how large it is. */
+export function likesPosition(size: number) {
+  const { height } = emojiStyle(size);
+  return { height, top: likesTop - height / 2, right: likesRight - height / 2 };
+}
+
+/** The way from the middle of a post to its likes. `width` and `height` are those of its box. */
+export function wayToLikes(width: number, height: number) {
+  return { x: width / 2 - likesRight, y: likesTop + postButtonHalf - height / 2 };
+}
+
+export const likeStyles = StyleSheet.create({
+  // Hides the line it lies on.
+  likes: {
+    ...row,
+    gap: Spacing.one,
+    position: 'absolute',
+    borderRadius: Radius.round,
+    backgroundColor: Colors.background,
+  },
+
+  likesOpen: {
+    paddingLeft: Spacing.two,
+  },
+
+  emoji: {
+    textAlign: 'center',
+    includeFontPadding: false,
+  },
+
+  notLiked: {
+    opacity: 0.45,
+  },
+
+  // As large as the box around the post, whose lines are half a button away from its edges.
+  bigLike: {
+    ...centered,
+    position: 'absolute',
+    top: -postButtonHalf,
+    bottom: postButtonHalf,
+    left: 0,
+    right: 0,
+    pointerEvents: 'none',
+  },
+});
+
+// ============================================================
 // PROFILE
 // ============================================================
 
