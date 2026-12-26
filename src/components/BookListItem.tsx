@@ -21,10 +21,10 @@ import {
 } from '@/constants/library';
 import { useDoublePress } from '@/hooks/use-double-press';
 import {
+    BookSide,
     Colors,
     homeStyles,
     Line,
-    Pages,
     Appstyles as styles,
     ThemedText,
 } from '@/styles/theme';
@@ -69,7 +69,7 @@ function BookListItem({ book, hidden, controller, onStatusChange }: BookListItem
 
             <View style={homeStyles.bookRow}>
 
-                <Pages side="left" />
+                <BookSide side="left" />
 
                 <Pressable
                     accessibilityRole="button"
@@ -99,7 +99,7 @@ function BookListItem({ book, hidden, controller, onStatusChange }: BookListItem
                     />
                 </View>
 
-                <Pages side="right" />
+                <BookSide side="right" />
 
             </View>
 
