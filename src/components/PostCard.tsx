@@ -1,5 +1,5 @@
 // path: src/components/PostCard.tsx
-import { SendHorizontal } from 'lucide-react-native';
+import SendHorizontal from 'lucide-react-native/icons/send-horizontal';
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { FlatList, Keyboard, KeyboardAvoidingView, Pressable, TextInput, View } from 'react-native';
 

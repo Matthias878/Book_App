@@ -1,6 +1,6 @@
 // path: src/app/profile_screen.tsx
 import { router, useFocusEffect } from 'expo-router';
-import { UserRound } from 'lucide-react-native';
+import UserRound from 'lucide-react-native/icons/user-round';
 import { useCallback, useState, useSyncExternalStore } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';

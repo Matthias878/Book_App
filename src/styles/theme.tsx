@@ -70,6 +70,9 @@ export const Sizes = {
   bookHeight: wholePixels(64),
 } as const;
 
+/** Contains the icons of the shelves. It is loaded when the app starts. */
+export const ICON_FONT = 'lucide';
+
 const FontSizes = {
   label: 10,
   small: 14,
@@ -437,8 +440,20 @@ export const homeStyles = StyleSheet.create({
   shelfHeader: {
     ...row,
     minHeight: Sizes.buttonHeight,
-    justifyContent: 'space-between',
     paddingHorizontal: Spacing.three,
+  },
+
+  shelfIcon: {
+    ...square(Sizes.headerIcon),
+    fontFamily: ICON_FONT,
+    fontSize: Sizes.headerIcon,
+    lineHeight: Sizes.headerIcon,
+    includeFontPadding: false,
+  },
+
+  // What follows the name lies at the right end.
+  shelfEnd: {
+    marginLeft: 'auto',
   },
 
   // As high as the header, so that it is easy to tap.
@@ -484,6 +499,23 @@ export const homeStyles = StyleSheet.create({
   },
 
   dropTarget: selectedSurface,
+});
+
+// ============================================================
+// ICON PICKER
+// ============================================================
+
+/** How many icons are next to each other. */
+export const ICON_COLUMNS = 6;
+
+export const iconPickerStyles = StyleSheet.create({
+  icon: {
+    ...centered,
+    flex: 1 / ICON_COLUMNS,
+    height: Sizes.tabHeight,
+  },
+
+  iconSelected: selectedSurface,
 });
 
 // ============================================================

@@ -16,7 +16,7 @@ import {
 } from '@/constants/library';
 
 import { Colors, Sizes, Appstyles as styles, ThemedText } from '@/styles/theme';
-import { Library as LibraryIcon } from 'lucide-react-native';
+import LibraryIcon from 'lucide-react-native/icons/library';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 /** Above this, a number is only treated as a name (e.g. a shelf called "1984"). */

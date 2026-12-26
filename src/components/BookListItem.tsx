@@ -28,6 +28,7 @@ import {
     Appstyles as styles,
     ThemedText,
 } from '@/styles/theme';
+import type { IconName } from '@/utils/search-icons';
 
 import { BouncyScrollView } from '@/components/BouncyScrollView';
 import { Jiggle, JiggleContext } from '@/components/Jiggle';
@@ -39,6 +40,7 @@ import {
     BookStatusPickerOverlay,
     useBookStatusPicker,
 } from '@/components/UI/BookStatusPicker';
+import { ShelfIcon } from '@/components/UI/shelf_icon';
 
 // A new shelf appears after the shelves below have made room for it.
 const NEW_SHELF = FadeIn.delay(250).duration(200);
@@ -164,11 +166,13 @@ function ShelfNameInput({ ref, name, canRename, onRename, onLayout, onClose }: S
 
 type ShelfProps = {
     name: string;
+    icon?: IconName;
     count: number;
     open: boolean;
     index: number;
     onToggle: () => void;
     onEditName: () => void;
+    onEditIcon: () => void;
     /** Replaces the name while it is edited. */
     nameInput?: ReactNode;
     /** Only an empty shelf can be deleted, by swiping it to the right. */
@@ -178,11 +182,13 @@ type ShelfProps = {
 
 function Shelf({
     name,
+    icon,
     count,
     open,
     index,
     onToggle,
     onEditName,
+    onEditIcon,
     nameInput,
     onDelete,
     children,
@@ -204,6 +210,15 @@ function Shelf({
                 onPress={toggle}
             >
                 <Jiggle index={index} style={homeStyles.shelfHeader}>
+                    <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel="Change icon"
+                        hitSlop={homeStyles.shelfHeader.paddingHorizontal}
+                        onPress={jiggling ? undefined : onEditIcon}
+                    >
+                        <ShelfIcon name={icon} />
+                    </Pressable>
+
                     {nameInput || (
                         <ThemedText
                             numberOfLines={1}
@@ -214,7 +229,7 @@ function Shelf({
                         </ThemedText>
                     )}
 
-                    <ThemedText type="small" themeColor="textSecondary">
+                    <ThemedText type="small" themeColor="textSecondary" style={homeStyles.shelfEnd}>
                         {count}
                     </ThemedText>
                 </Jiggle>
@@ -259,11 +274,13 @@ function NextShelf({ name, ready }: { name: string; ready: boolean }) {
             <Line themeColor={themeColor} bend="down" />
 
             <View style={homeStyles.shelfHeader}>
+                <ShelfIcon themeColor={themeColor} />
+
                 <ThemedText numberOfLines={1} themeColor={themeColor} style={homeStyles.shelfName}>
                     {name}
                 </ThemedText>
 
-                <ThemedText type="small" themeColor={themeColor}>
+                <ThemedText type="small" themeColor={themeColor} style={homeStyles.shelfEnd}>
                     {ready ? 'Let go to add' : 'Keep pulling'}
                 </ThemedText>
             </View>
@@ -376,11 +393,16 @@ export function BookList({
                         renderItem={(shelf, index) => renderDropZone(shelf.id, (
                             <Shelf
                                 name={shelf.name}
+                                icon={shelf.icon}
                                 count={shelf.books.length}
                                 open={shelf.open}
                                 index={index}
                                 onToggle={() => toggleShelf(library.id, shelf.id)}
                                 onEditName={() => setEditedId(shelf.id)}
+                                onEditIcon={() => router.push({
+                                    pathname: '/library_pages/shelf_icon',
+                                    params: { libraryId: library.id, shelfId: shelf.id },
+                                })}
                                 nameInput={editedId === shelf.id && (
                                     <ShelfNameInput
                                         ref={nameInputRef}
