@@ -11,6 +11,16 @@ export type Post = {
   likeCount: number;
   /** Whether the user likes the post. */
   liked: boolean;
+  /** How many people reacted with each emoji, the user included. */
+  reactions: Record<string, number>;
+  /** The emoji the user reacted with. */
+  reaction?: string;
 };
 
 export const MAX_POST_LENGTH = 280;
+
+/** All emojis to react with. The 🥰 is missing, because it is the like. */
+export const REACTIONS = [
+  '👍', '❤️', '😂', '😮', '😢', '🔥', '👏', '🤔', '🎉', '📚',
+  '🤯', '😡', '👀', '💯', '🙏', '🤓', '😱', '😴', '💔', '👎',
+];
