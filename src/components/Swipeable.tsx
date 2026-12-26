@@ -33,7 +33,7 @@ export function Swipeable({ onSwipeLeft, onSwipeRight, ready = false, style, chi
     const { width } = useWindowDimensions();
     const x = useSharedValue(0);
     const [swipes, countSwipe] = useReducer((count: number) => count + 1, 0);
-    const profile = use(ProfileGesture);
+    const { gesture: profileGesture, opened: profileOpened } = use(ProfileGesture) ?? {};
 
     function finishSwipe(onSwipe: () => void) {
         onSwipe();
@@ -46,7 +46,7 @@ export function Swipeable({ onSwipeLeft, onSwipeRight, ready = false, style, chi
     const pan = usePanGesture({
         enabled: canLeft || canRight,
         block: use(OuterSwipe),
-        simultaneousWith: profile?.gesture,
+        simultaneousWith: profileGesture,
         activeOffsetX: canLeft && canRight ? [-START, START] : canLeft ? -START : START,
         failOffsetX: canLeft && canRight ? undefined : canLeft ? START : -START,
         failOffsetY: [-START, START],
@@ -59,7 +59,7 @@ export function Swipeable({ onSwipeLeft, onSwipeRight, ready = false, style, chi
             const fast = Math.abs(velocityX) > SWIPE_SPEED && velocityX * translationX > 0;
             const onSwipe = translationX > 0 ? onSwipeRight : onSwipeLeft;
 
-            if (canceled || profile?.opened.get() || !(far || fast) || !onSwipe) {
+            if (canceled || profileOpened?.get() || !(far || fast) || !onSwipe) {
                 x.set(withTiming(0, SLIDE));
                 return;
             }
