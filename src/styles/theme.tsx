@@ -562,13 +562,27 @@ export const feedStyles = StyleSheet.create({
 // PROFILE
 // ============================================================
 
-const dayDotSize = 14;
-const dayDotGap = 10;
-/** A month has up to six lines of seven days. */
-const monthWidth = 7 * dayDotSize + 6 * dayDotGap;
-const monthHeight = 6 * dayDotSize + 5 * dayDotGap;
+/** Largest size of a day, including the space around its dot. */
+const daySize = 24;
+/** Share of a day on each side of its dot. */
+const daySpace = 1 / 5;
+const dayMargin = Math.round(daySize * daySpace);
+/** A month has up to six lines. */
+const monthHeight = 6 * daySize;
 
 const coverWidth = 96;
+
+/** Seven days fit next to each other on every screen: they get smaller where there is less room. */
+export function daySizes(roomWidth: number) {
+  // Only whole numbers, as the last day of a line would move to the next one if the sum was a tiny bit too large.
+  const size = Math.min(daySize, Math.floor(roomWidth / 7));
+  const margin = Math.round(size * daySpace);
+
+  return {
+    line: { width: 7 * size },
+    day: { ...square(size - 2 * margin), margin },
+  };
+}
 
 export const profileStyles = StyleSheet.create({
   content: {
@@ -582,37 +596,35 @@ export const profileStyles = StyleSheet.create({
     marginHorizontal: Spacing.three,
   },
 
-  // As high as the longest month next to it.
+  // As high as the dots of the longest month next to it.
   picture: {
     ...centered,
-    ...square(monthHeight),
+    ...square(monthHeight - 2 * dayMargin),
     alignSelf: 'flex-start',
     borderRadius: Radius.round,
     backgroundColor: Colors.backgroundShifted,
   },
 
-  // Cuts off the month while it is swiped out.
+  // Cuts off the month while it is swiped out. The space around the outer dots lies outside of the layout.
   monthArea: {
     flex: 1,
+    margin: -dayMargin,
     overflow: 'hidden',
   },
 
   // Always as high as the longest month and its name, so that nothing below moves.
   month: {
     alignItems: 'center',
-    gap: Spacing.two,
-    minHeight: monthHeight + Spacing.two + themedTextStyles.small.lineHeight,
+    gap: Spacing.one,
+    minHeight: monthHeight + Spacing.one + themedTextStyles.small.lineHeight,
   },
 
   days: {
-    width: monthWidth,
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: dayDotGap,
   },
 
   day: {
-    ...square(dayDotSize),
     borderRadius: Radius.round,
     backgroundColor: Colors.textSecondary,
   },
@@ -623,11 +635,11 @@ export const profileStyles = StyleSheet.create({
   },
 
   dayActive: {
-    backgroundColor: Colors.text,
+    backgroundColor: StatusColors.sharable,
   },
 
-  // For buttons, which otherwise look selected.
-  unselected: {
+  // For buttons that should not stand out.
+  quietButton: {
     backgroundColor: Colors.backgroundShifted,
   },
 

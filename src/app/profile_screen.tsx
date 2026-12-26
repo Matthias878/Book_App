@@ -85,7 +85,7 @@ export default function ProfileScreen() {
                             styles.button,
                             styles.row,
                             profileStyles.section,
-                            !following && profileStyles.unselected,
+                            following && profileStyles.quietButton,
                         ]}
                     >
                         {/* Both sides are equally wide, so the line between them is always in the middle. */}
@@ -122,7 +122,7 @@ export default function ProfileScreen() {
                         style={({ pressed }) => [
                             styles.button,
                             profileStyles.section,
-                            profileStyles.unselected,
+                            profileStyles.quietButton,
                             pressed && styles.buttonPressed,
                         ]}
                     >
