@@ -893,6 +893,56 @@ export const radialMenuStyles = StyleSheet.create({
 });
 
 // ============================================================
+// READING MODE
+// ============================================================
+
+const ringSize = 160;
+
+export const ReadingModeDesign = {
+  // The shares of the way to the reading mode (inputRange) and what can be seen by then (outputRange).
+
+  /** How dark the whole screen is. */
+  dim: { inputRange: [0, 0.4, 0.75, 1], outputRange: [0, 0.5, 0.5, 1] },
+  /** How much the dark edge is enlarged. At first, its clear middle is larger than any screen. */
+  edge: { inputRange: [0.1, 0.5, 1], outputRange: [30, 12, 4], extrapolate: 'clamp' },
+  picture: { inputRange: [0.85, 1], outputRange: [0, 1], extrapolate: 'clamp' },
+
+  /** Where the dark edge starts and where it is completely dark, in shares of the way from the middle. */
+  edgeStart: 0.2,
+  edgeEnd: 0.45,
+
+  pictureWidth: 180,
+
+  /** Shares of the time until all rings are gone. The last one ends exactly then. */
+  ringDelays: [0, 0.2, 0.4],
+  ringDuration: 0.6,
+} as const;
+
+export const readingModeStyles = StyleSheet.create({
+  // Gets all touches itself, because what is inside may be gone before a touch ends.
+  layer: {
+    overflow: 'hidden',
+    pointerEvents: 'box-only',
+  },
+
+  // Drawn at a quarter of its size and enlarged, which can't be seen on something so soft.
+  edge: {
+    width: '25%',
+    height: '25%',
+  },
+
+  // Its middle lies on the point it is placed at.
+  ring: {
+    ...square(ringSize),
+    position: 'absolute',
+    margin: -ringSize / 2,
+    borderRadius: Radius.round,
+    borderWidth: 1.5,
+    borderColor: Colors.textSecondary,
+  },
+});
+
+// ============================================================
 // SCANNER
 // ============================================================
 
