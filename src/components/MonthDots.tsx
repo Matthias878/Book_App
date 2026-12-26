@@ -10,13 +10,15 @@ function addMonths(month: Date, count: number) {
     return new Date(month.getFullYear(), month.getMonth() + count, 1);
 }
 
-/** One dot for each day of a month, seven per line. Swiping shows the month before or after. */
+/** One dot for each day of a month, one line for each week. Swiping shows the month before or after. */
 export function MonthDots({ activeDates }: { activeDates: Date[] }) {
     const [width, setWidth] = useState(0);
     const [month, setMonth] = useState(() => addMonths(new Date(), 0));
 
     // The day before the next month starts is the last one of this month.
     const dayCount = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
+    // Every line starts on Monday, so there are gaps for the days before the first one.
+    const gapCount = (month.getDay() + 6) % 7;
     const activeDays = new Set(
         activeDates
             .filter(date => addMonths(date, 0).getTime() === month.getTime())
@@ -33,12 +35,20 @@ export function MonthDots({ activeDates }: { activeDates: Date[] }) {
                 style={profileStyles.month}
             >
                 <View style={profileStyles.days}>
-                    {Array.from({ length: dayCount }, (_, index) => (
-                        <View
-                            key={index}
-                            style={[profileStyles.day, activeDays.has(index + 1) && profileStyles.dayActive]}
-                        />
-                    ))}
+                    {Array.from({ length: gapCount + dayCount }, (_, index) => {
+                        const day = index - gapCount + 1;
+
+                        return (
+                            <View
+                                key={index}
+                                style={[
+                                    profileStyles.day,
+                                    day < 1 && profileStyles.dayGap,
+                                    activeDays.has(day) && profileStyles.dayActive,
+                                ]}
+                            />
+                        );
+                    })}
                 </View>
 
                 <ThemedText type="small" themeColor="textSecondary">

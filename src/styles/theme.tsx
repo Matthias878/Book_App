@@ -564,9 +564,9 @@ export const feedStyles = StyleSheet.create({
 
 const dayDotSize = 14;
 const dayDotGap = 10;
-/** A month has up to five lines of seven days. */
+/** A month has up to six lines of seven days. */
 const monthWidth = 7 * dayDotSize + 6 * dayDotGap;
-const monthHeight = 5 * dayDotSize + 4 * dayDotGap;
+const monthHeight = 6 * dayDotSize + 5 * dayDotGap;
 
 const coverWidth = 96;
 
@@ -582,7 +582,7 @@ export const profileStyles = StyleSheet.create({
     marginHorizontal: Spacing.three,
   },
 
-  // As high as the dots next to it.
+  // As high as the longest month next to it.
   picture: {
     ...centered,
     ...square(monthHeight),
@@ -597,18 +597,17 @@ export const profileStyles = StyleSheet.create({
     overflow: 'hidden',
   },
 
+  // Always as high as the longest month and its name, so that nothing below moves.
   month: {
     alignItems: 'center',
     gap: Spacing.two,
+    minHeight: monthHeight + Spacing.two + themedTextStyles.small.lineHeight,
   },
 
-  // Always as high as the longest month, so that nothing below moves.
   days: {
     width: monthWidth,
-    height: monthHeight,
     flexDirection: 'row',
     flexWrap: 'wrap',
-    alignContent: 'flex-start',
     gap: dayDotGap,
   },
 
@@ -616,6 +615,11 @@ export const profileStyles = StyleSheet.create({
     ...square(dayDotSize),
     borderRadius: Radius.round,
     backgroundColor: Colors.textSecondary,
+  },
+
+  // Takes up the space of a day that belongs to the month before.
+  dayGap: {
+    opacity: 0,
   },
 
   dayActive: {

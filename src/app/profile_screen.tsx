@@ -81,10 +81,22 @@ export default function ProfileScreen() {
                         accessibilityLabel={`Follow ${USER.name}`}
                         accessibilityState={{ selected: following }}
                         onPress={() => setFollowing(!following)}
-                        style={[styles.button, profileStyles.section, !following && profileStyles.unselected]}
+                        style={[
+                            styles.button,
+                            styles.row,
+                            profileStyles.section,
+                            !following && profileStyles.unselected,
+                        ]}
                     >
-                        <ThemedText type="smallBold">
-                            {`${USER.name} | @${USER.handle}`}
+                        {/* Both sides are equally wide, so the line between them is always in the middle. */}
+                        <ThemedText type="smallBold" numberOfLines={1} style={[styles.fill, styles.centeredText]}>
+                            {USER.name}
+                        </ThemedText>
+
+                        <ThemedText type="smallBold">|</ThemedText>
+
+                        <ThemedText type="smallBold" numberOfLines={1} style={[styles.fill, styles.centeredText]}>
+                            {`@${USER.handle}`}
                         </ThemedText>
                     </Pressable>
 
