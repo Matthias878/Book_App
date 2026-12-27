@@ -1,4 +1,5 @@
 // path: src/components/PostCard.tsx
+import { router } from 'expo-router';
 import SendHorizontal from 'lucide-react-native/icons/send-horizontal';
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode, type RefObject } from 'react';
 import { FlatList, Keyboard, KeyboardAvoidingView, Pressable, TextInput, View } from 'react-native';
@@ -102,6 +103,7 @@ type PostCardProps = FeedRow & {
     onAnswer?: () => void;
     onLike: (liked: boolean) => void;
     onReact: (emoji: string) => void;
+    onOpenAuthor: () => void;
 } & Pick<PostListProps, 'reactionPicker' | 'finger'>;
 
 function PostCard({
@@ -114,6 +116,7 @@ function PostCard({
     onAnswer,
     onLike,
     onReact,
+    onOpenAuthor,
     reactionPicker,
     finger,
 }: PostCardProps) {
@@ -171,10 +174,27 @@ function PostCard({
                             {post.text}
                         </ThemedText>
 
-                        <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
-                            {post.authorName}
-                            {answered && nested && <> → <Quote text={answered.text} /></>}
-                        </ThemedText>
+                        <View style={feedStyles.authorLine}>
+                            <Pressable
+                                accessibilityRole="link"
+                                hitSlop={8}
+                                onPress={onOpenAuthor}
+                                // Holding the name reacts to the post, like everywhere else on it.
+                                delayLongPress={ReactionDesign.hold}
+                                onLongPress={() => {}}
+                                style={({ pressed }) => [feedStyles.author, pressed && styles.buttonPressed]}
+                            >
+                                <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
+                                    {post.authorName}
+                                </ThemedText>
+                            </Pressable>
+
+                            {answered && nested && (
+                                <ThemedText type="small" themeColor="textSecondary" numberOfLines={1} style={styles.fill}>
+                                    → <Quote text={answered.text} />
+                                </ThemedText>
+                            )}
+                        </View>
                     </View>
 
                     <ThemedText themeColor="textSecondary" style={post.likeCount > 0 && likeStyles.nextToLikes}>
@@ -297,15 +317,26 @@ export function PostList({ posts, onAnswer, onLike, onReact, reactionPicker, fin
         return () => subscription.remove();
     }, []);
 
+    /** While writing, a tap on a post only closes the keyboard. */
+    function closeKeyboard() {
+        if (!Keyboard.isVisible()) return false;
+
+        Keyboard.dismiss();
+        return true;
+    }
+
     function toggle(id: string) {
-        // While writing, a tap on a post only closes the keyboard.
-        if (Keyboard.isVisible()) {
-            Keyboard.dismiss();
-            return;
-        }
+        if (closeKeyboard()) return;
 
         setOpenIds(ids => (ids.includes(id) ? ids.filter(openId => openId !== id) : [...ids, id]));
         setAnsweringId(null);
+    }
+
+    function openAuthor(handle?: string) {
+        if (closeKeyboard()) return;
+
+        // Unlike push, this opens only one profile after a double tap.
+        router.navigate({ pathname: '/profile_screen', params: { handle } });
     }
 
     function startDraft(id: string) {
@@ -339,6 +370,7 @@ export function PostList({ posts, onAnswer, onLike, onReact, reactionPicker, fin
                     onAnswer={answering ? undefined : () => startDraft(post.id)}
                     onLike={liked => onLike(post.id, liked)}
                     onReact={emoji => onReact(post.id, emoji)}
+                    onOpenAuthor={() => openAuthor(post.authorHandle)}
                     reactionPicker={reactionPicker}
                     finger={finger}
                 />

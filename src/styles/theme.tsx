@@ -619,6 +619,16 @@ export const feedStyles = StyleSheet.create({
     paddingLeft: Spacing.three + nestedIndent,
   },
 
+  authorLine: {
+    flexDirection: 'row',
+    gap: Spacing.one,
+  },
+
+  // Only as wide as the name, so that the rest of the line still opens the post.
+  author: {
+    flexShrink: 1,
+  },
+
   postEnd: {
     justifyContent: 'center',
     marginTop: -postButtonHalf,
