@@ -23,6 +23,6 @@ export const LIKE = '🥰';
 
 /** The emojis around the search: six next to it, then twelve around those. */
 export const REACTIONS = [
-  '❤️', '👍', '👎', '😂', '😮', '😢',
-  '🔥', '👏', '🤔', '🎉', '📚', '🤯', '😡', '👀', '💯', '🙏', '😴', '💔',
+  '❤️', '🤗', '😊', '😂', '👏', '🎉',
+  '😍', '🤩', '🥺', '😌', '👍', '🙌', '🙏', '💪', '✨', '🌻', '☕', '📚',
 ];

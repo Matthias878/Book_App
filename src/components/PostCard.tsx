@@ -3,6 +3,8 @@ import SendHorizontal from 'lucide-react-native/icons/send-horizontal';
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode, type RefObject } from 'react';
 import { FlatList, Keyboard, KeyboardAvoidingView, Pressable, TextInput, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
+import type { SharedValue } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 
 import { BouncyScrollView } from '@/components/BouncyScrollView';
 import { Likes, type LikesHandle } from '@/components/Likes';
@@ -21,6 +23,7 @@ import {
     ThemedText,
 } from '@/styles/theme';
 import { getFeedRows, type FeedRow } from '@/utils/feed-rows';
+import type { Point } from '@/utils/honeycomb';
 
 // --------------------------------------------------
 // Types
@@ -35,6 +38,8 @@ type PostListProps = {
     onReact: (id: string, emoji: string) => void;
     /** Opens when a post is held. */
     reactionPicker: RefObject<ReactionPickerHandle | null>;
+    /** Follows the finger that holds a post. */
+    finger: SharedValue<Point>;
 };
 
 /** A post in the feed, a direct answer to it, or an answer to an answer, no matter how deep. */
@@ -96,7 +101,7 @@ type PostCardProps = FeedRow & {
     onAnswer?: () => void;
     onLike: (liked: boolean) => void;
     onReact: (emoji: string) => void;
-} & Pick<PostListProps, 'reactionPicker'>;
+} & Pick<PostListProps, 'reactionPicker' | 'finger'>;
 
 function PostCard({
     post,
@@ -109,20 +114,33 @@ function PostCard({
     onLike,
     onReact,
     reactionPicker,
+    finger,
 }: PostCardProps) {
     const likesRef = useRef<LikesHandle>(null);
     const press = useDoublePress(onToggle, () => likesRef.current?.like());
 
+    function openPicker(x: number, y: number) {
+        reactionPicker.current?.open(post, x, y);
+    }
+
+    function letGo(x: number, y: number, canceled: boolean) {
+        if (canceled) reactionPicker.current?.close();
+        else reactionPicker.current?.letGo(x, y);
+    }
+
     // The finger that holds the post can go on to an emoji without letting go.
     const hold = usePanGesture({
-        runOnJS: true,
         activateAfterLongPress: ReactionDesign.hold,
         shouldCancelWhenOutside: false,
-        onActivate: ({ absoluteX, absoluteY }) => reactionPicker.current?.open(post, absoluteX, absoluteY),
-        onUpdate: ({ absoluteX, absoluteY }) => reactionPicker.current?.move(absoluteX, absoluteY),
+        onActivate: ({ absoluteX, absoluteY }) => {
+            finger.set({ x: absoluteX, y: absoluteY });
+            scheduleOnRN(openPicker, absoluteX, absoluteY);
+        },
+        onUpdate: ({ absoluteX, absoluteY }) => {
+            finger.set({ x: absoluteX, y: absoluteY });
+        },
         onDeactivate: ({ absoluteX, absoluteY, canceled }) => {
-            if (canceled) reactionPicker.current?.close();
-            else reactionPicker.current?.letGo(absoluteX, absoluteY);
+            scheduleOnRN(letGo, absoluteX, absoluteY, canceled);
         },
     });
 
@@ -163,8 +181,6 @@ function PostCard({
             </GestureDetector>
 
             <PostEnd below={below}>
-                <Reactions post={post} onReact={onReact} />
-
                 {onAnswer && (
                     <Pressable
                         accessibilityRole="button"
@@ -177,6 +193,8 @@ function PostCard({
                     </Pressable>
                 )}
             </PostEnd>
+
+            <Reactions post={post} onReact={onReact} />
 
             <Likes ref={likesRef} count={post.likeCount} liked={post.liked} onLike={onLike} />
 
@@ -258,7 +276,7 @@ function Draft({ answered, below, onSend }: DraftProps) {
 // Public post list component
 // --------------------------------------------------
 
-export function PostList({ posts, onAnswer, onLike, onReact, reactionPicker }: PostListProps) {
+export function PostList({ posts, onAnswer, onLike, onReact, reactionPicker, finger }: PostListProps) {
     const [openIds, setOpenIds] = useState<string[]>([]);
     /** The post that is being answered. */
     const [answeringId, setAnsweringId] = useState<string | null>(null);
@@ -319,6 +337,7 @@ export function PostList({ posts, onAnswer, onLike, onReact, reactionPicker }: P
                     onLike={liked => onLike(post.id, liked)}
                     onReact={emoji => onReact(post.id, emoji)}
                     reactionPicker={reactionPicker}
+                    finger={finger}
                 />
 
                 {answering && (

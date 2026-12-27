@@ -30,6 +30,7 @@ export function getHexagon(rings: number, distance: number): Point[] {
 
 /** The index of the point that is closest to (x, y), or -1 if none is within reach. */
 export function getClosest(points: Point[], x: number, y: number, reach: number) {
+  'worklet';
   const distances = points.map(point => Math.hypot(point.x - x, point.y - y));
   const closest = Math.min(...distances);
   return closest <= reach ? distances.indexOf(closest) : -1;

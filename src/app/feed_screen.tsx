@@ -3,6 +3,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { Alert, useWindowDimensions, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { useSharedValue } from 'react-native-reanimated';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PostList } from '@/components/PostCard';
@@ -38,6 +39,8 @@ export default function FeedScreen() {
     const [posts, setPosts] = useState<Post[] | null>(null);
     const [hasError, setHasError] = useState(false);
     const reactionPicker = useRef<ReactionPickerHandle>(null);
+    /** The finger that holds a post. */
+    const finger = useSharedValue({ x: 0, y: 0 });
 
     // ------------------------------------------------
     // Load posts
@@ -144,6 +147,7 @@ export default function FeedScreen() {
                             onLike={handleLike}
                             onReact={handleReact}
                             reactionPicker={reactionPicker}
+                            finger={finger}
                         />
                     ) : (
                         <View style={styles.centeredScreen}>
@@ -166,7 +170,7 @@ export default function FeedScreen() {
 
             {/* Above the plus menu, as a post below it can be held, too */}
 
-            <ReactionPicker ref={reactionPicker} onReact={handleReact} />
+            <ReactionPicker ref={reactionPicker} finger={finger} onReact={handleReact} />
 
         </GestureHandlerRootView>
     );
