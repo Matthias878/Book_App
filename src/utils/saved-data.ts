@@ -22,7 +22,9 @@ if (Platform.OS !== 'web') {
 
     const save = () => {
         try {
-            file.writeSync(JSON.stringify({ guest: getGuest(), libraries: getLibraryState().libraries }));
+            const { libraries, visitedId } = getLibraryState();
+            const kept = libraries.filter(library => library.id !== visitedId);
+            file.writeSync(JSON.stringify({ guest: getGuest(), libraries: kept }));
         } catch (error) {
             console.warn('Could not save the data', error);
         }

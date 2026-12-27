@@ -10,7 +10,7 @@ import { Huga } from '@/components/Huga';
 import { RadialMenu, type RadialMenuSelection } from '@/components/UI/radial_menu';
 
 import { setGuest, toHandle } from '@/constants/account';
-import { createLibrary, getAllBooks, getLibraryState, setBookStatus } from '@/constants/library';
+import { createFirstLibraries, getAllBooks, getLibraryState, setBookStatus } from '@/constants/library';
 
 import { Colors, Appstyles as styles, ThemedText } from '@/styles/theme';
 
@@ -21,11 +21,6 @@ const MENU_LABELS = {
     left: 'Add\nISBN',
     right: 'Add\nentry',
 };
-
-/** "Annas", but "Matthias’", as that name already ends with an s. */
-function possessive(name: string) {
-    return /[sßxz]$/i.test(name) ? `${name}’` : `${name}s`;
-}
 
 // --------------------------------------------------
 // Start of the app
@@ -79,7 +74,7 @@ function Greeting({ onEnd }: { onEnd: () => void }) {
     }
 
     function handleReady() {
-        createLibrary(`${possessive(name)} persönliche Library`);
+        createFirstLibraries();
         setStep('book');
     }
 

@@ -57,6 +57,7 @@ export function Reorderable<T>({
     const draggable = useDeferredValue(!leavable || jiggling);
 
     const hold = useLongPressGesture({
+        enabled: !!onReorder,
         minDuration: START_JIGGLE_MS,
         onActivate: () => {
             void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);

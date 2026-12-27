@@ -11,17 +11,20 @@ import {
 } from '@/components/UI/radial_menu';
 
 import { BookList } from '@/components/BookListItem';
-import { JiggleContext, useJiggling } from '@/components/Jiggle';
+import { JiggleContext, STILL, useJiggling } from '@/components/Jiggle';
 import { ProfileGestures } from '@/components/ProfileGestures';
 import { Swipeable } from '@/components/Swipeable';
 import { LibrarySelector } from '@/components/UI/library_selector';
 
 import {
+    canEdit,
     getLibraryState,
+    keepVisitedLibrary,
     reorderLibraries,
     setActiveLibrary,
     stepActiveLibrary,
     subscribeLibraries,
+    type Library,
 } from '@/constants/library';
 
 import { homeStyles, Appstyles as styles } from '@/styles/theme';
@@ -43,7 +46,7 @@ export default function HomeScreen() {
         runOnJS: true,
     });
 
-    const { libraries, active } = useSyncExternalStore(
+    const { libraries, active, visitedId } = useSyncExternalStore(
         subscribeLibraries,
         getLibraryState,
     );
@@ -116,7 +119,7 @@ if (selection === 'tap') {
     // ------------------------------------------------
 
     // Tapping the library that is already selected opens its details.
-    function handleLibrarySelect(id: string) {
+    function handleLibrarySelect({ id }: Library) {
         if (id === activeLibrary?.id) router.push('/library_pages/library_details');
         else setActiveLibrary(id);
     }
@@ -151,12 +154,14 @@ if (selection === 'tap') {
                                         onSwipeLeft={!jiggling && !isLast ? () => stepActiveLibrary(1) : undefined}
                                         onSwipeRight={!jiggling && !isFirst ? () => stepActiveLibrary(-1) : undefined}
                                         ready={shownLibrary === activeLibrary}
-                                        style={styles.fill}
+                                        style={[styles.fill, jiggling && !canEdit(shownLibrary) && styles.noTouches]}
                                     >
-                                        <BookList
-                                            key={shownLibrary.id}
-                                            library={shownLibrary}
-                                        />
+                                        <JiggleContext value={canEdit(shownLibrary) ? jiggle : STILL}>
+                                            <BookList
+                                                key={shownLibrary.id}
+                                                library={shownLibrary}
+                                            />
+                                        </JiggleContext>
                                     </Swipeable>
                                 )}
 
@@ -168,6 +173,8 @@ if (selection === 'tap') {
                                         activeIndex={activeIndex}
                                         onSelect={handleLibrarySelect}
                                         onReorder={reorderLibraries}
+                                        visitedId={visitedId}
+                                        onKeepVisited={keepVisitedLibrary}
                                     />
                                 </View>
 
@@ -177,9 +184,9 @@ if (selection === 'tap') {
                     </GestureDetector>
                 </ProfileGestures>
 
-                {/* Radial menu */}
+                {/* Radial menu, which only adds things to the library */}
 
-                {!jiggling && (
+                {!jiggling && canEdit(activeLibrary) && (
                     <RadialMenu onSelect={handleMenuSelect} />
                 )}
 

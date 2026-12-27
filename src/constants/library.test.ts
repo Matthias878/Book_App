@@ -2,19 +2,26 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
-import { getPosts } from '../backend/api.ts';
+import { getPosts, getUser } from '../backend/api.ts';
 import {
     addBook,
+    canEdit,
     countBooks,
+    createFirstLibraries,
     createLibrary,
     createNextShelf,
     createNumberedShelves,
     createShelf,
     deleteShelf,
     getLibraryState,
+    keepVisitedLibrary,
     renameShelf,
+    restoreLibraries,
     setBookStatus,
     stepActiveLibrary,
+    toggleShelf,
+    visitLibrary,
+    type Library,
 } from './library.ts';
 
 const BOOK = { title: 'The Hobbit', author: 'J. R. R. Tolkien' };
@@ -40,18 +47,10 @@ test('a new library starts with one empty shelf', () => {
     assert.equal(getLibrary().shelves[0].books.length, 0);
 });
 
-test('a book without a shelf goes on the standard shelf', () => {
+test('a book goes on the standard shelf', () => {
     addBook(getLibrary().id, BOOK);
 
     assert.equal(getLibrary().shelves[0].books[0].title, 'The Hobbit');
-});
-
-test('a book with a new shelf creates that shelf only once', () => {
-    addBook(getLibrary().id, BOOK, 'Fantasy');
-    addBook(getLibrary().id, BOOK, 'fantasy');
-
-    assert.deepEqual(getShelfNames(), ['Shelf 1', 'Fantasy']);
-    assert.equal(getLibrary().shelves[1].books.length, 2);
 });
 
 test('without any shelf, a book gets a new one', () => {
@@ -139,4 +138,61 @@ test('new libraries, new books and new statuses are published as activities', as
     ]);
     assert.equal(posts[0].authorName, 'Me-activity');
     assert.deepEqual(posts.slice(0, 4).map(post => post.bookId), [id, id, id, undefined]);
+});
+
+test('every user starts with the same four libraries', async () => {
+    createFirstLibraries();
+    const names = getLibraryState().libraries.map(library => library.name);
+
+    assert.deepEqual(names, ['Personal', 'Wishes', 'Borrowed', 'Sold']);
+    assert.equal(getLibrary().name, 'Personal');
+
+    for (const handle of ['anna_reads', 'ben_and_coffee', 'clara_b']) {
+        const { libraries } = await getUser(handle);
+        assert.deepEqual(libraries.map(library => library.name), names);
+        assert.ok(libraries.every(library => countBooks(library) > 0));
+    }
+});
+
+test('a visited library is the last one until the next visit, unless it is kept', async () => {
+    const [personal, wishes, borrowed] = (await getUser('anna_reads')).libraries;
+    const own = getLibraryState().libraries;
+
+    visitLibrary(personal);
+    assert.equal(getLibrary(), personal);
+    visitLibrary(wishes);
+    assert.deepEqual(getLibraryState().libraries, [...own, wishes]);
+
+    keepVisitedLibrary();
+    visitLibrary(borrowed);
+    visitLibrary(wishes);
+    assert.deepEqual(getLibraryState().libraries, [...own, wishes, borrowed]);
+    assert.equal(getLibrary(), wishes);
+});
+
+test('the library of someone else can only be changed by its editors', async () => {
+    const library = (await getUser('ben_and_coffee')).libraries[0];
+    visitLibrary(library);
+    assert.equal(canEdit(library), false);
+
+    addBook(library.id, BOOK);
+    createNextShelf(library.id);
+    setBookStatus(library.shelves[0].books[0].id, 'sharable');
+    assert.equal(getLibrary(), library);
+
+    // This only changes how it is shown.
+    toggleShelf(library.id, library.shelves[0].id);
+    assert.equal(getLibrary().shelves[0].open, false);
+
+    restoreLibraries([{ ...library, editorIds: ['me'] }]);
+    addBook(library.id, BOOK);
+    assert.equal(countBooks(getLibrary()), countBooks(library) + 1);
+});
+
+test('libraries that were saved without an owner belong to the user', () => {
+    const { ownerId, editorIds, ...saved } = getLibrary();
+    restoreLibraries([saved as Library]);
+
+    assert.deepEqual(getLibrary(), { ...saved, ownerId, editorIds });
+    assert.ok(canEdit(getLibrary()));
 });

@@ -17,6 +17,9 @@ export type User = Profile & {
     recentBooks: Book[];
 };
 
+/** The id of the user of this device, logged in or not, until the backend gives everyone their own. */
+export const OWN_ID = 'me';
+
 /** The user who is logged in. */
 export type Account = Profile & {
     email: string;
