@@ -16,10 +16,10 @@ import { LIKE } from '@/constants/post';
 import {
     Appstyles,
     bigLikeStart,
+    emojiInLine,
     emojiStyle,
     LikeDesign,
     likesMiddle,
-    likesPosition,
     likeStyles,
     ThemedText,
 } from '@/styles/theme';
@@ -32,7 +32,7 @@ const useNativeDriver = Platform.OS !== 'web';
 const { sizes, bigSize, numberHeight, pop, stay, land, turn, numberStays } = LikeDesign;
 
 // --------------------------------------------------
-// Likes on the corner of a post
+// Likes next to the number of answers of a post
 // --------------------------------------------------
 
 export type LikesHandle = {
@@ -48,7 +48,7 @@ type LikesProps = {
     onLike: (liked: boolean) => void;
 };
 
-/** Gets larger with the number of likes, which is only shown for a moment. */
+/** Gets larger with the number of likes, which is only shown below it for a moment. */
 export function Likes({ ref, count, liked, onLike }: LikesProps) {
     /** The big 🥰 while it can be seen. A new `id` starts it again. */
     const [flight, setFlight] = useState<{ id: number; isNew: boolean; tap?: Point } | null>(null);
@@ -104,17 +104,24 @@ export function Likes({ ref, count, liked, onLike }: LikesProps) {
                     accessibilityState={{ selected: liked }}
                     hitSlop={12}
                     onPress={handlePress}
-                    style={[likeStyles.likes, number !== 'hidden' && likeStyles.likesOpen, likesPosition(size)]}
+                    style={likeStyles.likes}
                 >
-                    {number === 'still' && <LikeNumber>{landedCount}</LikeNumber>}
-                    {number === 'turning' && <TurningNumber to={landedCount} />}
-
                     <Text
                         allowFontScaling={false}
-                        style={[likeStyles.emoji, emojiStyle(size), (landing || !liked) && likeStyles.notLiked]}
+                        style={[
+                            likeStyles.emoji,
+                            emojiStyle(size),
+                            emojiInLine(size),
+                            (landing || !liked) && likeStyles.notLiked,
+                        ]}
                     >
                         {LIKE}
                     </Text>
+
+                    <View style={likeStyles.numberRoom}>
+                        {number === 'still' && <LikeNumber>{landedCount}</LikeNumber>}
+                        {number === 'turning' && <TurningNumber to={landedCount} />}
+                    </View>
                 </Pressable>
             )}
 

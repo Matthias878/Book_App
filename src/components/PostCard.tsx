@@ -16,6 +16,7 @@ import {
     Colors,
     feedStyles,
     homeStyles,
+    likeStyles,
     Line,
     ReactionDesign,
     Sizes,
@@ -176,8 +177,8 @@ function PostCard({
                         </ThemedText>
                     </View>
 
-                    <ThemedText themeColor="textSecondary">
-                        {answerCount}
+                    <ThemedText themeColor="textSecondary" style={post.likeCount > 0 && likeStyles.nextToLikes}>
+                        {answerCount}{post.likeCount > 0 && ' |'}
                     </ThemedText>
                 </Pressable>
             </GestureDetector>

@@ -666,19 +666,12 @@ export const feedStyles = StyleSheet.create({
 // LIKES
 // ============================================================
 
-/**
- * Middle of the likes, on the corner of the post. The line above it is half a button away from its top edge.
- * They lie a bit below it, so that they don't seem to belong to the post above.
- */
-const likesRight = 10;
-const likesTop = Spacing.two - postButtonHalf;
-
 /** Emojis are wider and higher than their font size. */
 const emojiSpace = 1.3;
 
 export const LikeDesign = {
   /** One for each step in src/utils/likes.ts. */
-  sizes: [13, 15.5, 18, 20.5, 23, 25.5, 28],
+  sizes: [12, 14, 16, 18, 20, 22, 24],
   bigSize: 56,
   numberHeight: themedTextStyles.small.lineHeight,
 
@@ -695,15 +688,21 @@ export function emojiStyle(size: number) {
   return { ...square(space), fontSize: size, lineHeight: space };
 }
 
-/** Puts the middle of an emoji on the corner, no matter how large it is. */
-export function likesPosition(size: number) {
-  const { height } = emojiStyle(size);
-  return { height, top: likesTop - height / 2, right: likesRight - height / 2 };
+/** The likes are next to the number of answers, in the first line of the post. */
+const likesHeight = themedTextStyles.default.lineHeight;
+const likesRight = Spacing.three;
+
+/** As wide as the largest emoji, so that the likes of all posts are exactly below each other. */
+const likesWidth = emojiStyle(Math.max(...LikeDesign.sizes)).width;
+
+/** Makes an emoji as high as the line for the layout, no matter how large it is. So the number is always in the next one. */
+export function emojiInLine(size: number) {
+  return { marginVertical: (likesHeight - emojiStyle(size).height) / 2 };
 }
 
 /** The middle of the likes on a post that is this wide. */
 export function likesMiddle(postWidth: number) {
-  return { x: postWidth - likesRight, y: likesTop };
+  return { x: postWidth - likesRight - likesWidth / 2, y: likesHeight / 2 };
 }
 
 const bigLikeHalf = emojiStyle(LikeDesign.bigSize).width / 2;
@@ -720,17 +719,22 @@ export function bigLikeStart(tap: { x: number; y: number }, postWidth: number) {
 }
 
 export const likeStyles = StyleSheet.create({
-  // Hides the line it lies on.
   likes: {
-    ...row,
-    gap: Spacing.one,
+    alignItems: 'center',
     position: 'absolute',
-    borderRadius: Radius.round,
-    backgroundColor: Colors.background,
+    top: 0,
+    right: likesRight,
+    width: likesWidth,
   },
 
-  likesOpen: {
-    paddingLeft: Spacing.two,
+  // Keeps the room for the likes free.
+  nextToLikes: {
+    marginRight: likesWidth + Spacing.one,
+  },
+
+  // May be wider than the emoji above it.
+  numberRoom: {
+    marginHorizontal: -likesRight,
   },
 
   // All digits are equally wide, so nothing moves aside while one of them turns.
