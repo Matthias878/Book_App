@@ -355,6 +355,15 @@ export const Appstyles = StyleSheet.create({
     opacity: 0.5,
   },
 
+  // For buttons that should not stand out.
+  quietButton: {
+    backgroundColor: Colors.backgroundShifted,
+  },
+
+  secondaryButton: {
+    marginTop: Spacing.four,
+  },
+
   buttonText: {
     color: Colors.background,
     fontSize: FontSizes.small,
@@ -833,6 +842,19 @@ export const profileStyles = StyleSheet.create({
     backgroundColor: Colors.backgroundShifted,
   },
 
+  // They fill the corners that the round picture leaves free.
+  settingsButton: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+  },
+
+  editPictureButton: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+  },
+
   // Cuts off the month while it is swiped out. The space around the outer dots lies outside of the layout.
   monthArea: {
     flex: 1,
@@ -864,11 +886,6 @@ export const profileStyles = StyleSheet.create({
 
   dayActive: {
     backgroundColor: StatusColors.sharable,
-  },
-
-  // For buttons that should not stand out.
-  quietButton: {
-    backgroundColor: Colors.backgroundShifted,
   },
 
   covers: {

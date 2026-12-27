@@ -1,14 +1,12 @@
 // The only file that will talk to the backend.
-// For now it returns dummy posts, which reset when the app reloads.
+// For now it returns dummy posts and keeps dummy accounts, which reset when the app reloads.
 import type { Post } from '@/constants/post';
+import { getAccount, getProfile, setAccount, type Account, type Profile } from '../constants/account.ts';
 import { changeLike } from '../utils/likes.ts';
 import { changeReaction } from '../utils/reactions.ts';
 
-// The user, until there are accounts.
-export const USER = { name: 'Me', handle: 'me' };
-
-// The name on everything that is published automatically.
-const ACTIVITY_NAME = `${USER.name}-activity`;
+// Ends the name on everything that is published automatically.
+const ACTIVITY_SUFFIX = '-activity';
 
 // Newest first, answers included.
 let dummyPosts: Post[] = [
@@ -83,23 +81,75 @@ function wait(ms = 500) {
   return new Promise<void>((resolve) => setTimeout(resolve, ms));
 }
 
+// --------------------------------------------------
+// Account
+// --------------------------------------------------
+
+let dummyAccounts: (Account & { password: string })[] = [];
+
+// Fails if someone else has the handle.
+function checkHandle(handle: string, email: string) {
+  if (dummyAccounts.some(account => account.handle === handle && account.email !== email)) {
+    throw new Error(`@${handle} is already taken`);
+  }
+}
+
+// Creates an account and logs in.
+export async function signUp(email: string, password: string, profile: Profile): Promise<void> {
+  await wait();
+  if (dummyAccounts.some(account => account.email === email)) {
+    throw new Error('There already is an account with this email');
+  }
+  checkHandle(profile.handle, email);
+
+  dummyAccounts = [...dummyAccounts, { ...profile, email, password }];
+  setAccount({ ...profile, email });
+}
+
+export async function logIn(email: string, password: string): Promise<void> {
+  await wait();
+  const account = dummyAccounts.find(account => account.email === email && account.password === password);
+  if (!account) throw new Error('Wrong email or password');
+
+  setAccount({ name: account.name, handle: account.handle, email });
+}
+
+export async function logOut(): Promise<void> {
+  await wait();
+  setAccount(null);
+}
+
+export async function saveProfile(profile: Profile): Promise<void> {
+  await wait();
+  const email = getAccount()?.email;
+  if (!email) throw new Error('You are not logged in');
+  checkHandle(profile.handle, email);
+
+  dummyAccounts = dummyAccounts.map(account => (account.email === email ? { ...account, ...profile } : account));
+  setAccount({ ...profile, email });
+}
+
+// --------------------------------------------------
+// Posts
+// --------------------------------------------------
+
 // Returns all posts and answers, newest first.
 export async function getPosts(): Promise<Post[]> {
   await wait();
   return dummyPosts;
 }
 
-// Returns everything the user did, newest first.
+// Returns everything the user did, newest first. The dummy posts have no activities of others.
 export async function getActivities(): Promise<Post[]> {
   const posts = await getPosts();
-  return posts.filter(post => post.authorName === ACTIVITY_NAME);
+  return posts.filter(post => post.authorName.endsWith(ACTIVITY_SUFFIX));
 }
 
 // Creates a post, or an answer to the post with the id answerTo. It still has to be sent.
 export function createPost(text: string, answerTo?: string): Post {
   return {
     id: String(Date.now()),
-    authorName: USER.name,
+    authorName: getProfile().name,
     text,
     createdAt: new Date().toISOString(),
     answerTo,
@@ -129,9 +179,10 @@ export async function sendReaction(id: string, emoji: string, reacted: boolean):
 
 // Publishes a post about something the user did, e.g. "has started to read Dune by Frank Herbert".
 export function publishActivity(action: string, bookId?: string) {
+  const { name } = getProfile();
   const activity = {
-    ...createPost(`${USER.name} ${action}`),
-    authorName: ACTIVITY_NAME,
+    ...createPost(`${name} ${action}`),
+    authorName: name + ACTIVITY_SUFFIX,
     bookId,
   };
 

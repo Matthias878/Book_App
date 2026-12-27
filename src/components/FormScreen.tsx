@@ -24,9 +24,11 @@ type FormScreenProps = {
   onSubmit: () => void;
   loading?: boolean;
   error?: string | null;
+  /** A second, quiet button below everything else. */
+  secondary?: { label: string; onPress: () => void };
 };
 
-/** A screen with a title, some fields and one button. */
+/** A screen with a title, some fields and a button. */
 export function FormScreen({
   icon: Icon,
   title,
@@ -36,6 +38,7 @@ export function FormScreen({
   onSubmit,
   loading,
   error,
+  secondary,
 }: FormScreenProps) {
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -76,6 +79,24 @@ export function FormScreen({
             <ThemedText style={styles.error}>
               {error}
             </ThemedText>
+          )}
+
+          {secondary && (
+            <Pressable
+              accessibilityRole="button"
+              disabled={loading}
+              onPress={secondary.onPress}
+              style={({ pressed }) => [
+                styles.button,
+                styles.quietButton,
+                styles.secondaryButton,
+                pressed && styles.buttonPressed,
+              ]}
+            >
+              <ThemedText type="smallBold">
+                {secondary.label}
+              </ThemedText>
+            </Pressable>
           )}
 
         </ScrollView>

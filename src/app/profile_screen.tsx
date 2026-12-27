@@ -1,5 +1,7 @@
 // path: src/app/profile_screen.tsx
 import { router, useFocusEffect } from 'expo-router';
+import Pen from 'lucide-react-native/icons/pen';
+import Settings from 'lucide-react-native/icons/settings';
 import UserRound from 'lucide-react-native/icons/user-round';
 import { useCallback, useState, useSyncExternalStore } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
@@ -10,7 +12,8 @@ import { CoverRow } from '@/components/CoverRow';
 import { MonthDots } from '@/components/MonthDots';
 import { LibrarySelector } from '@/components/UI/library_selector';
 
-import { getActivities, USER } from '@/backend/api';
+import { getActivities } from '@/backend/api';
+import { getAccount, getProfile, subscribeAccount } from '@/constants/account';
 import { getAllBooks, getLibraryState, setActiveLibrary, subscribeLibraries } from '@/constants/library';
 import type { Post } from '@/constants/post';
 import { getReadingDays, subscribeReadingDays } from '@/constants/reading-days';
@@ -24,6 +27,7 @@ import { Colors, profileStyles, Sizes, Appstyles as styles, ThemedText } from '@
 export default function ProfileScreen() {
     const { libraries } = useSyncExternalStore(subscribeLibraries, getLibraryState);
     const readingDays = useSyncExternalStore(subscribeReadingDays, getReadingDays);
+    const profile = useSyncExternalStore(subscribeAccount, getProfile);
     const [activities, setActivities] = useState<Post[]>([]);
     const [following, setFollowing] = useState(false);
 
@@ -54,6 +58,14 @@ export default function ProfileScreen() {
     }
 
     // ------------------------------------------------
+    // Settings
+    // ------------------------------------------------
+
+    function openSettings() {
+        router.push(getAccount() ? '/profile_pages/settings' : '/profile_pages/log_in');
+    }
+
+    // ------------------------------------------------
     // Render
     // ------------------------------------------------
 
@@ -71,6 +83,27 @@ export default function ProfileScreen() {
                     <View style={[styles.row, profileStyles.section]}>
                         <View style={profileStyles.picture}>
                             <UserRound size={Sizes.pictureIcon} color={Colors.text} strokeWidth={1.25} />
+
+                            {/* Does nothing until pictures can be changed. */}
+                            <Pressable
+                                accessibilityRole="button"
+                                accessibilityLabel="Change profile picture"
+                                hitSlop={12}
+                                onPress={() => {}}
+                                style={({ pressed }) => [profileStyles.editPictureButton, pressed && styles.buttonPressed]}
+                            >
+                                <Pen size={Sizes.postIcon} color={Colors.text} />
+                            </Pressable>
+
+                            <Pressable
+                                accessibilityRole="button"
+                                accessibilityLabel="Settings"
+                                hitSlop={12}
+                                onPress={openSettings}
+                                style={({ pressed }) => [profileStyles.settingsButton, pressed && styles.buttonPressed]}
+                            >
+                                <Settings size={Sizes.postIcon} color={Colors.text} />
+                            </Pressable>
                         </View>
 
                         <MonthDots activeDates={readingDays} />
@@ -80,25 +113,25 @@ export default function ProfileScreen() {
 
                     <Pressable
                         accessibilityRole="button"
-                        accessibilityLabel={`Follow ${USER.name}`}
+                        accessibilityLabel={`Follow ${profile.name}`}
                         accessibilityState={{ selected: following }}
                         onPress={() => setFollowing(!following)}
                         style={[
                             styles.button,
                             styles.row,
                             profileStyles.section,
-                            following && profileStyles.quietButton,
+                            following && styles.quietButton,
                         ]}
                     >
                         {/* Both sides are equally wide, so the line between them is always in the middle. */}
                         <ThemedText type="smallBold" numberOfLines={1} style={[styles.fill, styles.centeredText]}>
-                            {USER.name}
+                            {profile.name}
                         </ThemedText>
 
                         <ThemedText type="smallBold">|</ThemedText>
 
                         <ThemedText type="smallBold" numberOfLines={1} style={[styles.fill, styles.centeredText]}>
-                            {`@${USER.handle}`}
+                            {`@${profile.handle}`}
                         </ThemedText>
                     </Pressable>
 
@@ -124,7 +157,7 @@ export default function ProfileScreen() {
                         style={({ pressed }) => [
                             styles.button,
                             profileStyles.section,
-                            profileStyles.quietButton,
+                            styles.quietButton,
                             pressed && styles.buttonPressed,
                         ]}
                     >
