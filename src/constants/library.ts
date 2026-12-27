@@ -261,14 +261,11 @@ export function setShelves(libraryId: string, shelves: Shelf[]) {
 // Book management
 // --------------------------------------------------
 
-/** Adds a book to the named shelf, or else to the standard shelf. If that was deleted, the first one replaces it. */
-export function addBook(libraryId: string, book: Omit<Book, 'id'>, shelfName?: string) {
+/** Adds a book to the standard shelf. If that was deleted, the first one replaces it. */
+export function addBook(libraryId: string, book: Omit<Book, 'id'>) {
     updateLibrary(libraryId, library => {
-        const existing = shelfName
-            ? findShelf(library, shelfName)
-            : library.shelves.find(shelf => shelf.id === library.id) ?? library.shelves[0];
-
-        const target = existing ?? newShelves([shelfName || nextShelfName(library)])[0];
+        const existing = library.shelves.find(shelf => shelf.id === library.id) ?? library.shelves[0];
+        const target = existing ?? newShelves([nextShelfName(library)])[0];
         const shelves = existing ? library.shelves : [...library.shelves, target];
         const added = { ...book, id: createId('book') };
 

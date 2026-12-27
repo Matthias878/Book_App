@@ -22,11 +22,6 @@ const MENU_LABELS = {
     right: 'Add\nentry',
 };
 
-/** "Annas", but "Matthias’", as that name already ends with an s. */
-function possessive(name: string) {
-    return /[sßxz]$/i.test(name) ? `${name}’` : `${name}s`;
-}
-
 // --------------------------------------------------
 // Start of the app
 // --------------------------------------------------
@@ -79,7 +74,7 @@ function Greeting({ onEnd }: { onEnd: () => void }) {
     }
 
     function handleReady() {
-        createLibrary(`${possessive(name)} persönliche Library`);
+        createLibrary(`Library of ${name}`);
         setStep('book');
     }
 

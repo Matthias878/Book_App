@@ -40,18 +40,10 @@ test('a new library starts with one empty shelf', () => {
     assert.equal(getLibrary().shelves[0].books.length, 0);
 });
 
-test('a book without a shelf goes on the standard shelf', () => {
+test('a book goes on the standard shelf', () => {
     addBook(getLibrary().id, BOOK);
 
     assert.equal(getLibrary().shelves[0].books[0].title, 'The Hobbit');
-});
-
-test('a book with a new shelf creates that shelf only once', () => {
-    addBook(getLibrary().id, BOOK, 'Fantasy');
-    addBook(getLibrary().id, BOOK, 'fantasy');
-
-    assert.deepEqual(getShelfNames(), ['Shelf 1', 'Fantasy']);
-    assert.equal(getLibrary().shelves[1].books.length, 2);
 });
 
 test('without any shelf, a book gets a new one', () => {
