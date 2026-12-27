@@ -32,7 +32,7 @@ const useNativeDriver = Platform.OS !== 'web';
 const { sizes, bigSize, numberHeight, pop, stay, land, turn, numberStays } = LikeDesign;
 
 // --------------------------------------------------
-// Likes on the corner of a post
+// Likes next to the author of a post
 // --------------------------------------------------
 
 export type LikesHandle = {
@@ -46,10 +46,12 @@ type LikesProps = {
     /** Whether one of them is from the user. */
     liked: boolean;
     onLike: (liked: boolean) => void;
+    /** Called when the likes need more or less room, e.g. for the number. */
+    onWidthChange: (width: number) => void;
 };
 
 /** Gets larger with the number of likes, which is only shown for a moment. */
-export function Likes({ ref, count, liked, onLike }: LikesProps) {
+export function Likes({ ref, count, liked, onLike, onWidthChange }: LikesProps) {
     /** The big 🥰 while it can be seen. A new `id` starts it again. */
     const [flight, setFlight] = useState<{ id: number; isNew: boolean; tap?: Point } | null>(null);
     const [number, setNumber] = useState<'hidden' | 'still' | 'turning'>('hidden');
@@ -102,9 +104,11 @@ export function Likes({ ref, count, liked, onLike }: LikesProps) {
                     accessibilityRole="button"
                     accessibilityLabel={`Likes: ${landedCount}`}
                     accessibilityState={{ selected: liked }}
-                    hitSlop={12}
+                    // The reactions are right below.
+                    hitSlop={{ top: 12, left: 12, right: 12 }}
                     onPress={handlePress}
-                    style={[likeStyles.likes, number !== 'hidden' && likeStyles.likesOpen, likesPosition(size)]}
+                    onLayout={({ nativeEvent }) => onWidthChange(nativeEvent.layout.width)}
+                    style={[likeStyles.likes, likesPosition(size)]}
                 >
                     {number === 'still' && <LikeNumber>{landedCount}</LikeNumber>}
                     {number === 'turning' && <TurningNumber to={landedCount} />}
@@ -207,7 +211,7 @@ type BigLikeProps = {
 };
 
 /** Pops up where the post was tapped, then shrinks and lands exactly on the likes. */
-function BigLike({ tap, ...props }: BigLikeProps & { tap?: Point }) {
+function BigLike({ tap, endSize, onLanded }: BigLikeProps & { tap?: Point }) {
     const postRef = useRef<ComponentRef<typeof View>>(null);
     /** Both ends of its way on the post. */
     const [way, setWay] = useState<{ start: Point; end: Point } | null>(null);
@@ -219,8 +223,8 @@ function BigLike({ tap, ...props }: BigLikeProps & { tap?: Point }) {
     }, [liftRow]);
 
     function findWay() {
-        postRef.current?.measure((_x, _y, width, _height, left, top) => {
-            const end = likesMiddle(width);
+        postRef.current?.measure((_x, _y, width, height, left, top) => {
+            const end = likesMiddle(endSize, width, height);
             const start = bigLikeStart(tap ? { x: tap.x - left, y: tap.y - top } : end, width);
 
             // The post may change on the way.
@@ -230,7 +234,7 @@ function BigLike({ tap, ...props }: BigLikeProps & { tap?: Point }) {
 
     return (
         <View ref={postRef} onLayout={findWay} style={[StyleSheet.absoluteFill, Appstyles.noTouches]}>
-            {way && <FlyingLike {...props} {...way} />}
+            {way && <FlyingLike endSize={endSize} onLanded={onLanded} {...way} />}
         </View>
     );
 }
