@@ -1,42 +1,45 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { changeReaction, getShownReactions } from './reactions.ts';
+import { changeReaction } from './reactions.ts';
 
 const POST = {
-    id: '1',
     authorName: 'Anna',
     text: 'Hello',
     createdAt: '2026-12-24T10:00:00.000Z',
     likeCount: 0,
     liked: false,
     reactions: { '👍': 1, '🔥': 3, '📚': 2 },
-    reaction: '👍',
+    ownReactions: ['👍'],
 };
-const POSTS = [{ ...POST, id: '2' }, POST];
+const POSTS = [{ ...POST, id: '2' }, { ...POST, id: '1' }];
 
-test('only the post with the id gets the reaction, which replaces the one before', () => {
-    const [other, changed] = changeReaction(POSTS, '1', '🔥');
+/** The reactions to the post in their order, with a star behind those of the user. */
+function show([, { reactions, ownReactions }]: typeof POSTS) {
+    return Object.entries(reactions).map(([emoji, count]) => (
+        `${emoji}${count}${ownReactions.includes(emoji) ? '*' : ''}`
+    )).join(' ');
+}
 
-    assert.deepEqual(other, POSTS[0]);
-    assert.deepEqual(changed.reactions, { '🔥': 4, '📚': 2 });
-    assert.equal(changed.reaction, '🔥');
+test('only the post with the id gets the reaction, which keeps its place', () => {
+    const changed = changeReaction(POSTS, '1', '🔥', true);
+
+    assert.equal(changed[0], POSTS[0]);
+    assert.equal(show(changed as typeof POSTS), '👍1* 🔥4* 📚2');
 });
 
-test('a reaction can be taken back and added again', () => {
-    const without = changeReaction(POSTS, '1');
-    assert.deepEqual(without[1].reactions, { '🔥': 3, '📚': 2 });
-    assert.equal(without[1].reaction, undefined);
+test('a new emoji comes first', () => {
+    assert.equal(show(changeReaction(POSTS, '1', '🎉', true) as typeof POSTS), '🎉1* 👍1* 🔥3 📚2');
+});
 
-    assert.deepEqual(changeReaction(without, '1', '👍')[1].reactions, POST.reactions);
+test('a reaction can be taken back', () => {
+    const both = changeReaction(POSTS, '1', '🔥', true);
+
+    assert.equal(show(changeReaction(both, '1', '🔥', false) as typeof POSTS), '👍1* 🔥3 📚2');
+    assert.equal(show(changeReaction(both, '1', '👍', false) as typeof POSTS), '🔥4* 📚2');
 });
 
 test('nobody can react twice with the same emoji', () => {
-    assert.deepEqual(changeReaction(POSTS, '1', '👍'), POSTS);
-});
-
-test('the most frequent reactions are shown in their order, with the one of the user', () => {
-    assert.deepEqual(getShownReactions(POST, 3), ['👍', '🔥', '📚']);
-    assert.deepEqual(getShownReactions(POST, 2), ['👍', '🔥']);
-    assert.deepEqual(getShownReactions({ ...POST, reaction: undefined }, 2), ['🔥', '📚']);
+    assert.deepEqual(changeReaction(POSTS, '1', '👍', true), POSTS);
+    assert.deepEqual(changeReaction(POSTS, '1', '🔥', false), POSTS);
 });

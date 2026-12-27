@@ -31,7 +31,7 @@ type PostListProps = {
     posts: Post[];
     onAnswer: (text: string, answerTo: string) => void;
     onLike: (id: string, liked: boolean) => void;
-    /** Adds the reaction of the user, or takes it back if it is the same one. */
+    /** Adds a reaction of the user, or takes it back if there already is one with this emoji. */
     onReact: (id: string, emoji: string) => void;
     /** Opens when a post is held. */
     reactionPicker: RefObject<ReactionPickerHandle | null>;
@@ -118,10 +118,11 @@ function PostCard({
         runOnJS: true,
         activateAfterLongPress: ReactionDesign.hold,
         shouldCancelWhenOutside: false,
-        onActivate: ({ absoluteY }) => reactionPicker.current?.open(post, absoluteY),
+        onActivate: ({ absoluteX, absoluteY }) => reactionPicker.current?.open(post, absoluteX, absoluteY),
         onUpdate: ({ absoluteX, absoluteY }) => reactionPicker.current?.move(absoluteX, absoluteY),
         onDeactivate: ({ absoluteX, absoluteY, canceled }) => {
-            if (!canceled) reactionPicker.current?.letGo(absoluteX, absoluteY);
+            if (canceled) reactionPicker.current?.close();
+            else reactionPicker.current?.letGo(absoluteX, absoluteY);
         },
     });
 

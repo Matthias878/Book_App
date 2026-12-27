@@ -513,20 +513,20 @@ export const homeStyles = StyleSheet.create({
 });
 
 // ============================================================
-// ICON PICKER
+// SEARCH GRID
 // ============================================================
 
-/** How many icons are next to each other. */
-export const ICON_COLUMNS = 6;
+/** How many items are next to each other. */
+export const GRID_COLUMNS = 6;
 
-export const iconPickerStyles = StyleSheet.create({
-  icon: {
+export const searchGridStyles = StyleSheet.create({
+  item: {
     ...centered,
-    flex: 1 / ICON_COLUMNS,
+    flex: 1 / GRID_COLUMNS,
     height: Sizes.tabHeight,
   },
 
-  iconSelected: selectedSurface,
+  itemSelected: selectedSurface,
 });
 
 // ============================================================
@@ -693,78 +693,96 @@ export const likeStyles = StyleSheet.create({
 // REACTIONS
 // ============================================================
 
-export const ReactionDesign = {
-  /** More of them would not fit between the button and the likes of the post below. */
-  maxShown: 4,
+const optionSize = 44;
 
-  // The emojis to choose from
-  pickerMargin: Spacing.two,
-  pickerPadding: Spacing.one,
-  /** On most phones, the last emoji is cut off, which shows that there are more. */
-  optionSize: 44,
-  /** Distance of the emojis from the finger, so that it doesn't hide them. */
-  fingerGap: 40,
-  /** How far above or below the emojis the finger still chooses one. */
-  fingerSlop: 16,
+export const ReactionDesign = {
+  // The hexagon of emojis
+  /** How many rings of emojis are around the middle. */
+  rings: 2,
+  /** From the middle of one emoji to the next. */
+  distance: 46,
+  /** From the middle of the outer emojis to the edge of the hexagon. */
+  edge: 28,
+  /** How far the finger may be from the middle of an emoji to choose it. Covers the whole hexagon. */
+  reach: 36,
+  optionSize,
+  /** Distance of the hexagon from the finger and the sides of the screen. */
+  fingerGap: Spacing.four,
+  margin: Spacing.two,
 
   // Milliseconds
   hold: 400,
   open: 60,
   close: 150,
+  slide: 250,
 } as const;
 
 export const reactionStyles = StyleSheet.create({
-  // To the right of the button. Hides the line they lie on.
-  reactions: {
+  // The room between the button and the likes of the post below.
+  room: {
     position: 'absolute',
     left: '50%',
+    right: 32,
     flexDirection: 'row',
     marginLeft: postButtonHalf,
-    paddingLeft: Spacing.one,
+    pointerEvents: 'box-none',
+  },
+
+  // Only as wide as needed. Hides the line it lies on.
+  reactions: {
+    flexGrow: 0,
     backgroundColor: Colors.background,
   },
 
   // As high as the button, so that it is easy to tap.
   reaction: {
-    ...centered,
-    width: 26,
+    ...row,
+    gap: Spacing.half,
     height: postButtonSize,
+    paddingHorizontal: Spacing.one,
   },
 
   emoji: emojiStyle(16),
 
-  picker: {
-    ...floatingSurface,
+  hexagon: {
     position: 'absolute',
-    left: ReactionDesign.pickerMargin,
-    right: ReactionDesign.pickerMargin,
-    borderRadius: Radius.round,
+    pointerEvents: 'none',
   },
 
-  // Cuts off the emojis at the round ends.
-  options: {
-    borderRadius: Radius.round,
-  },
-
-  optionsContent: {
-    padding: ReactionDesign.pickerPadding,
-  },
-
+  // Its middle lies on the point it is placed at.
   option: {
     ...centered,
-    ...square(ReactionDesign.optionSize),
+    ...square(optionSize),
+    position: 'absolute',
+    margin: -optionSize / 2,
     borderRadius: Radius.round,
   },
 
+  // Of the user, or below the finger
   optionSelected: {
     backgroundColor: Colors.selected,
   },
 
+  optionHeld: {
+    transform: [{ scale: 1.25 }],
+  },
+
   optionEmoji: emojiStyle(26),
 
-  // Below the finger
-  optionEmojiHeld: {
-    transform: [{ scale: 1.25 }],
+  // Leaves some of the darkened screen free, where a tap closes it.
+  search: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    paddingTop: Spacing.three,
+    paddingHorizontal: Spacing.four,
+    borderWidth: lineWidth,
+    borderBottomWidth: 0,
+    borderColor: Colors.text,
+    borderTopLeftRadius: Radius.large,
+    borderTopRightRadius: Radius.large,
+    backgroundColor: Colors.background,
   },
 });
 

@@ -90,16 +90,15 @@ export default function FeedScreen() {
     // ------------------------------------------------
 
     async function handleReact(id: string, emoji: string) {
-        const before = posts?.find(post => post.id === id)?.reaction;
         // The same emoji again takes the reaction back.
-        const reaction = emoji === before ? undefined : emoji;
+        const reacted = !posts?.find(post => post.id === id)?.ownReactions.includes(emoji);
 
-        setPosts(posts => posts && changeReaction(posts, id, reaction));
+        setPosts(posts => posts && changeReaction(posts, id, emoji, reacted));
 
         try {
-            await sendReaction(id, reaction);
+            await sendReaction(id, emoji, reacted);
         } catch {
-            setPosts(posts => posts && changeReaction(posts, id, before));
+            setPosts(posts => posts && changeReaction(posts, id, emoji, !reacted));
         }
     }
 

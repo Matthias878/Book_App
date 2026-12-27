@@ -20,6 +20,7 @@ let dummyPosts: Post[] = [
     likeCount: 3,
     liked: false,
     reactions: { '👍': 2, '😂': 1 },
+    ownReactions: [],
   },
   {
     id: '5',
@@ -30,6 +31,7 @@ let dummyPosts: Post[] = [
     likeCount: 0,
     liked: false,
     reactions: {},
+    ownReactions: [],
   },
   {
     id: '4',
@@ -39,8 +41,8 @@ let dummyPosts: Post[] = [
     answerTo: '3',
     likeCount: 12,
     liked: true,
-    reactions: { '🔥': 4, '📚': 2, '🤯': 1 },
-    reaction: '🔥',
+    reactions: { '🔥': 4, '📚': 2 },
+    ownReactions: ['🔥'],
   },
   {
     id: '3',
@@ -51,6 +53,7 @@ let dummyPosts: Post[] = [
     likeCount: 1,
     liked: false,
     reactions: { '👀': 1 },
+    ownReactions: [],
   },
   {
     id: '2',
@@ -61,6 +64,7 @@ let dummyPosts: Post[] = [
     likeCount: 0,
     liked: false,
     reactions: {},
+    ownReactions: [],
   },
   {
     id: '1',
@@ -70,6 +74,7 @@ let dummyPosts: Post[] = [
     likeCount: 240,
     liked: false,
     reactions: { '🎉': 31, '❤️': 24, '👏': 12, '🙏': 2, '🔥': 9 },
+    ownReactions: [],
   },
 ];
 
@@ -101,6 +106,7 @@ export function createPost(text: string, answerTo?: string): Post {
     likeCount: 0,
     liked: false,
     reactions: {},
+    ownReactions: [],
   };
 }
 
@@ -115,10 +121,10 @@ export async function sendLike(id: string, liked: boolean): Promise<void> {
   dummyPosts = changeLike(dummyPosts, id, liked);
 }
 
-// Reacts to a post for the user. Without an emoji, the reaction is taken back.
-export async function sendReaction(id: string, reaction?: string): Promise<void> {
+// Reacts to a post for the user, or takes the reaction with this emoji back.
+export async function sendReaction(id: string, emoji: string, reacted: boolean): Promise<void> {
   await wait();
-  dummyPosts = changeReaction(dummyPosts, id, reaction);
+  dummyPosts = changeReaction(dummyPosts, id, emoji, reacted);
 }
 
 // Publishes a post about something the user did, e.g. "has started to read Dune by Frank Herbert".
