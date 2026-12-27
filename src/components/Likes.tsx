@@ -2,10 +2,9 @@
 import { useEffect, useEffectEvent, useImperativeHandle, useState, type Ref } from 'react';
 import { Animated, Easing, Platform, Pressable, Text, View } from 'react-native';
 
+import { LIKE } from '@/constants/post';
 import { emojiStyle, LikeDesign, likesPosition, likeStyles, ThemedText, wayToLikes } from '@/styles/theme';
 import { getLikeStep } from '@/utils/likes';
-
-const LIKE = '🥰';
 
 // Like the jiggling, the animations change the views directly, without a new layout for every frame.
 const useNativeDriver = Platform.OS !== 'web';

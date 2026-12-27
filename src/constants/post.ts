@@ -13,14 +13,16 @@ export type Post = {
   liked: boolean;
   /** How many people reacted with each emoji, the user included. */
   reactions: Record<string, number>;
-  /** The emoji the user reacted with. */
-  reaction?: string;
+  /** The emojis the user reacted with. */
+  ownReactions: string[];
 };
 
 export const MAX_POST_LENGTH = 280;
 
-/** All emojis to react with. The 🥰 is missing, because it is the like. */
+export const LIKE = '🥰';
+
+/** The emojis around the search: six next to it, then twelve around those. */
 export const REACTIONS = [
-  '👍', '❤️', '😂', '😮', '😢', '🔥', '👏', '🤔', '🎉', '📚',
-  '🤯', '😡', '👀', '💯', '🙏', '🤓', '😱', '😴', '💔', '👎',
+  '❤️', '👍', '👎', '😂', '😮', '😢',
+  '🔥', '👏', '🤔', '🎉', '📚', '🤯', '😡', '👀', '💯', '🙏', '😴', '💔',
 ];
