@@ -24,7 +24,7 @@ export default function RootLayout() {
 
     if (pathname === '/feed_screen' || pathname === '/profile_screen') router.back();
     // These pages are opened from the feed or the profile, so both are closed.
-    else if (pathname.startsWith('/feed_pages/')) router.dismiss(2);
+    else if (pathname.startsWith('/feed_pages/') || pathname.startsWith('/profile_pages/')) router.dismiss(2);
     else router.push('/feed_screen');
   }, !reading);
 
