@@ -1,18 +1,19 @@
 import { useRef } from 'react';
+import type { GestureResponderEvent } from 'react-native';
 
 const DOUBLE_PRESS_MS = 250;
 
 /** Tells two quick presses from a single one, which therefore takes effect a moment later. */
-export function useDoublePress(onPress: () => void, onDoublePress: () => void) {
+export function useDoublePress(onPress: () => void, onDoublePress: (event: GestureResponderEvent) => void) {
   const waiting = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  return () => {
+  return (event: GestureResponderEvent) => {
     const isSecond = waiting.current !== undefined;
     clearTimeout(waiting.current);
     waiting.current = undefined;
 
     if (isSecond) {
-      onDoublePress();
+      onDoublePress(event);
       return;
     }
 

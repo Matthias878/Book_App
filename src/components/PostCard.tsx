@@ -7,7 +7,7 @@ import type { SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { BouncyScrollView } from '@/components/BouncyScrollView';
-import { Likes, type LikesHandle } from '@/components/Likes';
+import { LikeRow, Likes, type LikesHandle } from '@/components/Likes';
 import { Reactions, type ReactionPickerHandle } from '@/components/Reactions';
 import { QuillIcon } from '@/components/UI/quill_icon';
 import { MAX_POST_LENGTH, type Post } from '@/constants/post';
@@ -117,7 +117,9 @@ function PostCard({
     finger,
 }: PostCardProps) {
     const likesRef = useRef<LikesHandle>(null);
-    const press = useDoublePress(onToggle, () => likesRef.current?.like());
+    const press = useDoublePress(onToggle, ({ nativeEvent: { pageX, pageY } }) => {
+        likesRef.current?.like({ x: pageX, y: pageY });
+    });
 
     function openPicker(x: number, y: number) {
         reactionPicker.current?.open(post, x, y);
@@ -366,6 +368,7 @@ export function PostList({ posts, onAnswer, onLike, onReact, reactionPicker, fin
                     data={rows}
                     keyExtractor={row => row.post.id}
                     renderItem={({ item, index }) => renderRow(item, index)}
+                    CellRendererComponent={LikeRow}
                     renderScrollComponent={props => <BouncyScrollView {...props} />}
                     onScroll={event => {
                         scrollOffset.current = event.nativeEvent.contentOffset.y;
