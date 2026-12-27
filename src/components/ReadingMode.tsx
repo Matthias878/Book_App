@@ -1,5 +1,5 @@
 // path: src/components/ReadingMode.tsx
-import { useEffect, useEffectEvent, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import {
     Animated,
     Easing,
@@ -17,12 +17,14 @@ import { Colors, ReadingModeDesign, readingModeStyles, Appstyles as styles } fro
 const DARKENING_MS = 60_000;
 const BRIGHTENING_MS = 300;
 const RINGS_MS = 2000;
+// While a finger stays on the screen, the next rings follow the last ones as if they never stopped.
+const RINGS_REPEAT_MS = 1200;
 
 const PRESSES_TO_END = 3;
 // The longest time from one press to the next. After a longer one, the presses are counted from the start.
 const PRESS_PAUSE_MS = 400;
 
-const { dim, edge, edgeStart, edgeEnd, picture, pictureWidth, ringDelays, ringDuration } = ReadingModeDesign;
+const { dim, edge, edgeStart, edgeEnd, picture, pictureWidth, ringDelays, ringDistance, ringDuration } = ReadingModeDesign;
 
 /** Like the jiggling, this changes the views directly, without a new layout for every frame. */
 function animate(value: Animated.Value, toValue: number, duration: number) {
@@ -38,10 +40,10 @@ function animate(value: Animated.Value, toValue: number, duration: number) {
 // Rings
 // --------------------------------------------------
 
-type Press = { time: number; x: number; y: number };
+type Point = { x: number; y: number };
 
 /** Shows that a press was recognized. */
-function Rings({ x, y, onGone }: Press & { onGone: () => void }) {
+function Rings({ x, y, onGone }: Point & { onGone: () => void }) {
     const [progress] = useState(() => new Animated.Value(0));
     const handleGone = useEffectEvent(onGone);
 
@@ -90,8 +92,12 @@ type ReadingModeProps = {
 export function ReadingMode({ phase, onDark, onEnd }: ReadingModeProps) {
     /** From 0 to 1 in the time the screen takes to get dark. */
     const [darkness] = useState(() => new Animated.Value(0));
-    /** Those with rings that can still be seen. */
-    const [presses, setPresses] = useState<Press[]>([]);
+    /** Those that can still be seen. */
+    const [rings, setRings] = useState<(Point & { id: number })[]>([]);
+    const pressTimes = useRef<number[]>([]);
+    /** Only while a finger is on the screen. */
+    const finger = useRef<Point & { lastRings: Point }>(undefined);
+    const nextRings = useRef<ReturnType<typeof setTimeout>>(undefined);
     const off = phase === 'off';
 
     const handleDark = useEffectEvent(onDark);
@@ -106,17 +112,41 @@ export function ReadingMode({ phase, onDark, onEnd }: ReadingModeProps) {
         return () => animation.stop();
     }, [off, darkness]);
 
+    /** Shows rings around the finger, again and again until it is lifted. */
+    function showRings({ x, y }: Point) {
+        finger.current = { x, y, lastRings: { x, y } };
+        setRings(rings => [...rings, { id: (rings.at(-1)?.id ?? 0) + 1, x, y }]);
+
+        clearTimeout(nextRings.current);
+        nextRings.current = setTimeout(() => {
+            if (finger.current) showRings(finger.current);
+        }, RINGS_REPEAT_MS);
+    }
+
     function handlePress({ nativeEvent: { pageX, pageY, timestamp } }: GestureResponderEvent) {
-        const times = [...presses.map(({ time }) => time), timestamp].slice(-PRESSES_TO_END);
+        const times = [...pressTimes.current, timestamp].slice(-PRESSES_TO_END);
         const quick = times.every((time, index) => index === 0 || time - times[index - 1] <= PRESS_PAUSE_MS);
+        pressTimes.current = times;
 
         if (quick && times.length === PRESSES_TO_END) {
-            setPresses([]);
+            setRings([]);
             onEnd();
             return;
         }
 
-        setPresses([...presses, { time: timestamp, x: pageX, y: pageY }]);
+        showRings({ x: pageX, y: pageY });
+    }
+
+    function handleMove({ nativeEvent: { pageX: x, pageY: y } }: GestureResponderEvent) {
+        if (!finger.current) return;
+
+        const { lastRings } = finger.current;
+        if (Math.hypot(x - lastRings.x, y - lastRings.y) >= ringDistance) showRings({ x, y });
+        else finger.current = { x, y, lastRings };
+    }
+
+    function handleLift() {
+        finger.current = undefined;
     }
 
     return (
@@ -124,6 +154,9 @@ export function ReadingMode({ phase, onDark, onEnd }: ReadingModeProps) {
             style={[StyleSheet.absoluteFill, readingModeStyles.layer, off && styles.noTouches]}
             onStartShouldSetResponder={() => phase === 'on'}
             onResponderGrant={handlePress}
+            onResponderMove={handleMove}
+            onResponderRelease={handleLift}
+            onResponderTerminate={handleLift}
             // On web, a click follows the touch. It would reach what lies below, as this layer is gone by then.
             onTouchEnd={event => event.preventDefault()}
         >
@@ -166,11 +199,11 @@ export function ReadingMode({ phase, onDark, onEnd }: ReadingModeProps) {
                 </Animated.View>
             )}
 
-            {presses.map(press => (
+            {rings.map(({ id, ...point }) => (
                 <Rings
-                    key={press.time}
-                    {...press}
-                    onGone={() => setPresses(presses => presses.filter(({ time }) => time !== press.time))}
+                    key={id}
+                    {...point}
+                    onGone={() => setRings(rings => rings.filter(ring => ring.id !== id))}
                 />
             ))}
         </View>
