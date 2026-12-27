@@ -465,8 +465,9 @@ export const hugaStyles = StyleSheet.create({
     borderRadius: Radius.small,
   },
 
+  // Can't be seen, not even the emojis. Android ignores a color that is completely transparent.
   untyped: {
-    color: 'transparent',
+    color: `${Colors.background}01`,
   },
 });
 
