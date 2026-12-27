@@ -1,14 +1,14 @@
 // path: src/app/profile_pages/settings.tsx
+import { router } from 'expo-router';
 import Settings from 'lucide-react-native/icons/settings';
 import { useState } from 'react';
 
 import { logOut, saveProfile } from '@/backend/api';
 import { FormScreen } from '@/components/FormScreen';
 import { ProfileFields } from '@/components/ProfileFields';
-import { getProfile } from '@/constants/account';
+import { getAccount, getProfile } from '@/constants/account';
 import { useSubmit } from '@/hooks/use-submit';
 
-/** Only opened while someone is logged in. */
 export default function SettingsScreen() {
   const [{ name, handle }, setProfile] = useState(getProfile);
   const { loading, error, submit } = useSubmit();
@@ -22,7 +22,9 @@ export default function SettingsScreen() {
       onSubmit={() => submit(() => saveProfile({ name: name.trim(), handle }))}
       loading={loading}
       error={error}
-      secondary={{ label: 'Log out', onPress: () => submit(logOut) }}
+      secondary={getAccount()
+        ? { label: 'Log out', onPress: () => submit(logOut) }
+        : { label: 'Log in', onPress: () => router.replace('/profile_pages/log_in') }}
     >
       <ProfileFields profile={{ name, handle }} onChange={setProfile} />
     </FormScreen>

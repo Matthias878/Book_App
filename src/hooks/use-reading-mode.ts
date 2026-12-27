@@ -19,8 +19,8 @@ export function useReadingMode(pathname: string) {
     const [inBackground, setInBackground] = useState(false);
     const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-    // Typing and holding the camera on a book are not noticed as touches.
-    const paused = keyboardOpen || inBackground || pathname === '/library_pages/scanner';
+    // Typing, holding the camera on a book and reading the greeting are not noticed as touches.
+    const paused = keyboardOpen || inBackground || pathname === '/library_pages/scanner' || pathname === '/';
     const waiting = phase === 'off' && !paused;
 
     function wait() {

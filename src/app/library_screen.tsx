@@ -1,9 +1,9 @@
 // path: src/app/library_screen.tsx
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useDeferredValue, useSyncExternalStore } from 'react';
-import { KeyboardAvoidingView, useWindowDimensions, View } from 'react-native';
+import { KeyboardAvoidingView, View } from 'react-native';
 import { GestureDetector, GestureHandlerRootView, useTapGesture } from 'react-native-gesture-handler';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
     RadialMenu,
@@ -24,15 +24,13 @@ import {
     subscribeLibraries,
 } from '@/constants/library';
 
-import { homeStyles, RadialMenuDesign, Appstyles as styles } from '@/styles/theme';
+import { homeStyles, Appstyles as styles } from '@/styles/theme';
 
 // --------------------------------------------------
 // Home screen
 // --------------------------------------------------
 
 export default function HomeScreen() {
-    const { width, height } = useWindowDimensions();
-    const { bottom } = useSafeAreaInsets();
     const jiggle = useJiggling();
     const { jiggling, stopJiggling } = jiggle;
 
@@ -64,16 +62,6 @@ export default function HomeScreen() {
     // A tap selects the library at once. Its books take longer, so they follow right after.
     const shownId = useDeferredValue(activeLibrary?.id);
     const shownLibrary = libraries.find(library => library.id === shownId);
-
-    // ------------------------------------------------
-    // Menu position
-    // ------------------------------------------------
-
-    const menuCenter = {
-        x: width / 2,
-        // The opened menu has to fit on the screen.
-        y: Math.min(height * 0.8, height - bottom - RadialMenuDesign.radius),
-    };
 
     // ------------------------------------------------
     // Menu selection
@@ -137,8 +125,9 @@ if (selection === 'tap') {
     // Render
     // ------------------------------------------------
 
+    // The greeting creates the first library.
     if (!activeLibrary) {
-        return null;
+        return <Redirect href="/" />;
     }
 
     return (
@@ -191,10 +180,7 @@ if (selection === 'tap') {
                 {/* Radial menu */}
 
                 {!jiggling && (
-                    <RadialMenu
-                        center={menuCenter}
-                        onSelect={handleMenuSelect}
-                    />
+                    <RadialMenu onSelect={handleMenuSelect} />
                 )}
 
             </GestureHandlerRootView>

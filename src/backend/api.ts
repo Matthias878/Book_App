@@ -1,7 +1,7 @@
 // The only file that will talk to the backend.
 // For now it returns dummy posts and keeps dummy accounts, which reset when the app reloads.
 import type { Post } from '@/constants/post';
-import { getAccount, getProfile, setAccount, type Account, type Profile } from '../constants/account.ts';
+import { getAccount, getProfile, setAccount, setGuest, type Account, type Profile } from '../constants/account.ts';
 import { changeLike } from '../utils/likes.ts';
 import { changeReaction } from '../utils/reactions.ts';
 
@@ -88,7 +88,7 @@ function wait(ms = 500) {
 let dummyAccounts: (Account & { password: string })[] = [];
 
 // Fails if someone else has the handle.
-function checkHandle(handle: string, email: string) {
+function checkHandle(handle: string, email?: string) {
   if (dummyAccounts.some(account => account.handle === handle && account.email !== email)) {
     throw new Error(`@${handle} is already taken`);
   }
@@ -119,11 +119,16 @@ export async function logOut(): Promise<void> {
   setAccount(null);
 }
 
+// Without an account, the profile is only known on this device.
 export async function saveProfile(profile: Profile): Promise<void> {
   await wait();
   const email = getAccount()?.email;
-  if (!email) throw new Error('You are not logged in');
   checkHandle(profile.handle, email);
+
+  if (!email) {
+    setGuest(profile);
+    return;
+  }
 
   dummyAccounts = dummyAccounts.map(account => (account.email === email ? { ...account, ...profile } : account));
   setAccount({ ...profile, email });

@@ -38,11 +38,15 @@ test('a changed profile is still there after logging in again, and so are the ac
     assert.equal((await getActivities())[0].text, 'Anna has started to read Dune');
 });
 
-test('the profile can only be changed while logged in', async () => {
+test('without an account, the profile can be changed too, but not to the handle of someone else', async () => {
     await logOut();
-    await assert.rejects(saveProfile(ANNA), /not logged in/);
+    await assert.rejects(saveProfile(ANNA), /@anna is already taken/);
+
+    await saveProfile({ name: 'Ben', handle: 'ben' });
+    assert.equal(getProfile().handle, 'ben');
 });
 
 test('a handle only has small letters, numbers and underscores', () => {
     assert.equal(toHandle('@Anna B_42!'), 'annab_42');
+    assert.equal(toHandle('Zoë Weiß'), 'zoeweiss');
 });

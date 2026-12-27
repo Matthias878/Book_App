@@ -13,7 +13,7 @@ import { MonthDots } from '@/components/MonthDots';
 import { LibrarySelector } from '@/components/UI/library_selector';
 
 import { getActivities } from '@/backend/api';
-import { getAccount, getProfile, subscribeAccount } from '@/constants/account';
+import { getProfile, subscribeAccount } from '@/constants/account';
 import { getAllBooks, getLibraryState, setActiveLibrary, subscribeLibraries } from '@/constants/library';
 import type { Post } from '@/constants/post';
 import { getReadingDays, subscribeReadingDays } from '@/constants/reading-days';
@@ -58,14 +58,6 @@ export default function ProfileScreen() {
     }
 
     // ------------------------------------------------
-    // Settings
-    // ------------------------------------------------
-
-    function openSettings() {
-        router.push(getAccount() ? '/profile_pages/settings' : '/profile_pages/log_in');
-    }
-
-    // ------------------------------------------------
     // Render
     // ------------------------------------------------
 
@@ -99,7 +91,7 @@ export default function ProfileScreen() {
                                 accessibilityRole="button"
                                 accessibilityLabel="Settings"
                                 hitSlop={12}
-                                onPress={openSettings}
+                                onPress={() => router.push('/profile_pages/settings')}
                                 style={({ pressed }) => [profileStyles.settingsButton, pressed && styles.buttonPressed]}
                             >
                                 <Settings size={Sizes.postIcon} color={Colors.text} />

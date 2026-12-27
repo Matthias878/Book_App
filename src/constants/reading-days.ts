@@ -1,5 +1,5 @@
 // path: src/constants/reading-days.ts
-// When the user entered the reading mode. Like the libraries, this resets when the app reloads.
+// When the user entered the reading mode. This resets when the app reloads.
 let readingDays: Date[] = [];
 
 const listeners = new Set<() => void>();
