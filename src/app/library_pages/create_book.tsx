@@ -13,22 +13,17 @@ export default function NewBookScreen() {
   const [title, setTitle] = useState('');
   const [author, setAuthor] = useState('');
   const [isbn, setIsbn] = useState('');
-  const [shelf, setShelf] = useState('');
 
   const canCreate = !!title.trim() && !!author.trim() && (!isbn.trim() || isValidIsbn(isbn));
 
   function handleCreate() {
     if (!canCreate) return;
 
-    addBook(
-      libraryId,
-      {
-        title: title.trim(),
-        author: author.trim(),
-        isbn: normalizeIsbn(isbn) || undefined,
-      },
-      shelf.trim(),
-    );
+    addBook(libraryId, {
+      title: title.trim(),
+      author: author.trim(),
+      isbn: normalizeIsbn(isbn) || undefined,
+    });
     router.back();
   }
 
@@ -59,16 +54,9 @@ export default function NewBookScreen() {
         placeholder="978-0-7475-3269-9"
         value={isbn}
         onChangeText={setIsbn}
+        onSubmitEditing={handleCreate}
         autoCapitalize="characters"
         autoCorrect={false}
-      />
-      <FormField
-        label="SHELF (OPTIONAL)"
-        placeholder="Fantasy"
-        value={shelf}
-        onChangeText={setShelf}
-        onSubmitEditing={handleCreate}
-        autoCapitalize="words"
       />
     </FormScreen>
   );

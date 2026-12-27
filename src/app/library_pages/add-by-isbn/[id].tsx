@@ -24,8 +24,6 @@ export default function AddByIsbnScreen() {
     scannedIsbn && isValidIsbn(scannedIsbn) ? normalizeIsbn(scannedIsbn) : null,
   );
 
-  const [shelf, setShelf] = useState('');
-
   const { data, loading, error, retry } = useBookByIsbn(submittedIsbn);
 
   // Guards against adding the same book twice if the effect re-runs.
@@ -38,13 +36,9 @@ export default function AddByIsbnScreen() {
     if (!submittedIsbn || !data || !library || !isFocused || added.current) return;
 
     added.current = true;
-    addBook(
-      library.id,
-      { title: data.title, author: data.author, isbn: submittedIsbn },
-      shelf.trim(),
-    );
+    addBook(library.id, { title: data.title, author: data.author, isbn: submittedIsbn });
     router.back();
-  }, [submittedIsbn, data, library, isFocused, shelf]);
+  }, [submittedIsbn, data, library, isFocused]);
 
   function handleChange(text: string) {
     setInput(text);
@@ -85,14 +79,6 @@ export default function AddByIsbnScreen() {
         onSubmitEditing={handleSubmit}
         autoCapitalize="characters"
         autoCorrect={false}
-      />
-      <FormField
-        label="SHELF (OPTIONAL)"
-        placeholder="Fantasy"
-        value={shelf}
-        onChangeText={setShelf}
-        onSubmitEditing={handleSubmit}
-        autoCapitalize="words"
       />
     </FormScreen>
   );
