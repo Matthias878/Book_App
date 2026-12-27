@@ -1120,6 +1120,8 @@ export const ReadingModeDesign = {
   /** Shares of the time until all rings are gone. The last one ends exactly then. */
   ringDelays: [0, 0.2, 0.4],
   ringDuration: 0.6,
+  /** How far a finger moves until there are new rings. */
+  ringDistance: 60,
 } as const;
 
 export const readingModeStyles = StyleSheet.create({
