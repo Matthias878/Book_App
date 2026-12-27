@@ -1,6 +1,6 @@
 // path: src/styles/theme.tsx
 import { PixelRatio, StyleSheet, Text, View, type TextProps } from 'react-native';
-import Svg, { Path, Line as SvgLine } from 'react-native-svg';
+import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 
 // ============================================================
 // COLORS
@@ -270,18 +270,18 @@ const pagesWidth = 10;
 const pageLineWidth = 0.75;
 
 /** A line down the side of a book, bent to the left. A `bend` of 1 goes as far as there is room. */
-function bentPage(bend: number, height: number = Sizes.bookHeight) {
+function bentPage(bend: number) {
   const right = pagesWidth - pageLineWidth / 2;
   const bentBy = bend * (pagesWidth - pageLineWidth);
 
   // The curve goes half as far as the point in the middle that pulls it.
-  return `M${right} 0Q${right - 2 * bentBy} ${height / 2} ${right} ${height}`;
+  return `M${right} 0Q${right - 2 * bentBy} ${Sizes.bookHeight / 2} ${right} ${Sizes.bookHeight}`;
 }
 
 /** A thick book as seen from below: its round back on the left, its pages on the right. */
 const bookSides = {
   left: bentPage(1),
-  right: [0.2, 0.4, 0.6, 0.8, 1].map(bend => bentPage(bend)).join(''),
+  right: [0.2, 0.4, 0.6, 0.8, 1].map(bentPage).join(''),
 } as const;
 
 /** One side of a book in a list. */
@@ -295,44 +295,26 @@ export function BookSide({ side }: { side: keyof typeof bookSides }) {
   );
 }
 
-/** How far the back of a book lies to the right of its front and above it. */
-const bookDepth = { x: 8, y: wholePixels(6) } as const;
+/** How far the lines that hint at the depth of a book go to the right and up. */
+const depth = { x: Spacing.three, y: wholePixels(12) } as const;
 
-/** Only hinted at. */
-const depthLine = {
-  fill: 'none',
-  stroke: Colors.textSecondary,
-  strokeOpacity: 0.45,
-  strokeWidth: pageLineWidth,
-} as const;
+/** They start in the middle of the line above the book. */
+const depthStart = depth.y + lineWidth / 2;
 
-/** Reaches from the line above a book to the one below, so that the edges of neighbours lie on top of each other. */
-const backHeight = lineWidth + Sizes.bookHeight;
-
-/** The pages at the back, and the edges that lead there from the corners at the front. */
-const bookBack = bentPage(1, backHeight) + [0, backHeight]
-  .map(y => `M${pagesWidth - bookDepth.x} ${y + bookDepth.y}L${pagesWidth} ${y}`)
-  .join('');
-
-/** Lets a book in a list go slightly into the depth. Only the uppermost one shows its cover. */
-export function BookDepth({ uppermost }: { uppermost: boolean }) {
+/** Goes from an upper corner of a book into the depth, where it fades out. */
+export function DepthLine({ corner }: { corner: 'left' | 'right' }) {
   return (
-    <>
-      {uppermost && (
-        <View style={homeStyles.bookCover}>
-          <Svg width="100%" height={bookDepth.y}>
-            <SvgLine x1={0} y1={bookDepth.y} x2={bookDepth.x} y2={pageLineWidth / 2} {...depthLine} />
-            <SvgLine x1={bookDepth.x} y1={pageLineWidth / 2} x2="100%" y2={pageLineWidth / 2} {...depthLine} />
-          </Svg>
-        </View>
-      )}
-
-      <View style={homeStyles.bookBack}>
-        <Svg width={pagesWidth} height={backHeight + bookDepth.y}>
-          <Path d={bookBack} {...depthLine} />
-        </Svg>
-      </View>
-    </>
+    <View style={corner === 'left' ? homeStyles.leftDepthLine : homeStyles.rightDepthLine}>
+      <Svg width={depth.x} height={depth.y + lineWidth}>
+        <Defs>
+          <LinearGradient id="depth" gradientUnits="userSpaceOnUse" x1={0} y1={depthStart} x2={depth.x} y2={0}>
+            <Stop offset={0} stopColor={Colors.textSecondary} />
+            <Stop offset={1} stopColor={Colors.textSecondary} stopOpacity={0} />
+          </LinearGradient>
+        </Defs>
+        <Path d={`M0 ${depthStart}L${depth.x} 0`} stroke="url(#depth)" strokeWidth={pageLineWidth} />
+      </Svg>
+    </View>
   );
 }
 
@@ -494,11 +476,9 @@ export const hugaStyles = StyleSheet.create({
 
 const shelfNamePadding = wholePixels((Sizes.buttonHeight - themedTextStyles.default.lineHeight) / 2);
 
-/** Ends where the back of the book does. */
-const depthPosition = {
+const depthLine = {
   position: 'absolute',
   top: 0,
-  right: Spacing.three - bookDepth.x,
   pointerEvents: 'none',
 } as const;
 
@@ -538,18 +518,22 @@ export const homeStyles = StyleSheet.create({
     marginLeft: pageLineWidth - pagesWidth,
   },
 
-  // Its back lies above it, on the book before. It has to be inside, as Android cuts off the rest during the jiggling.
+  // The depth lines lie on the book above. They have to be inside, as Android cuts off the rest during the jiggling.
   book: {
-    marginTop: -bookDepth.y,
-    paddingTop: bookDepth.y,
+    marginTop: -depth.y,
+    paddingTop: depth.y,
     pointerEvents: 'box-none',
   },
 
-  bookBack: depthPosition,
-
-  bookCover: {
-    ...depthPosition,
+  leftDepthLine: {
+    ...depthLine,
     left: Spacing.three,
+  },
+
+  // Starts at the end of the line above the book.
+  rightDepthLine: {
+    ...depthLine,
+    right: Spacing.three - depth.x,
   },
 
   // As high as the book, so that it can be tapped everywhere.

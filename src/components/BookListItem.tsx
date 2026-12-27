@@ -22,9 +22,9 @@ import {
 } from '@/constants/library';
 import { useDoublePress } from '@/hooks/use-double-press';
 import {
-    BookDepth,
     BookSide,
     Colors,
+    DepthLine,
     homeStyles,
     Line,
     Appstyles as styles,
@@ -117,7 +117,9 @@ function BookListItem({ book, uppermost, hidden, controller, onStatusChange }: B
 
             </View>
 
-            <BookDepth uppermost={uppermost} />
+            {/* At the bottom, the lines of the next book are enough. */}
+            {uppermost && <DepthLine corner="left" />}
+            <DepthLine corner="right" />
 
         </Jiggle>
     );
