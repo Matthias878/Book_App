@@ -1,4 +1,3 @@
-// path: src/backend/dummy-users.ts
 // The other users, who wrote the dummy posts.
 import type { User } from '@/constants/account';
 import type { Book } from '@/constants/book';
@@ -6,52 +5,88 @@ import type { Book } from '@/constants/book';
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** The books of each library are given by its name, the reading days by how many days ago they were. */
-function createUser(name: string, handle: string, books: Record<string, Book[]>, daysAgo: number[]): User {
+function createUser(name: string, handle: string, books: Record<string, Omit<Book, 'id'>[]>, daysAgo: number[]): User {
+  const libraries = Object.entries(books).map(([library, books]) => {
+    const id = `${handle}-${library}`;
+
+    return {
+      id,
+      name: library,
+      ownerId: handle,
+      editorIds: [],
+      shelves: [{
+        id,
+        name: 'Shelf 1',
+        open: true,
+        books: books.map((book, index) => ({ ...book, id: `${id}-${index}` })),
+      }],
+    };
+  });
+
   return {
     name,
     handle,
-    libraries: Object.entries(books).map(([library, books]) => ({
-      id: library,
-      name: library,
-      shelves: [{ id: library, name: 'Shelf 1', open: true, books }],
-    })),
+    libraries,
     readingDays: daysAgo.map(days => new Date(Date.now() - days * DAY_MS)),
-    recentBooks: Object.values(books).map(([book]) => book),
+    recentBooks: libraries.map(library => library.shelves[0].books[0]),
   };
 }
 
 export const dummyUsers: User[] = [
   createUser('Anna', 'anna_reads', {
-    'Science fiction': [
-      { id: '1', title: 'Dune', author: 'Frank Herbert', status: 'reading' },
-      { id: '2', title: 'The Left Hand of Darkness', author: 'Ursula K. Le Guin', status: 'sharable' },
-      { id: '3', title: 'Hyperion', author: 'Dan Simmons', status: 'to-read' },
+    'Personal': [
+      { title: 'Dune', author: 'Frank Herbert', status: 'reading' },
+      { title: 'The Left Hand of Darkness', author: 'Ursula K. Le Guin', status: 'sharable' },
+      { title: 'Frankenstein', author: 'Mary Shelley' },
     ],
-    'Classics': [
-      { id: '4', title: 'Frankenstein', author: 'Mary Shelley' },
-      { id: '5', title: 'Middlemarch', author: 'George Eliot', status: 'to-read' },
+    'Wishes': [
+      { title: 'Hyperion', author: 'Dan Simmons', status: 'to-read' },
+      { title: 'Middlemarch', author: 'George Eliot', status: 'to-read' },
+    ],
+    'Borrowed': [
+      { title: 'Station Eleven', author: 'Emily St. John Mandel', status: 'reading' },
+      { title: 'Kindred', author: 'Octavia E. Butler', status: 'to-read' },
+    ],
+    'Sold': [
+      { title: 'The Martian', author: 'Andy Weir' },
+      { title: 'Ready Player One', author: 'Ernest Cline' },
     ],
   }, [0, 1, 2, 4, 5, 8, 9, 10, 13, 15, 16, 20, 22, 23, 31, 33, 34, 38]),
 
   createUser('Ben', 'ben_and_coffee', {
-    'At home': [
-      { id: '1', title: 'Before the Coffee Gets Cold', author: 'Toshikazu Kawaguchi', status: 'reading' },
-      { id: '2', title: 'Norwegian Wood', author: 'Haruki Murakami', status: 'to-read' },
-      { id: '3', title: 'The Hobbit', author: 'J. R. R. Tolkien', status: 'sharable' },
+    'Personal': [
+      { title: 'Before the Coffee Gets Cold', author: 'Toshikazu Kawaguchi', status: 'reading' },
+      { title: 'The Hobbit', author: 'J. R. R. Tolkien', status: 'sharable' },
+    ],
+    'Wishes': [
+      { title: 'Norwegian Wood', author: 'Haruki Murakami', status: 'to-read' },
+      { title: 'The World Atlas of Coffee', author: 'James Hoffmann', status: 'to-read' },
+    ],
+    'Borrowed': [
+      { title: 'Convenience Store Woman', author: 'Sayaka Murata', status: 'reading' },
+    ],
+    'Sold': [
+      { title: 'The Alchemist', author: 'Paulo Coelho' },
+      { title: 'Life of Pi', author: 'Yann Martel' },
     ],
   }, [3, 6, 7, 14, 21, 28, 35]),
 
   createUser('Clara', 'clara_b', {
-    'Crime': [
-      { id: '1', title: 'And Then There Were None', author: 'Agatha Christie', status: 'reading' },
-      { id: '2', title: 'The Name of the Rose', author: 'Umberto Eco' },
+    'Personal': [
+      { title: 'And Then There Were None', author: 'Agatha Christie', status: 'reading' },
+      { title: 'A Wizard of Earthsea', author: 'Ursula K. Le Guin', status: 'reading' },
+      { title: 'Piranesi', author: 'Susanna Clarke', status: 'sharable' },
     ],
-    'Fantasy': [
-      { id: '3', title: 'A Wizard of Earthsea', author: 'Ursula K. Le Guin', status: 'reading' },
-      { id: '4', title: 'Piranesi', author: 'Susanna Clarke', status: 'sharable' },
+    'Wishes': [
+      { title: 'Dune', author: 'Frank Herbert', status: 'to-read' },
+      { title: 'The Thursday Murder Club', author: 'Richard Osman', status: 'to-read' },
     ],
-    'Next up': [
-      { id: '5', title: 'Dune', author: 'Frank Herbert', status: 'to-read' },
+    'Borrowed': [
+      { title: 'The Name of the Rose', author: 'Umberto Eco', status: 'to-read' },
+    ],
+    'Sold': [
+      { title: 'Gone Girl', author: 'Gillian Flynn' },
+      { title: 'The Da Vinci Code', author: 'Dan Brown' },
     ],
   }, [1, 2, 3, 5, 9, 11, 12, 17, 18, 24, 26, 30, 32, 40]),
 ];

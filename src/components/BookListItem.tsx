@@ -9,6 +9,7 @@ import Sortable, { useIsInPortalOutlet } from 'react-native-sortables';
 
 import type { Book } from '@/constants/book';
 import {
+    canEdit,
     canRenameShelf,
     createNextShelf,
     deleteShelf,
@@ -59,7 +60,8 @@ type BookListItemProps = {
     uppermost: boolean;
     hidden: boolean;
     controller: StatusPickerController;
-    onStatusChange: (bookId: string, status: BookStatus) => void;
+    /** Without it, the status can't be changed. */
+    onStatusChange?: (bookId: string, status: BookStatus) => void;
 };
 
 function BookListItem({ book, uppermost, hidden, controller, onStatusChange }: BookListItemProps) {
@@ -96,13 +98,13 @@ function BookListItem({ book, uppermost, hidden, controller, onStatusChange }: B
                         </ThemedText>
                     </Pressable>
 
-                    <View style={jiggling && styles.noTouches}>
+                    <View style={(jiggling || !onStatusChange) && styles.noTouches}>
                         <BookStatusIndicator
                             bookId={book.id}
                             status={book.status ?? 'to-read'}
                             hidden={hidden}
                             controller={controller}
-                            onChange={status => onStatusChange(book.id, status)}
+                            onChange={status => onStatusChange?.(book.id, status)}
                         />
                     </View>
 
@@ -180,12 +182,13 @@ type ShelfProps = {
     open: boolean;
     index: number;
     onToggle: () => void;
-    onEditName: () => void;
-    onEditIcon: () => void;
+    /** Without these, the shelf can only be opened and closed. */
+    onEditName?: () => void;
+    onEditIcon?: () => void;
     /** Replaces the name while it is edited. */
     nameInput?: ReactNode;
     /** Only an empty shelf can be deleted, by swiping it to the right. */
-    onDelete: () => void;
+    onDelete?: () => void;
     children: ReactNode;
 };
 
@@ -208,7 +211,7 @@ function Shelf({
     const showsBooks = open && !empty;
 
     const toggle = jiggling || empty ? undefined : onToggle;
-    const pressName = useDoublePress(() => toggle?.(), onEditName);
+    const pressName = useDoublePress(() => toggle?.(), () => onEditName?.());
 
     const header = (
         // The shelf is dragged by its name, so that its books can be dragged on their own.
@@ -222,6 +225,7 @@ function Shelf({
                     <Pressable
                         accessibilityRole="button"
                         accessibilityLabel="Change icon"
+                        disabled={!onEditIcon}
                         hitSlop={homeStyles.shelfHeader.paddingHorizontal}
                         onPress={jiggling ? undefined : onEditIcon}
                     >
@@ -309,6 +313,7 @@ export function BookList({
     library,
     onStatusChange = setBookStatus,
 }: BookListProps) {
+    const editable = canEdit(library);
     const statusPicker = useBookStatusPicker();
     const scrollRef = useAnimatedRef<Animated.ScrollView>();
 
@@ -365,14 +370,14 @@ export function BookList({
                 scrollRef={scrollRef}
                 leavable
                 onDragStart={() => setDrag({ from: shelfId, over: shelfId })}
-                onReorder={(ordered, moved) => dropBook(shelfId, ordered, moved)}
+                onReorder={editable ? (ordered, moved) => dropBook(shelfId, ordered, moved) : undefined}
                 renderItem={(book, index) => (
                     <BookListItem
                         book={book}
                         uppermost={index === 0}
                         hidden={statusPicker.activeBookId === book.id}
                         controller={statusPicker.controller}
-                        onStatusChange={onStatusChange}
+                        onStatusChange={editable ? onStatusChange : undefined}
                     />
                 )}
             />
@@ -389,8 +394,10 @@ export function BookList({
                     contentContainerStyle={[homeStyles.bookList, homeStyles.belowLibraryBar]}
                     showsVerticalScrollIndicator={false}
                     scrollEnabled={!statusPicker.scrollLocked}
-                    onLongPull={() => createNextShelf(library.id)}
-                    renderPreview={ready => <NextShelf name={nextShelfName(library)} ready={ready} />}
+                    {...(editable && {
+                        onLongPull: () => createNextShelf(library.id),
+                        renderPreview: ready => <NextShelf name={nextShelfName(library)} ready={ready} />,
+                    })}
                 >
                     <Reorderable
                         data={library.shelves}
@@ -399,7 +406,7 @@ export function BookList({
                         entering={NEW_SHELF}
                         // A deleted shelf was already swiped out of the screen.
                         exiting={null}
-                        onReorder={shelves => setShelves(library.id, shelves)}
+                        onReorder={editable ? shelves => setShelves(library.id, shelves) : undefined}
                         renderItem={(shelf, index) => renderDropZone(shelf.id, (
                             <Shelf
                                 name={shelf.name}
@@ -408,10 +415,13 @@ export function BookList({
                                 open={shelf.open}
                                 index={index}
                                 onToggle={() => toggleShelf(library.id, shelf.id)}
-                                onEditName={() => setEditedId(shelf.id)}
-                                onEditIcon={() => router.push({
-                                    pathname: '/library_pages/shelf_icon',
-                                    params: { libraryId: library.id, shelfId: shelf.id },
+                                {...(editable && {
+                                    onEditName: () => setEditedId(shelf.id),
+                                    onEditIcon: () => router.push({
+                                        pathname: '/library_pages/shelf_icon',
+                                        params: { libraryId: library.id, shelfId: shelf.id },
+                                    }),
+                                    onDelete: () => deleteShelf(library.id, shelf.id),
                                 })}
                                 nameInput={editedId === shelf.id && (
                                     <ShelfNameInput
@@ -423,7 +433,6 @@ export function BookList({
                                         onClose={() => setEditedId(null)}
                                     />
                                 )}
-                                onDelete={() => deleteShelf(library.id, shelf.id)}
                             >
                                 {renderBooks(shelf.id, shelf.books)}
                             </Shelf>

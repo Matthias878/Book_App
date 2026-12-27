@@ -4,13 +4,16 @@ import { Animated, Easing, Platform, type StyleProp, type ViewStyle } from 'reac
 
 import { JiggleDesign } from '@/styles/theme';
 
-/** While jiggling, items can be moved and do nothing else. Shared by all lists on a screen. */
-export const JiggleContext = createContext({
+/** For lists that never jiggle. */
+export const STILL = {
     jiggling: false,
     /** How often the jiggling has ended. Lists start afresh then, so that nothing can stay moved or turned. */
     round: 0,
     startJiggling: () => {},
-});
+};
+
+/** While jiggling, items can be moved and do nothing else. Shared by all lists on a screen. */
+export const JiggleContext = createContext(STILL);
 
 // One clock turns all items, so they stay in step. It uses the animations of React Native instead of
 // Reanimated, because those turn the views directly, without a new layout for every frame.

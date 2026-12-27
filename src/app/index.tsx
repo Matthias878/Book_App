@@ -10,7 +10,7 @@ import { Huga } from '@/components/Huga';
 import { RadialMenu, type RadialMenuSelection } from '@/components/UI/radial_menu';
 
 import { setGuest, toHandle } from '@/constants/account';
-import { createLibrary, getAllBooks, getLibraryState, setBookStatus } from '@/constants/library';
+import { createFirstLibraries, getAllBooks, getLibraryState, setBookStatus } from '@/constants/library';
 
 import { Colors, Appstyles as styles, ThemedText } from '@/styles/theme';
 
@@ -74,7 +74,7 @@ function Greeting({ onEnd }: { onEnd: () => void }) {
     }
 
     function handleReady() {
-        createLibrary(`Library of ${name}`);
+        createFirstLibraries();
         setStep('book');
     }
 

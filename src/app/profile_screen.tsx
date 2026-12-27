@@ -13,8 +13,15 @@ import { MonthDots } from '@/components/MonthDots';
 import { LibrarySelector } from '@/components/UI/library_selector';
 
 import { getActivities, getUser } from '@/backend/api';
-import { getProfile, subscribeAccount, type User } from '@/constants/account';
-import { getAllBooks, getLibraryState, setActiveLibrary, subscribeLibraries } from '@/constants/library';
+import { getProfile, OWN_ID, subscribeAccount, type User } from '@/constants/account';
+import {
+    getAllBooks,
+    getLibraryState,
+    setActiveLibrary,
+    subscribeLibraries,
+    visitLibrary,
+    type Library,
+} from '@/constants/library';
 import type { Post } from '@/constants/post';
 import { getReadingDays, subscribeReadingDays } from '@/constants/reading-days';
 
@@ -36,7 +43,7 @@ export default function ProfileScreen() {
 // --------------------------------------------------
 
 function OwnProfile() {
-    const { libraries } = useSyncExternalStore(subscribeLibraries, getLibraryState);
+    const { libraries: all } = useSyncExternalStore(subscribeLibraries, getLibraryState);
     const readingDays = useSyncExternalStore(subscribeReadingDays, getReadingDays);
     const profile = useSyncExternalStore(subscribeAccount, getProfile);
     const [activities, setActivities] = useState<Post[]>([]);
@@ -48,14 +55,15 @@ function OwnProfile() {
         }, []),
     );
 
+    const libraries = all.filter(library => library.ownerId === OWN_ID);
     const books = getAllBooks(libraries);
 
     // The books of the newest activities, each one once. Some may have been deleted since.
     const recentIds = [...new Set(activities.map(activity => activity.bookId))];
     const recentBooks = recentIds.flatMap(id => books.find(book => book.id === id) ?? []);
 
-    function openLibrary(id: string) {
-        setActiveLibrary(id);
+    function openLibrary(library: Library) {
+        setActiveLibrary(library.id);
         router.dismissTo('/library_screen');
     }
 
@@ -76,8 +84,12 @@ function OtherProfile({ handle }: { handle: string }) {
             .catch(() => setHasError(true));
     }, [handle]);
 
-    // The libraries of others can't be opened yet.
-    if (user) return <ProfileView user={user} onOpenLibrary={() => {}} />;
+    function openLibrary(library: Library) {
+        visitLibrary(library);
+        router.dismissTo('/library_screen');
+    }
+
+    if (user) return <ProfileView user={user} onOpenLibrary={openLibrary} />;
 
     return (
         <View style={styles.centeredScreen}>
@@ -94,7 +106,7 @@ function OtherProfile({ handle }: { handle: string }) {
 
 type ProfileViewProps = {
     user: User;
-    onOpenLibrary: (id: string) => void;
+    onOpenLibrary: (library: Library) => void;
     /** Whether the user can change it. */
     own?: boolean;
 };

@@ -1,4 +1,5 @@
 // path: src/components/UI/library_selector.tsx
+import Plus from 'lucide-react-native/icons/plus';
 import { use, useEffect, useState } from 'react';
 import {
   Pressable,
@@ -10,6 +11,8 @@ import { Jiggle, JiggleContext } from '@/components/Jiggle';
 import { Reorderable } from '@/components/Reorderable';
 import { countBooks, type Library } from '@/constants/library';
 import {
+  Appstyles,
+  Colors,
   LibrarySelectorDesign,
   Sizes,
   librarySelectorStyles as styles,
@@ -23,9 +26,12 @@ type Props = {
   libraries: Library[];
   /** Is -1 when no library is selected. */
   activeIndex: number;
-  onSelect: (id: string) => void;
+  onSelect: (library: Library) => void;
   /** Without it, the libraries can't be moved. */
   onReorder?: (libraries: Library[]) => void;
+  /** The library that has a button to keep it. */
+  visitedId?: string;
+  onKeepVisited?: () => void;
 };
 
 export function LibrarySelector({
@@ -33,6 +39,8 @@ export function LibrarySelector({
   activeIndex,
   onSelect,
   onReorder,
+  visitedId,
+  onKeepVisited,
 }: Props) {
   const [width, setWidth] = useState(0);
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
@@ -115,7 +123,7 @@ export function LibrarySelector({
                 <Pressable
                   accessibilityRole="button"
                   accessibilityState={{ selected }}
-                  onPress={jiggling ? undefined : () => onSelect(item.id)}
+                  onPress={jiggling ? undefined : () => onSelect(item)}
                   style={[
                     styles.libraryItem,
                     { width: ownWidth },
@@ -135,7 +143,7 @@ export function LibrarySelector({
                         themeColor={
                           selected ? 'text' : 'textSecondary'
                         }
-                        numberOfLines={selected && wide ? 2 : 1}
+                        numberOfLines={1}
                         ellipsizeMode="tail"
                         style={styles.libraryName}
                       >
@@ -144,6 +152,18 @@ export function LibrarySelector({
                         </ThemedText>
                         {` ${item.name}`}
                       </ThemedText>
+
+                      {item.id === visitedId && (
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={`Add ${item.name} to your libraries`}
+                          hitSlop={12}
+                          onPress={jiggling ? undefined : onKeepVisited}
+                          style={({ pressed }) => [styles.keepButton, pressed && Appstyles.buttonPressed]}
+                        >
+                          <Plus size={LibrarySelectorDesign.keepIcon} color={Colors.text} />
+                        </Pressable>
+                      )}
                     </Animated.View>
                   </Jiggle>
                 </Pressable>
