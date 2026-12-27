@@ -598,9 +598,6 @@ const postButtonSize = 32;
 /** The button lies in the middle of the line, so one half is in the post above and one in the post below. */
 const postButtonHalf = postButtonSize / 2;
 
-/** From the author to the line below the post. */
-const postSpace = Spacing.two + postButtonHalf;
-
 /** How far answers to answers are moved to the right. */
 const nestedIndent = Spacing.four;
 
@@ -612,13 +609,10 @@ export const feedStyles = StyleSheet.create({
 
   // Reaches down to the line, where the button lies on top of it.
   post: {
-    paddingHorizontal: Spacing.three,
-    paddingBottom: postSpace,
-  },
-
-  postText: {
     ...row,
     alignItems: 'flex-start',
+    paddingHorizontal: Spacing.three,
+    paddingBottom: Spacing.two + postButtonHalf,
   },
 
   nested: {
@@ -672,13 +666,6 @@ export const feedStyles = StyleSheet.create({
 // LIKES
 // ============================================================
 
-/**
- * Middle of the likes, as seen from the bottom of the post. They lie at the right end of the author's line,
- * so that they clearly belong to the post and don't cover any line around it.
- */
-const likesRight = Spacing.three;
-const likesBottom = postButtonHalf + postSpace + themedTextStyles.small.lineHeight / 2;
-
 /** Emojis are wider and higher than their font size. */
 const emojiSpace = 1.3;
 
@@ -701,15 +688,21 @@ export function emojiStyle(size: number) {
   return { ...square(space), fontSize: size, lineHeight: space };
 }
 
-/** The middle of the emoji is always at the height of the author, no matter how large it is. */
-export function likesPosition(size: number) {
-  const { height } = emojiStyle(size);
-  return { height, bottom: likesBottom - height / 2 };
+/** The likes are next to the number of answers, in the first line of the post. */
+const likesHeight = themedTextStyles.default.lineHeight;
+const likesRight = Spacing.three;
+
+/** As wide as the largest emoji, so that the likes of all posts are exactly below each other. */
+const likesWidth = emojiStyle(Math.max(...LikeDesign.sizes)).width;
+
+/** Makes an emoji as high as the line for the layout, no matter how large it is. So the number is always in the next one. */
+export function emojiInLine(size: number) {
+  return { marginVertical: (likesHeight - emojiStyle(size).height) / 2 };
 }
 
-/** The middle of an emoji of this size on a post of this width and height. */
-export function likesMiddle(size: number, postWidth: number, postHeight: number) {
-  return { x: postWidth - likesRight - emojiStyle(size).width / 2, y: postHeight - likesBottom };
+/** The middle of the likes on a post that is this wide. */
+export function likesMiddle(postWidth: number) {
+  return { x: postWidth - likesRight - likesWidth / 2, y: likesHeight / 2 };
 }
 
 const bigLikeHalf = emojiStyle(LikeDesign.bigSize).width / 2;
@@ -727,11 +720,21 @@ export function bigLikeStart(tap: { x: number; y: number }, postWidth: number) {
 
 export const likeStyles = StyleSheet.create({
   likes: {
-    ...row,
-    gap: Spacing.one,
+    alignItems: 'center',
     position: 'absolute',
+    top: 0,
     right: likesRight,
-    paddingLeft: Spacing.two,
+    width: likesWidth,
+  },
+
+  // Keeps the room for the likes free.
+  nextToLikes: {
+    marginRight: likesWidth + Spacing.one,
+  },
+
+  // May be wider than the emoji above it.
+  numberRoom: {
+    marginHorizontal: -likesRight,
   },
 
   // All digits are equally wide, so nothing moves aside while one of them turns.

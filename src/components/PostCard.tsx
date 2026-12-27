@@ -16,6 +16,7 @@ import {
     Colors,
     feedStyles,
     homeStyles,
+    likeStyles,
     Line,
     ReactionDesign,
     Sizes,
@@ -148,9 +149,6 @@ function PostCard({
 
     const nested = getKind(answered) === 'nested';
 
-    /** How much room the likes need next to the author. */
-    const [likesWidth, setLikesWidth] = useState(0);
-
     return (
         <View>
 
@@ -168,24 +166,19 @@ function PostCard({
                     onLongPress={() => {}}
                     style={[feedStyles.post, nested && feedStyles.nested]}
                 >
-                    <View style={feedStyles.postText}>
-                        <ThemedText style={styles.fill}>
+                    <View style={styles.fill}>
+                        <ThemedText>
                             {post.text}
                         </ThemedText>
 
-                        <ThemedText themeColor="textSecondary">
-                            {answerCount}
+                        <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
+                            {post.authorName}
+                            {answered && nested && <> → <Quote text={answered.text} /></>}
                         </ThemedText>
                     </View>
 
-                    <ThemedText
-                        type="small"
-                        themeColor="textSecondary"
-                        numberOfLines={1}
-                        style={post.likeCount > 0 && { marginRight: likesWidth }}
-                    >
-                        {post.authorName}
-                        {answered && nested && <> → <Quote text={answered.text} /></>}
+                    <ThemedText themeColor="textSecondary" style={post.likeCount > 0 && likeStyles.nextToLikes}>
+                        {answerCount}{post.likeCount > 0 && ' |'}
                     </ThemedText>
                 </Pressable>
             </GestureDetector>
@@ -206,13 +199,7 @@ function PostCard({
 
             <Reactions post={post} onReact={onReact} />
 
-            <Likes
-                ref={likesRef}
-                count={post.likeCount}
-                liked={post.liked}
-                onLike={onLike}
-                onWidthChange={setLikesWidth}
-            />
+            <Likes ref={likesRef} count={post.likeCount} liked={post.liked} onLike={onLike} />
 
         </View>
     );
@@ -244,26 +231,28 @@ function Draft({ answered, below, onSend }: DraftProps) {
     return (
         <>
             <View style={[feedStyles.post, nested && feedStyles.nested]}>
-                <TextInput
-                    value={text}
-                    onChangeText={setText}
-                    placeholder="Your answer"
-                    placeholderTextColor={Colors.textSecondary}
-                    maxLength={MAX_POST_LENGTH}
-                    autoFocus
-                    multiline
-                    // The enter key sends the answer.
-                    submitBehavior="submit"
-                    returnKeyType="send"
-                    onSubmitEditing={handleSend}
-                    style={feedStyles.draftInput}
-                />
+                <View style={styles.fill}>
+                    <TextInput
+                        value={text}
+                        onChangeText={setText}
+                        placeholder="Your answer"
+                        placeholderTextColor={Colors.textSecondary}
+                        maxLength={MAX_POST_LENGTH}
+                        autoFocus
+                        multiline
+                        // The enter key sends the answer.
+                        submitBehavior="submit"
+                        returnKeyType="send"
+                        onSubmitEditing={handleSend}
+                        style={feedStyles.draftInput}
+                    />
 
-                {nested && (
-                    <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
-                        → <Quote text={answered.text} />
-                    </ThemedText>
-                )}
+                    {nested && (
+                        <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
+                            → <Quote text={answered.text} />
+                        </ThemedText>
+                    )}
+                </View>
             </View>
 
             <PostEnd below={below}>
