@@ -10,6 +10,7 @@ import { ReadingMode } from '@/components/ReadingMode';
 import { useReadingMode } from '@/hooks/use-reading-mode';
 import { useTilt } from '@/hooks/use-tilt';
 import { Appstyles, ICON_FONT } from '@/styles/theme';
+import '@/utils/saved-data';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -26,7 +27,7 @@ export default function RootLayout() {
     // These pages are opened from the feed or the profile, so both are closed.
     else if (pathname.startsWith('/feed_pages/') || pathname.startsWith('/profile_pages/')) router.dismiss(2);
     else router.push('/feed_screen');
-  }, !reading);
+  }, !reading && pathname !== '/'); // Not during the greeting.
 
   // Only a text that appears after its font was loaded is shown in it.
   const [fontLoaded, fontError] = useFonts({ [ICON_FONT]: require('lucide-static/font/lucide.ttf') });

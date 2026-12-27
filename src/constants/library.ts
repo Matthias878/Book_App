@@ -26,121 +26,6 @@ export type Library = {
 };
 
 // --------------------------------------------------
-// Initial libraries
-// --------------------------------------------------
-
-/** The shelf every library starts with. It has the id of its library. */
-function standardShelf(libraryId: string, books: Book[] = []): Shelf {
-    return { id: libraryId, name: 'Shelf 1', open: true, books };
-}
-
-export const LIBRARIES: Library[] = [
-    {
-        id: 'fiction',
-        name: 'Fiction',
-        shelves: [
-            standardShelf('fiction', [
-                { id: '1', title: 'Normal People', author: 'Sally Rooney', status: 'sharable' },
-                { id: '2', title: 'A Man Called Ove', author: 'Fredrik Backman', status: 'sharable' },
-                { id: '3', title: 'Never Let Me Go', author: 'Kazuo Ishiguro', status: 'reading' },
-                { id: '4', title: 'The Kite Runner', author: 'Khaled Hosseini', status: 'to-read' },
-                { id: '5', title: 'Where the Crawdads Sing', author: 'Delia Owens', status: 'to-read' },
-            ]),
-            {
-                id: 'fantasy',
-                name: 'Fantasy',
-                open: true,
-                books: [
-                    { id: '6', title: 'The Hobbit', author: 'J. R. R. Tolkien', status: 'sharable' },
-                    { id: '7', title: 'Piranesi', author: 'Susanna Clarke', status: 'sharable' },
-                    { id: '8', title: 'The Night Circus', author: 'Erin Morgenstern', status: 'reading' },
-                    { id: '9', title: 'A Wizard of Earthsea', author: 'Ursula K. Le Guin', status: 'to-read' },
-                    { id: '10', title: 'The Name of the Wind', author: 'Patrick Rothfuss', status: 'to-read' },
-                    { id: '11', title: 'The Final Empire', author: 'Brandon Sanderson', status: 'to-read' },
-                ],
-            },
-            {
-                id: 'mythology',
-                name: 'Mythology',
-                open: true,
-                books: [
-                    { id: '12', title: 'Circe', author: 'Madeline Miller', status: 'sharable' },
-                    { id: '13', title: 'The Song of Achilles', author: 'Madeline Miller', status: 'sharable' },
-                    { id: '14', title: 'Mythos', author: 'Stephen Fry', status: 'reading' },
-                    { id: '15', title: 'Norse Mythology', author: 'Neil Gaiman', status: 'to-read' },
-                    { id: '16', title: 'The Penelopiad', author: 'Margaret Atwood', status: 'to-read' },
-                ],
-            },
-        ],
-    },
-    {
-        id: 'reading',
-        name: 'Reading now',
-        shelves: [
-            standardShelf('reading', [
-                { id: '17', title: 'Project Hail Mary', author: 'Andy Weir', status: 'reading' },
-                { id: '18', title: 'Klara and the Sun', author: 'Kazuo Ishiguro', status: 'reading' },
-                { id: '19', title: 'Sapiens', author: 'Yuval Noah Harari', status: 'reading' },
-            ]),
-        ],
-    },
-    {
-        id: 'classics',
-        name: 'Classics',
-        shelves: [
-            standardShelf('classics', [
-                { id: '20', title: 'Pride and Prejudice', author: 'Jane Austen', status: 'sharable' },
-                { id: '21', title: 'Frankenstein', author: 'Mary Shelley', status: 'sharable' },
-                { id: '22', title: 'Jane Eyre', author: 'Charlotte Brontë', status: 'reading' },
-                { id: '23', title: 'The Picture of Dorian Gray', author: 'Oscar Wilde', status: 'to-read' },
-                { id: '24', title: 'Dracula', author: 'Bram Stoker', status: 'to-read' },
-            ]),
-            {
-                id: 'german-classics',
-                name: 'German classics',
-                open: true,
-                books: [
-                    { id: '25', title: 'Faust', author: 'Johann Wolfgang von Goethe', status: 'sharable' },
-                    { id: '26', title: 'The Trial', author: 'Franz Kafka', status: 'reading' },
-                    { id: '27', title: 'Buddenbrooks', author: 'Thomas Mann', status: 'to-read' },
-                ],
-            },
-            {
-                id: 'russian-classics',
-                name: 'Russian classics',
-                open: true,
-                books: [
-                    { id: '28', title: 'Crime and Punishment', author: 'Fyodor Dostoevsky', status: 'sharable' },
-                    { id: '29', title: 'Anna Karenina', author: 'Leo Tolstoy', status: 'to-read' },
-                    { id: '30', title: 'The Master and Margarita', author: 'Mikhail Bulgakov', status: 'to-read' },
-                ],
-            },
-        ],
-    },
-    {
-        id: 'to-read',
-        name: 'To read',
-        shelves: [
-            standardShelf('to-read', [
-                { id: '31', title: 'Babel', author: 'R. F. Kuang', status: 'to-read' },
-                { id: '32', title: 'Beloved', author: 'Toni Morrison', status: 'to-read' },
-                { id: '33', title: 'Pachinko', author: 'Min Jin Lee', status: 'to-read' },
-            ]),
-            {
-                id: 'non-fiction',
-                name: 'Non-fiction',
-                open: true,
-                books: [
-                    { id: '34', title: 'Educated', author: 'Tara Westover', status: 'to-read' },
-                    { id: '35', title: 'Thinking, Fast and Slow', author: 'Daniel Kahneman', status: 'to-read' },
-                    { id: '36', title: 'A Short History of Nearly Everything', author: 'Bill Bryson', status: 'to-read' },
-                ],
-            },
-        ],
-    },
-];
-
-// --------------------------------------------------
 // Library state
 // --------------------------------------------------
 
@@ -150,9 +35,10 @@ type LibraryState = {
     active: { libraryId: string; shelfId?: string };
 };
 
+// Stays empty until the greeting creates the first library.
 let state: LibraryState = {
-    libraries: LIBRARIES,
-    active: { libraryId: LIBRARIES[0]?.id ?? '' },
+    libraries: [],
+    active: { libraryId: '' },
 };
 
 /**
@@ -204,6 +90,21 @@ export function countBooks(library: Library) {
 /** The books of all libraries, in the order they are shown. */
 export function getAllBooks(libraries: Library[]) {
     return libraries.flatMap(library => library.shelves).flatMap(shelf => shelf.books);
+}
+
+/** The shelf every library starts with. It has the id of its library. */
+function standardShelf(libraryId: string): Shelf {
+    return { id: libraryId, name: 'Shelf 1', open: true, books: [] };
+}
+
+/** Brings back the libraries that were saved on this device. */
+export function restoreLibraries(saved: Library[]) {
+    state = {
+        libraries: saved,
+        active: { libraryId: saved[0]?.id ?? '' },
+    };
+
+    notifyLibraries();
 }
 
 export function createLibrary(name: string) {

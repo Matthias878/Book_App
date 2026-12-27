@@ -404,6 +404,50 @@ export const Appstyles = StyleSheet.create({
 });
 
 // ============================================================
+// HUGA
+// ============================================================
+
+const mascotSize = 128;
+const eyeSize = mascotSize / 10;
+
+export const hugaStyles = StyleSheet.create({
+  content: {
+    flexGrow: 1,
+    gap: Spacing.three,
+    paddingTop: Spacing.four,
+    paddingBottom: Spacing.three,
+    paddingHorizontal: Spacing.four,
+  },
+
+  mascot: {
+    ...row,
+    ...square(mascotSize),
+    justifyContent: 'center',
+    gap: 2 * eyeSize,
+    alignSelf: 'center',
+    borderRadius: Radius.round,
+    backgroundColor: Colors.backgroundShifted,
+  },
+
+  eye: {
+    ...square(eyeSize),
+    borderRadius: Radius.round,
+    backgroundColor: Colors.text,
+  },
+
+  bubble: {
+    padding: Spacing.three,
+    borderWidth: lineWidth,
+    borderColor: Colors.text,
+    borderRadius: Radius.small,
+  },
+
+  untyped: {
+    color: 'transparent',
+  },
+});
+
+// ============================================================
 // HOME SCREEN
 // ============================================================
 

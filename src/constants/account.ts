@@ -12,10 +12,10 @@ export type Account = Profile & {
     email: string;
 };
 
-/** Stands in for the user while nobody is logged in. */
-const GUEST: Profile = { name: 'Me', handle: 'me' };
+/** Who the user is while nobody is logged in, as told in the greeting. */
+let guest: Profile = { name: 'Me', handle: 'me' };
 
-// Only the backend changes it. Like the libraries, this resets when the app reloads.
+// Only the backend changes it. This resets when the app reloads.
 let account: Account | null = null;
 
 const listeners = new Set<() => void>();
@@ -30,16 +30,29 @@ export function getAccount() {
     return account;
 }
 
+export function getGuest() {
+    return guest;
+}
+
 export function getProfile(): Profile {
-    return account ?? GUEST;
+    return account ?? guest;
+}
+
+function notifyAccount() {
+    listeners.forEach(listener => listener());
 }
 
 export function setAccount(next: Account | null) {
     account = next;
-    listeners.forEach(listener => listener());
+    notifyAccount();
 }
 
-/** Turns what was typed into a handle: small letters, numbers and underscores. */
+export function setGuest(next: Profile) {
+    guest = next;
+    notifyAccount();
+}
+
+/** Turns what was typed into a handle: small letters without accents, numbers and underscores. */
 export function toHandle(text: string) {
-    return text.toLowerCase().replace(/[^a-z0-9_]/g, '');
+    return text.normalize('NFD').toLowerCase().replace(/ß/g, 'ss').replace(/[^a-z0-9_]/g, '');
 }

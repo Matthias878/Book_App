@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { logIn, signUp } from '@/backend/api';
 import { FormField, FormScreen } from '@/components/FormScreen';
 import { ProfileFields } from '@/components/ProfileFields';
+import { getProfile } from '@/constants/account';
 import { useSubmit } from '@/hooks/use-submit';
 
 /** Logs in, or creates an account first. */
@@ -12,7 +13,7 @@ export default function LogInScreen() {
   const [isNew, setIsNew] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [profile, setProfile] = useState({ name: '', handle: '' });
+  const [profile, setProfile] = useState(getProfile);
   const { loading, error, clearError, submit } = useSubmit();
 
   const address = email.trim();

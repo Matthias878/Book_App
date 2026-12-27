@@ -6,8 +6,10 @@ import {
     Easing,
     type GestureResponderEvent,
     StyleSheet,
+    useWindowDimensions,
     View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, {
     Circle,
     Defs,
@@ -79,7 +81,6 @@ type Labels =
     | Record<'up' | 'down', string>;
 
 type Props = {
-    center: Position;
     /** The text of each direction that can be chosen. */
     labels?: Labels;
     onSelect: (selection: RadialMenuSelection) => void;
@@ -288,10 +289,18 @@ function SectorLabel({ direction, label }: { direction: Sector; label: string })
 // --------------------------------------------------
 
 export function RadialMenu({
-    center,
     labels = LIBRARY_LABELS,
     onSelect,
 }: Props) {
+    const { width, height } = useWindowDimensions();
+    const { bottom } = useSafeAreaInsets();
+
+    /** The same place on every screen. The opened menu has to fit below it. */
+    const center: Position = {
+        x: width / 2,
+        y: Math.min(height * 0.8, height - bottom - MENU_RADIUS),
+    };
+
     const sectors = Object.keys(labels) as Sector[];
     const halfSpan = 180 / sectors.length;
     const separators = createSeparators(sectors, halfSpan);

@@ -1,10 +1,10 @@
 // path: src/app/feed_screen.tsx
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { Alert, useWindowDimensions, View } from 'react-native';
+import { Alert, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSharedValue } from 'react-native-reanimated';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PostList } from '@/components/PostCard';
 import { ProfileGestures } from '@/components/ProfileGestures';
@@ -16,11 +16,7 @@ import type { Post } from '@/constants/post';
 import { changeLike } from '@/utils/likes';
 import { changeReaction } from '@/utils/reactions';
 
-import {
-  RadialMenuDesign,
-  Appstyles as styles,
-  ThemedText,
-} from '@/styles/theme';
+import { Appstyles as styles, ThemedText } from '@/styles/theme';
 
 const MENU_LABELS = {
     left: 'Scan\nfriendcode',
@@ -32,9 +28,6 @@ const MENU_LABELS = {
 // --------------------------------------------------
 
 export default function FeedScreen() {
-    const { width, height } = useWindowDimensions();
-    const { bottom } = useSafeAreaInsets();
-
     /** Is null until the posts were loaded for the first time. */
     const [posts, setPosts] = useState<Post[] | null>(null);
     const [hasError, setHasError] = useState(false);
@@ -106,16 +99,6 @@ export default function FeedScreen() {
     }
 
     // ------------------------------------------------
-    // Menu position
-    // ------------------------------------------------
-
-    // The same place as on the library screen.
-    const menuCenter = {
-        x: width / 2,
-        y: Math.min(height * 0.8, height - bottom - RadialMenuDesign.radius),
-    };
-
-    // ------------------------------------------------
     // Menu selection
     // ------------------------------------------------
 
@@ -163,7 +146,6 @@ export default function FeedScreen() {
             {/* Plus menu */}
 
             <RadialMenu
-                center={menuCenter}
                 labels={MENU_LABELS}
                 onSelect={handleMenuSelect}
             />
