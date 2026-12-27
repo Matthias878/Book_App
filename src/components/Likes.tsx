@@ -1,9 +1,29 @@
 // path: src/components/Likes.tsx
-import { useEffect, useEffectEvent, useImperativeHandle, useState, type Ref } from 'react';
-import { Animated, Easing, Platform, Pressable, Text, View } from 'react-native';
+import {
+    createContext,
+    use,
+    useEffect,
+    useEffectEvent,
+    useImperativeHandle,
+    useRef,
+    useState,
+    type ComponentRef,
+    type Ref,
+} from 'react';
+import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View, type ViewProps } from 'react-native';
 
 import { LIKE } from '@/constants/post';
-import { emojiStyle, LikeDesign, likesPosition, likeStyles, ThemedText, wayToLikes } from '@/styles/theme';
+import {
+    Appstyles,
+    bigLikeStart,
+    emojiStyle,
+    LikeDesign,
+    likesMiddle,
+    likesPosition,
+    likeStyles,
+    ThemedText,
+} from '@/styles/theme';
+import type { Point } from '@/utils/honeycomb';
 import { getLikeStep } from '@/utils/likes';
 
 // Like the jiggling, the animations change the views directly, without a new layout for every frame.
@@ -16,8 +36,8 @@ const { sizes, bigSize, numberHeight, pop, stay, land, turn, numberStays } = Lik
 // --------------------------------------------------
 
 export type LikesHandle = {
-    /** Adds the like of the user. If there is one already, it is only shown again. */
-    like: () => void;
+    /** Adds the like of the user. If there is one already, it is only shown again. Starts at the tap on the screen. */
+    like: (tap: Point) => void;
 };
 
 type LikesProps = {
@@ -31,15 +51,16 @@ type LikesProps = {
 /** Gets larger with the number of likes, which is only shown for a moment. */
 export function Likes({ ref, count, liked, onLike }: LikesProps) {
     /** The big 🥰 while it can be seen. A new `id` starts it again. */
-    const [flight, setFlight] = useState<{ id: number; isNew: boolean } | null>(null);
+    const [flight, setFlight] = useState<{ id: number; isNew: boolean; tap?: Point } | null>(null);
     const [number, setNumber] = useState<'hidden' | 'still' | 'turning'>('hidden');
 
     /** A new like is only added to the others once it lands there. */
     const landing = liked && !!flight?.isNew;
     const landedCount = landing ? count - 1 : count;
 
-    function like() {
-        setFlight({ id: (flight?.id ?? 0) + 1, isNew: landing || !liked });
+    /** Without a tap on the post, it starts right at the likes. */
+    function like(tap?: Point) {
+        setFlight({ id: (flight?.id ?? 0) + 1, isNew: landing || !liked, tap });
         setNumber('still');
         if (!liked) onLike(true);
     }
@@ -97,7 +118,14 @@ export function Likes({ ref, count, liked, onLike }: LikesProps) {
                 </Pressable>
             )}
 
-            {flight && <BigLike key={flight.id} endSize={sizes[getLikeStep(count)]} onLanded={handleLanded} />}
+            {flight && (
+                <BigLike
+                    key={flight.id}
+                    tap={flight.tap}
+                    endSize={sizes[getLikeStep(count)]}
+                    onLanded={handleLanded}
+                />
+            )}
         </>
     );
 }
@@ -153,24 +181,61 @@ function TurningNumber({ to }: { to: number }) {
 // Big like
 // --------------------------------------------------
 
+const LiftRow = createContext<(lifted: boolean) => void>(() => {});
+
+/** A row of a list with likes. Lies above the next one while a big 🥰 may reach out of it. */
+export function LikeRow({ style, onLayout, onFocusCapture, children }: ViewProps) {
+    const [lifted, setLifted] = useState(false);
+
+    return (
+        <LiftRow value={setLifted}>
+            <View
+                onLayout={onLayout}
+                onFocusCapture={onFocusCapture}
+                style={[style, lifted && likeStyles.liftedRow]}
+            >
+                {children}
+            </View>
+        </LiftRow>
+    );
+}
+
 type BigLikeProps = {
     /** The size of the likes it lands on. */
     endSize: number;
     onLanded: () => void;
 };
 
-/** Pops up in the middle of the post, then shrinks and lands exactly on the likes. */
-function BigLike(props: BigLikeProps) {
-    const [box, setBox] = useState<{ width: number; height: number } | null>(null);
+/** Pops up where the post was tapped, then shrinks and lands exactly on the likes. */
+function BigLike({ tap, ...props }: BigLikeProps & { tap?: Point }) {
+    const postRef = useRef<ComponentRef<typeof View>>(null);
+    /** Both ends of its way on the post. */
+    const [way, setWay] = useState<{ start: Point; end: Point } | null>(null);
+    const liftRow = use(LiftRow);
+
+    useEffect(() => {
+        liftRow(true);
+        return () => liftRow(false);
+    }, [liftRow]);
+
+    function findWay() {
+        postRef.current?.measure((_x, _y, width, _height, left, top) => {
+            const end = likesMiddle(width);
+            const start = bigLikeStart(tap ? { x: tap.x - left, y: tap.y - top } : end, width);
+
+            // The post may change on the way.
+            setWay(way => way ?? { start, end });
+        });
+    }
 
     return (
-        <View style={likeStyles.bigLike} onLayout={event => setBox(event.nativeEvent.layout)}>
-            {box && <FlyingLike {...props} way={wayToLikes(box.width, box.height)} />}
+        <View ref={postRef} onLayout={findWay} style={[StyleSheet.absoluteFill, Appstyles.noTouches]}>
+            {way && <FlyingLike {...props} {...way} />}
         </View>
     );
 }
 
-function FlyingLike({ endSize, onLanded, way }: BigLikeProps & { way: { x: number; y: number } }) {
+function FlyingLike({ endSize, onLanded, start, end }: BigLikeProps & { start: Point; end: Point }) {
     const [popped] = useState(() => new Animated.Value(0));
     const [landed] = useState(() => new Animated.Value(0));
     const handleLanded = useEffectEvent(onLanded);
@@ -189,19 +254,21 @@ function FlyingLike({ endSize, onLanded, way }: BigLikeProps & { way: { x: numbe
         return () => animation.stop();
     }, [popped, landed]);
 
-    const to = (end: number, start = 0) => landed.interpolate({ inputRange: [0, 1], outputRange: [start, end] });
+    const change = (from: number, to: number) => landed.interpolate({ inputRange: [0, 1], outputRange: [from, to] });
 
     return (
         <Animated.Text
             allowFontScaling={false}
             style={[
                 likeStyles.emoji,
-                emojiStyle(bigSize),
+                likeStyles.bigLike,
                 {
+                    left: start.x,
+                    top: start.y,
                     transform: [
-                        { translateX: to(way.x) },
-                        { translateY: to(way.y) },
-                        { scale: Animated.multiply(popped, to(endSize / bigSize, 1)) },
+                        { translateX: change(0, end.x - start.x) },
+                        { translateY: change(0, end.y - start.y) },
+                        { scale: Animated.multiply(popped, change(1, endSize / bigSize)) },
                     ],
                 },
             ]}

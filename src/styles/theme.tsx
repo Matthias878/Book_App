@@ -657,9 +657,22 @@ export function likesPosition(size: number) {
   return { height, top: likesTop - height / 2, right: likesRight - height / 2 };
 }
 
-/** The way from the middle of a post to its likes. `width` and `height` are those of its box. */
-export function wayToLikes(width: number, height: number) {
-  return { x: width / 2 - likesRight, y: likesTop + postButtonHalf - height / 2 };
+/** The middle of the likes on a post that is this wide. */
+export function likesMiddle(postWidth: number) {
+  return { x: postWidth - likesRight, y: likesTop };
+}
+
+const bigLikeHalf = emojiStyle(LikeDesign.bigSize).width / 2;
+
+/** The top of the list, as seen from the first post. */
+const listTop = -postButtonHalf - homeStyles.bookList.paddingTop;
+
+/** The big 🥰 starts at the tap, but not so close to the sides or the top of the list that it would be cut off. */
+export function bigLikeStart(tap: { x: number; y: number }, postWidth: number) {
+  return {
+    x: Math.min(Math.max(tap.x, bigLikeHalf), postWidth - bigLikeHalf),
+    y: Math.max(tap.y, listTop + bigLikeHalf),
+  };
 }
 
 export const likeStyles = StyleSheet.create({
@@ -697,15 +710,16 @@ export const likeStyles = StyleSheet.create({
     opacity: 0.45,
   },
 
-  // As large as the box around the post, whose lines are half a button away from its edges.
+  // Its middle lies on the point it is placed at.
   bigLike: {
-    ...centered,
+    ...emojiStyle(LikeDesign.bigSize),
     position: 'absolute',
-    top: -postButtonHalf,
-    bottom: postButtonHalf,
-    left: 0,
-    right: 0,
-    pointerEvents: 'none',
+    margin: -bigLikeHalf,
+  },
+
+  // Above the rows next to it.
+  liftedRow: {
+    zIndex: 1,
   },
 });
 
