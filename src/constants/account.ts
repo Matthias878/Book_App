@@ -1,10 +1,20 @@
 // path: src/constants/account.ts
+import type { Book } from '@/constants/book';
+import type { Library } from '@/constants/library';
 
 /** What everyone can see of a user. */
 export type Profile = {
     name: string;
     /** Without the @. No two users have the same one. */
     handle: string;
+};
+
+/** Everything a profile shows. */
+export type User = Profile & {
+    libraries: Library[];
+    readingDays: Date[];
+    /** Newest first. */
+    recentBooks: Book[];
 };
 
 /** The user who is logged in. */

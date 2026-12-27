@@ -1,9 +1,18 @@
 // The only file that will talk to the backend.
 // For now it returns dummy posts and keeps dummy accounts, which reset when the app reloads.
 import type { Post } from '@/constants/post';
-import { getAccount, getProfile, setAccount, setGuest, type Account, type Profile } from '../constants/account.ts';
+import {
+  getAccount,
+  getProfile,
+  setAccount,
+  setGuest,
+  type Account,
+  type Profile,
+  type User,
+} from '../constants/account.ts';
 import { changeLike } from '../utils/likes.ts';
 import { changeReaction } from '../utils/reactions.ts';
+import { dummyUsers } from './dummy-users.ts';
 
 // Ends the name on everything that is published automatically.
 const ACTIVITY_SUFFIX = '-activity';
@@ -13,6 +22,7 @@ let dummyPosts: Post[] = [
   {
     id: '6',
     authorName: 'Ben',
+    authorHandle: 'ben_and_coffee',
     text: 'Does anyone know a good place for coffee?',
     createdAt: '2026-12-24T12:30:00.000Z',
     likeCount: 3,
@@ -23,6 +33,7 @@ let dummyPosts: Post[] = [
   {
     id: '5',
     authorName: 'Clara',
+    authorHandle: 'clara_b',
     text: 'Then I should finally start it.',
     createdAt: '2026-12-24T11:50:00.000Z',
     answerTo: '4',
@@ -34,6 +45,7 @@ let dummyPosts: Post[] = [
   {
     id: '4',
     authorName: 'Anna',
+    authorHandle: 'anna_reads',
     text: 'Dune, for the third time.',
     createdAt: '2026-12-24T11:45:00.000Z',
     answerTo: '3',
@@ -45,6 +57,7 @@ let dummyPosts: Post[] = [
   {
     id: '3',
     authorName: 'Clara',
+    authorHandle: 'clara_b',
     text: 'Nice to see you here. What are you reading at the moment?',
     createdAt: '2026-12-24T11:20:00.000Z',
     answerTo: '1',
@@ -56,6 +69,7 @@ let dummyPosts: Post[] = [
   {
     id: '2',
     authorName: 'Ben',
+    authorHandle: 'ben_and_coffee',
     text: 'Welcome, Anna!',
     createdAt: '2026-12-24T10:05:00.000Z',
     answerTo: '1',
@@ -67,6 +81,7 @@ let dummyPosts: Post[] = [
   {
     id: '1',
     authorName: 'Anna',
+    authorHandle: 'anna_reads',
     text: 'Hello world, this is the first post!',
     createdAt: '2026-12-24T10:00:00.000Z',
     likeCount: 240,
@@ -89,7 +104,8 @@ let dummyAccounts: (Account & { password: string })[] = [];
 
 // Fails if someone else has the handle.
 function checkHandle(handle: string, email?: string) {
-  if (dummyAccounts.some(account => account.handle === handle && account.email !== email)) {
+  const others = [...dummyUsers, ...dummyAccounts.filter(account => account.email !== email)];
+  if (others.some(other => other.handle === handle)) {
     throw new Error(`@${handle} is already taken`);
   }
 }
@@ -132,6 +148,18 @@ export async function saveProfile(profile: Profile): Promise<void> {
 
   dummyAccounts = dummyAccounts.map(account => (account.email === email ? { ...account, ...profile } : account));
   setAccount({ ...profile, email });
+}
+
+// --------------------------------------------------
+// Other users
+// --------------------------------------------------
+
+export async function getUser(handle: string): Promise<User> {
+  await wait();
+  const user = dummyUsers.find(user => user.handle === handle);
+  if (!user) throw new Error(`There is no @${handle}`);
+
+  return user;
 }
 
 // --------------------------------------------------
