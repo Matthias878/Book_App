@@ -9,7 +9,7 @@ const POSTS = [
     { id: '3', answerTo: '2' },
     { id: '2', answerTo: '1' },
     { id: '1' },
-].map(post => ({ ...post, authorName: 'Anna', text: 'Hello', createdAt: '2026-12-24T10:00:00.000Z', likeCount: 0, liked: false }));
+].map(post => ({ ...post, authorName: 'Anna', text: 'Hello', createdAt: '2026-12-24T10:00:00.000Z', likeCount: 0, liked: false, reactions: {} }));
 
 /** Each row as `id`, or as `id>answered id`. */
 function show(openIds: string[]) {

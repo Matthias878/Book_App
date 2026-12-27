@@ -1,10 +1,12 @@
 // path: src/components/PostCard.tsx
 import SendHorizontal from 'lucide-react-native/icons/send-horizontal';
-import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode, type RefObject } from 'react';
 import { FlatList, Keyboard, KeyboardAvoidingView, Pressable, TextInput, View } from 'react-native';
+import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 
 import { BouncyScrollView } from '@/components/BouncyScrollView';
 import { Likes, type LikesHandle } from '@/components/Likes';
+import { Reactions, type ReactionPickerHandle } from '@/components/Reactions';
 import { QuillIcon } from '@/components/UI/quill_icon';
 import { MAX_POST_LENGTH, type Post } from '@/constants/post';
 import { useDoublePress } from '@/hooks/use-double-press';
@@ -13,6 +15,7 @@ import {
     feedStyles,
     homeStyles,
     Line,
+    ReactionDesign,
     Sizes,
     Appstyles as styles,
     ThemedText,
@@ -28,6 +31,10 @@ type PostListProps = {
     posts: Post[];
     onAnswer: (text: string, answerTo: string) => void;
     onLike: (id: string, liked: boolean) => void;
+    /** Adds the reaction of the user, or takes it back if it is the same one. */
+    onReact: (id: string, emoji: string) => void;
+    /** Opens when a post is held. */
+    reactionPicker: RefObject<ReactionPickerHandle | null>;
 };
 
 /** A post in the feed, a direct answer to it, or an answer to an answer, no matter how deep. */
@@ -88,11 +95,35 @@ type PostCardProps = FeedRow & {
     /** Is missing while the answer is being written. */
     onAnswer?: () => void;
     onLike: (liked: boolean) => void;
-};
+    onReact: (emoji: string) => void;
+} & Pick<PostListProps, 'reactionPicker'>;
 
-function PostCard({ post, answered, answerCount, open, below, onToggle, onAnswer, onLike }: PostCardProps) {
+function PostCard({
+    post,
+    answered,
+    answerCount,
+    open,
+    below,
+    onToggle,
+    onAnswer,
+    onLike,
+    onReact,
+    reactionPicker,
+}: PostCardProps) {
     const likesRef = useRef<LikesHandle>(null);
     const press = useDoublePress(onToggle, () => likesRef.current?.like());
+
+    // The finger that holds the post can go on to an emoji without letting go.
+    const hold = usePanGesture({
+        runOnJS: true,
+        activateAfterLongPress: ReactionDesign.hold,
+        shouldCancelWhenOutside: false,
+        onActivate: ({ absoluteY }) => reactionPicker.current?.open(post, absoluteY),
+        onUpdate: ({ absoluteX, absoluteY }) => reactionPicker.current?.move(absoluteX, absoluteY),
+        onDeactivate: ({ absoluteX, absoluteY, canceled }) => {
+            if (!canceled) reactionPicker.current?.letGo(absoluteX, absoluteY);
+        },
+    });
 
     const nested = getKind(answered) === 'nested';
 
@@ -103,29 +134,36 @@ function PostCard({ post, answered, answerCount, open, below, onToggle, onAnswer
                 <View style={[homeStyles.closedShelfSides, feedStyles.closedPostSides]} />
             )}
 
-            <Pressable
-                accessibilityRole="button"
-                accessibilityState={{ expanded: open }}
-                onPress={press}
-                style={[feedStyles.post, nested && feedStyles.nested]}
-            >
-                <View style={styles.fill}>
-                    <ThemedText>
-                        {post.text}
-                    </ThemedText>
+            <GestureDetector gesture={hold}>
+                <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ expanded: open }}
+                    onPress={press}
+                    // On web, letting go would otherwise also count as a press.
+                    delayLongPress={ReactionDesign.hold}
+                    onLongPress={() => {}}
+                    style={[feedStyles.post, nested && feedStyles.nested]}
+                >
+                    <View style={styles.fill}>
+                        <ThemedText>
+                            {post.text}
+                        </ThemedText>
 
-                    <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
-                        {post.authorName}
-                        {answered && nested && <> → <Quote text={answered.text} /></>}
-                    </ThemedText>
-                </View>
+                        <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
+                            {post.authorName}
+                            {answered && nested && <> → <Quote text={answered.text} /></>}
+                        </ThemedText>
+                    </View>
 
-                <ThemedText themeColor="textSecondary">
-                    {answerCount}
-                </ThemedText>
-            </Pressable>
+                    <ThemedText themeColor="textSecondary">
+                        {answerCount}
+                    </ThemedText>
+                </Pressable>
+            </GestureDetector>
 
             <PostEnd below={below}>
+                <Reactions post={post} onReact={onReact} />
+
                 {onAnswer && (
                     <Pressable
                         accessibilityRole="button"
@@ -219,7 +257,7 @@ function Draft({ answered, below, onSend }: DraftProps) {
 // Public post list component
 // --------------------------------------------------
 
-export function PostList({ posts, onAnswer, onLike }: PostListProps) {
+export function PostList({ posts, onAnswer, onLike, onReact, reactionPicker }: PostListProps) {
     const [openIds, setOpenIds] = useState<string[]>([]);
     /** The post that is being answered. */
     const [answeringId, setAnsweringId] = useState<string | null>(null);
@@ -278,6 +316,8 @@ export function PostList({ posts, onAnswer, onLike }: PostListProps) {
                     onToggle={() => toggle(post.id)}
                     onAnswer={answering ? undefined : () => startDraft(post.id)}
                     onLike={liked => onLike(post.id, liked)}
+                    onReact={emoji => onReact(post.id, emoji)}
+                    reactionPicker={reactionPicker}
                 />
 
                 {answering && (

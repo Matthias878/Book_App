@@ -1,17 +1,19 @@
 // path: src/app/feed_screen.tsx
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Alert, useWindowDimensions, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PostList } from '@/components/PostCard';
 import { ProfileGestures } from '@/components/ProfileGestures';
+import { ReactionPicker, type ReactionPickerHandle } from '@/components/Reactions';
 import { RadialMenu, type RadialMenuSelection } from '@/components/UI/radial_menu';
 
-import { createPost, getPosts, sendLike, sendPost } from '@/backend/api';
+import { createPost, getPosts, sendLike, sendPost, sendReaction } from '@/backend/api';
 import type { Post } from '@/constants/post';
 import { changeLike } from '@/utils/likes';
+import { changeReaction } from '@/utils/reactions';
 
 import {
   RadialMenuDesign,
@@ -35,6 +37,7 @@ export default function FeedScreen() {
     /** Is null until the posts were loaded for the first time. */
     const [posts, setPosts] = useState<Post[] | null>(null);
     const [hasError, setHasError] = useState(false);
+    const reactionPicker = useRef<ReactionPickerHandle>(null);
 
     // ------------------------------------------------
     // Load posts
@@ -83,6 +86,24 @@ export default function FeedScreen() {
     }
 
     // ------------------------------------------------
+    // React
+    // ------------------------------------------------
+
+    async function handleReact(id: string, emoji: string) {
+        const before = posts?.find(post => post.id === id)?.reaction;
+        // The same emoji again takes the reaction back.
+        const reaction = emoji === before ? undefined : emoji;
+
+        setPosts(posts => posts && changeReaction(posts, id, reaction));
+
+        try {
+            await sendReaction(id, reaction);
+        } catch {
+            setPosts(posts => posts && changeReaction(posts, id, before));
+        }
+    }
+
+    // ------------------------------------------------
     // Menu position
     // ------------------------------------------------
 
@@ -118,7 +139,13 @@ export default function FeedScreen() {
                     {/* Posts */}
 
                     {posts ? (
-                        <PostList posts={posts} onAnswer={handleAnswer} onLike={handleLike} />
+                        <PostList
+                            posts={posts}
+                            onAnswer={handleAnswer}
+                            onLike={handleLike}
+                            onReact={handleReact}
+                            reactionPicker={reactionPicker}
+                        />
                     ) : (
                         <View style={styles.centeredScreen}>
                             <ThemedText type="small" themeColor="textSecondary">
@@ -137,6 +164,10 @@ export default function FeedScreen() {
                 labels={MENU_LABELS}
                 onSelect={handleMenuSelect}
             />
+
+            {/* Above the plus menu, as a post below it can be held, too */}
+
+            <ReactionPicker ref={reactionPicker} onReact={handleReact} />
 
         </GestureHandlerRootView>
     );

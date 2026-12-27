@@ -108,6 +108,17 @@ const selectedSurface = {
   borderRadius: Radius.small,
 } as const;
 
+/** What floats above the darkened screen. */
+const floatingSurface = {
+  backgroundColor: Colors.backgroundShifted,
+  borderWidth: StyleSheet.hairlineWidth,
+  borderColor: ExtraColors.panelBorder,
+  shadowColor: ExtraColors.black,
+  shadowOpacity: 0.35,
+  shadowRadius: 16,
+  shadowOffset: { width: 0, height: 8 },
+} as const;
+
 /** Text and buttons on the camera picture. */
 const cameraSurface = {
   paddingVertical: Spacing.twoAndHalf,
@@ -679,6 +690,85 @@ export const likeStyles = StyleSheet.create({
 });
 
 // ============================================================
+// REACTIONS
+// ============================================================
+
+export const ReactionDesign = {
+  /** More of them would not fit between the button and the likes of the post below. */
+  maxShown: 4,
+
+  // The emojis to choose from
+  pickerMargin: Spacing.two,
+  pickerPadding: Spacing.one,
+  /** On most phones, the last emoji is cut off, which shows that there are more. */
+  optionSize: 44,
+  /** Distance of the emojis from the finger, so that it doesn't hide them. */
+  fingerGap: 40,
+  /** How far above or below the emojis the finger still chooses one. */
+  fingerSlop: 16,
+
+  // Milliseconds
+  hold: 400,
+  open: 60,
+  close: 150,
+} as const;
+
+export const reactionStyles = StyleSheet.create({
+  // To the right of the button. Hides the line they lie on.
+  reactions: {
+    position: 'absolute',
+    left: '50%',
+    flexDirection: 'row',
+    marginLeft: postButtonHalf,
+    paddingLeft: Spacing.one,
+    backgroundColor: Colors.background,
+  },
+
+  // As high as the button, so that it is easy to tap.
+  reaction: {
+    ...centered,
+    width: 26,
+    height: postButtonSize,
+  },
+
+  emoji: emojiStyle(16),
+
+  picker: {
+    ...floatingSurface,
+    position: 'absolute',
+    left: ReactionDesign.pickerMargin,
+    right: ReactionDesign.pickerMargin,
+    borderRadius: Radius.round,
+  },
+
+  // Cuts off the emojis at the round ends.
+  options: {
+    borderRadius: Radius.round,
+  },
+
+  optionsContent: {
+    padding: ReactionDesign.pickerPadding,
+  },
+
+  option: {
+    ...centered,
+    ...square(ReactionDesign.optionSize),
+    borderRadius: Radius.round,
+  },
+
+  optionSelected: {
+    backgroundColor: Colors.selected,
+  },
+
+  optionEmoji: emojiStyle(26),
+
+  // Below the finger
+  optionEmojiHeld: {
+    transform: [{ scale: 1.25 }],
+  },
+});
+
+// ============================================================
 // PROFILE
 // ============================================================
 
@@ -910,14 +1000,8 @@ export const statusPickerStyles = StyleSheet.create({
   },
 
   panel: {
+    ...floatingSurface,
     position: 'absolute',
-    backgroundColor: Colors.backgroundShifted,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: ExtraColors.panelBorder,
-    shadowColor: ExtraColors.black,
-    shadowOpacity: 0.35,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 8 },
   },
 
   label: {
