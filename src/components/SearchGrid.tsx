@@ -1,5 +1,5 @@
 import { useDeferredValue, useState, type ReactElement } from 'react';
-import { FlatList, Pressable } from 'react-native';
+import { FlatList, Pressable, View } from 'react-native';
 
 import { FormField } from '@/components/FormScreen';
 import { GRID_COLUMNS, searchGridStyles, Sizes, ThemedText } from '@/styles/theme';
@@ -54,9 +54,11 @@ export function SearchGrid<Item extends string>({
                         accessibilityLabel={item}
                         accessibilityState={{ selected: selected.includes(item) }}
                         onPress={() => onSelect(item)}
-                        style={[searchGridStyles.item, selected.includes(item) && searchGridStyles.itemSelected]}
+                        style={searchGridStyles.item}
                     >
-                        {renderItem(item)}
+                        <View style={[searchGridStyles.mark, selected.includes(item) && searchGridStyles.markSelected]}>
+                            {renderItem(item)}
+                        </View>
                     </Pressable>
                 )}
                 ListEmptyComponent={<ThemedText themeColor="textSecondary">{emptyText}</ThemedText>}

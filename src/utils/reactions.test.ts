@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { changeReaction } from './reactions.ts';
+import type { Post } from '@/constants/post';
+import { changeReaction, sortReactions } from './reactions.ts';
 
 const POST = {
     authorName: 'Anna',
@@ -14,29 +15,31 @@ const POST = {
 };
 const POSTS = [{ ...POST, id: '2' }, { ...POST, id: '1' }];
 
-/** The reactions to the post in their order, with a star behind those of the user. */
-function show([, { reactions, ownReactions }]: typeof POSTS) {
-    return Object.entries(reactions).map(([emoji, count]) => (
-        `${emoji}${count}${ownReactions.includes(emoji) ? '*' : ''}`
+/** The reactions to the post in the order in which they are shown, with a star behind those of the user. */
+function show([, post]: Post[]) {
+    return sortReactions(post).map(([emoji, count]) => (
+        `${emoji}${count}${post.ownReactions.includes(emoji) ? '*' : ''}`
     )).join(' ');
 }
 
-test('only the post with the id gets the reaction, which keeps its place', () => {
+test('the most frequent reactions come first', () => {
+    assert.equal(show(POSTS), '🔥3 📚2 👍1*');
+    assert.equal(show(changeReaction(POSTS, '1', '📚', true)), '📚3* 🔥3 👍1*');
+});
+
+test('only the post with the id gets the reaction', () => {
     const changed = changeReaction(POSTS, '1', '🔥', true);
 
     assert.equal(changed[0], POSTS[0]);
-    assert.equal(show(changed as typeof POSTS), '👍1* 🔥4* 📚2');
-});
-
-test('a new emoji comes first', () => {
-    assert.equal(show(changeReaction(POSTS, '1', '🎉', true) as typeof POSTS), '🎉1* 👍1* 🔥3 📚2');
+    assert.equal(show(changed), '🔥4* 📚2 👍1*');
+    assert.equal(show(changeReaction(POSTS, '1', '🎉', true)), '🔥3 📚2 👍1* 🎉1*');
 });
 
 test('a reaction can be taken back', () => {
     const both = changeReaction(POSTS, '1', '🔥', true);
 
-    assert.equal(show(changeReaction(both, '1', '🔥', false) as typeof POSTS), '👍1* 🔥3 📚2');
-    assert.equal(show(changeReaction(both, '1', '👍', false) as typeof POSTS), '🔥4* 📚2');
+    assert.equal(show(changeReaction(both, '1', '🔥', false)), '🔥3 📚2 👍1*');
+    assert.equal(show(changeReaction(both, '1', '👍', false)), '🔥4* 📚2');
 });
 
 test('nobody can react twice with the same emoji', () => {

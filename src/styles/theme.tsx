@@ -535,7 +535,15 @@ export const searchGridStyles = StyleSheet.create({
     height: Sizes.tabHeight,
   },
 
-  itemSelected: selectedSurface,
+  mark: {
+    ...centered,
+    ...square(48),
+    borderRadius: Radius.round,
+  },
+
+  markSelected: {
+    backgroundColor: Colors.selected,
+  },
 });
 
 // ============================================================
@@ -614,9 +622,12 @@ export const feedStyles = StyleSheet.create({
 // LIKES
 // ============================================================
 
-/** Middle of the likes, on the corner of the post. The line above it is half a button away from its top edge. */
+/**
+ * Middle of the likes, on the corner of the post. The line above it is half a button away from its top edge.
+ * They lie a bit below it, so that they don't seem to belong to the post above.
+ */
 const likesRight = 10;
-const likesTop = Spacing.half - postButtonHalf;
+const likesTop = Spacing.two - postButtonHalf;
 
 /** Emojis are wider and higher than their font size. */
 const emojiSpace = 1.3;
@@ -702,7 +713,11 @@ export const likeStyles = StyleSheet.create({
 // REACTIONS
 // ============================================================
 
+const reactionHeight = 22;
+const reactionPadding = 10;
+
 const optionSize = 44;
+const markSize = 56;
 
 export const ReactionDesign = {
   // The hexagon of emojis
@@ -719,36 +734,59 @@ export const ReactionDesign = {
   fingerGap: Spacing.four,
   margin: Spacing.two,
 
+  /** How much an emoji grows while it is right below the finger, and the size of the circle behind it. */
+  heldScale: 1.4,
+  markSize,
+
   // Milliseconds
-  hold: 400,
-  open: 60,
-  close: 150,
+  hold: 300,
+  fade: 150,
+  /** The circle on its way from one emoji to the next. */
+  glide: 120,
   slide: 250,
 } as const;
 
+/** The hexagon grows out of the finger and goes a tiny bit too far at first. */
+export const HEXAGON_SPRING = { duration: 300, dampingRatio: 0.75 } as const;
+
 export const reactionStyles = StyleSheet.create({
-  // The room between the button and the likes of the post below.
+  // To the right of the button. Stands on the line, so that it is clear that it belongs to the post above it.
   room: {
     position: 'absolute',
+    bottom: postButtonHalf + lineWidth,
     left: '50%',
-    right: 32,
+    right: Spacing.three,
     flexDirection: 'row',
     marginLeft: postButtonHalf,
     pointerEvents: 'box-none',
   },
 
-  // Only as wide as needed. Hides the line it lies on.
+  // Only as wide as needed.
   reactions: {
     flexGrow: 0,
-    backgroundColor: Colors.background,
   },
 
-  // As high as the button, so that it is easy to tap.
+  reactionsContent: {
+    gap: Spacing.two,
+    paddingHorizontal: Spacing.half,
+  },
+
+  // The padding makes it easier to tap.
   reaction: {
     ...row,
     gap: Spacing.half,
-    height: postButtonSize,
-    paddingHorizontal: Spacing.one,
+    height: reactionHeight + reactionPadding,
+    paddingTop: reactionPadding,
+  },
+
+  // Lies on the end of the reactions while there are more of them.
+  more: {
+    ...centered,
+    position: 'absolute',
+    bottom: 0,
+    height: reactionHeight,
+    width: Spacing.three,
+    backgroundColor: Colors.background,
   },
 
   emoji: emojiStyle(16),
@@ -758,22 +796,17 @@ export const reactionStyles = StyleSheet.create({
     pointerEvents: 'none',
   },
 
-  // Its middle lies on the point it is placed at.
+  // Like the options, its middle lies on the point it is placed at.
+  mark: {
+    position: 'absolute',
+    margin: -markSize / 2,
+  },
+
   option: {
     ...centered,
     ...square(optionSize),
     position: 'absolute',
     margin: -optionSize / 2,
-    borderRadius: Radius.round,
-  },
-
-  // Of the user, or below the finger
-  optionSelected: {
-    backgroundColor: Colors.selected,
-  },
-
-  optionHeld: {
-    transform: [{ scale: 1.25 }],
   },
 
   optionEmoji: emojiStyle(26),
