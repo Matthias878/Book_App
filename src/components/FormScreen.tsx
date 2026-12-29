@@ -1,21 +1,15 @@
 // path: src/components/FormScreen.tsx
-import type { LucideIcon } from 'lucide-react-native';
 import type { ReactNode } from 'react';
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Pressable,
-  ScrollView,
-  TextInput,
-  View,
-  type TextInputProps,
-} from 'react-native';
+import { KeyboardAvoidingView, ScrollView, TextInput, View, type TextInputProps } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Colors, SelectedColors, Sizes, Appstyles as styles, ThemedText } from '@/styles/theme';
+import { Button } from '@/components/Button';
+import { ScreenHeader } from '@/components/ScreenHeader';
+import { Colors, Appstyles as styles, ThemedText } from '@/styles/theme';
+import type { IconName } from '@/utils/search-icons';
 
 type FormScreenProps = {
-  icon: LucideIcon;
+  icon: IconName;
   title: string;
   /** The fields of the form. */
   children: ReactNode;
@@ -30,7 +24,7 @@ type FormScreenProps = {
 
 /** A screen with a title, some fields and a button. */
 export function FormScreen({
-  icon: Icon,
+  icon,
   title,
   children,
   submitLabel,
@@ -44,61 +38,15 @@ export function FormScreen({
     <SafeAreaView style={styles.container} edges={['top']}>
       <KeyboardAvoidingView behavior="padding" style={styles.fill}>
         <ScrollView keyboardShouldPersistTaps="handled">
-
-          <View style={styles.headerContainer}>
-            <View style={styles.iconContainer}>
-              <Icon size={Sizes.headerIcon} color={Colors.text} strokeWidth={2} />
-            </View>
-
-            <ThemedText type="subtitle" style={styles.headerTitle}>
-              {title}
-            </ThemedText>
-          </View>
+          <ScreenHeader icon={icon} title={title} />
 
           {children}
 
-          <Pressable
-            disabled={!canSubmit}
-            onPress={onSubmit}
-            style={({ pressed }) => [
-              styles.button,
-              pressed && styles.buttonPressed,
-              !canSubmit && styles.buttonDisabled,
-            ]}
-          >
-            {loading ? (
-              <ActivityIndicator color={SelectedColors.content} />
-            ) : (
-              <ThemedText type="smallBold" style={styles.onSelected}>
-                {submitLabel}
-              </ThemedText>
-            )}
-          </Pressable>
+          <Button label={submitLabel} disabled={!canSubmit} loading={loading} onPress={onSubmit} />
 
-          {error && (
-            <ThemedText style={styles.error}>
-              {error}
-            </ThemedText>
-          )}
+          {error && <ThemedText style={styles.error}>{error}</ThemedText>}
 
-          {secondary && (
-            <Pressable
-              accessibilityRole="button"
-              disabled={loading}
-              onPress={secondary.onPress}
-              style={({ pressed }) => [
-                styles.button,
-                styles.quietButton,
-                styles.secondaryButton,
-                pressed && styles.buttonPressed,
-              ]}
-            >
-              <ThemedText type="smallBold">
-                {secondary.label}
-              </ThemedText>
-            </Pressable>
-          )}
-
+          {secondary && <Button {...secondary} quiet disabled={loading} style={styles.secondaryButton} />}
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>

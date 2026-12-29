@@ -1,8 +1,9 @@
 // path: src/components/Jiggle.tsx
 import { createContext, use, useEffect, useState, type ReactNode } from 'react';
-import { Animated, Easing, Platform, type StyleProp, type ViewStyle } from 'react-native';
+import { Animated, Easing, type StyleProp, type ViewStyle } from 'react-native';
 
 import { JiggleDesign } from '@/styles/theme';
+import { USE_NATIVE_DRIVER } from '@/utils/native-driver';
 
 /** For lists that never jiggle. */
 export const STILL = {
@@ -41,8 +42,7 @@ export function useJiggling() {
       toValue: 1,
       duration,
       easing: Easing.linear,
-      // On web, it would only run once.
-      useNativeDriver: Platform.OS !== 'web',
+      useNativeDriver: USE_NATIVE_DRIVER,
     }));
 
     // It may have stopped anywhere the last time.

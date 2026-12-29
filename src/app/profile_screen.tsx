@@ -8,11 +8,12 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { getActivities, getUser } from '@/backend/api';
+import { Button } from '@/components/Button';
+import { CenteredText } from '@/components/CenteredText';
 import { CoverRow } from '@/components/CoverRow';
 import { MonthDots } from '@/components/MonthDots';
 import { LibrarySelector } from '@/components/UI/library_selector';
-
-import { getActivities, getUser } from '@/backend/api';
 import { getProfile, OWN_ID, subscribeAccount, type User } from '@/constants/account';
 import {
   getAllBooks,
@@ -24,12 +25,7 @@ import {
 } from '@/constants/library';
 import type { Post } from '@/constants/post';
 import { getReadingDays, subscribeReadingDays } from '@/constants/reading-days';
-
 import { Colors, profileStyles, Sizes, Appstyles as styles, ThemedText } from '@/styles/theme';
-
-// --------------------------------------------------
-// Profile screen
-// --------------------------------------------------
 
 export default function ProfileScreen() {
   /** Is missing on the user's own profile. */
@@ -38,10 +34,7 @@ export default function ProfileScreen() {
   return handle ? <OtherProfile handle={handle} /> : <OwnProfile />;
 }
 
-// --------------------------------------------------
-// Profile of the user
-// --------------------------------------------------
-
+/** The profile of the user. */
 function OwnProfile() {
   const { libraries: all } = useSyncExternalStore(subscribeLibraries, getLibraryState);
   const readingDays = useSyncExternalStore(subscribeReadingDays, getReadingDays);
@@ -70,10 +63,7 @@ function OwnProfile() {
   return <ProfileView user={{ ...profile, libraries, readingDays, recentBooks }} onOpenLibrary={openLibrary} own />;
 }
 
-// --------------------------------------------------
-// Profile of someone else
-// --------------------------------------------------
-
+/** The profile of someone else. */
 function OtherProfile({ handle }: { handle: string }) {
   const [user, setUser] = useState<User | null>(null);
   const [hasError, setHasError] = useState(false);
@@ -92,17 +82,11 @@ function OtherProfile({ handle }: { handle: string }) {
   if (user) return <ProfileView user={user} onOpenLibrary={openLibrary} />;
 
   return (
-    <View style={styles.centeredScreen}>
-      <ThemedText type="small" themeColor="textSecondary">
-        {hasError ? 'Could not load the profile' : 'Loading...'}
-      </ThemedText>
-    </View>
+    <CenteredText type="small" themeColor="textSecondary">
+      {hasError ? 'Could not load the profile' : 'Loading...'}
+    </CenteredText>
   );
 }
-
-// --------------------------------------------------
-// What both have in common
-// --------------------------------------------------
 
 type ProfileViewProps = {
   user: User;
@@ -124,9 +108,6 @@ function ProfileView({ user, onOpenLibrary, own = false }: ProfileViewProps) {
           contentContainerStyle={profileStyles.content}
           showsVerticalScrollIndicator={false}
         >
-
-          {/* Picture and reading days */}
-
           <View style={[styles.row, profileStyles.section]}>
             <View style={profileStyles.picture}>
               <UserRound size={Sizes.pictureIcon} color={Colors.text} strokeWidth={1.25} />
@@ -136,8 +117,6 @@ function ProfileView({ user, onOpenLibrary, own = false }: ProfileViewProps) {
 
             <MonthDots activeDates={user.readingDays} />
           </View>
-
-          {/* Follow button */}
 
           <Pressable
             accessibilityRole="button"
@@ -163,13 +142,9 @@ function ProfileView({ user, onOpenLibrary, own = false }: ProfileViewProps) {
             </ThemedText>
           </Pressable>
 
-          {/* Libraries */}
-
           <View style={profileStyles.section}>
             <LibrarySelector libraries={user.libraries} activeIndex={-1} onSelect={onOpenLibrary} />
           </View>
-
-          {/* Books */}
 
           {/* Stays empty until books can be rated. */}
           <CoverRow title="Top-Picks! & 5 star reviews" books={[]} />
@@ -177,33 +152,19 @@ function ProfileView({ user, onOpenLibrary, own = false }: ProfileViewProps) {
           <CoverRow title="¡Recents!" books={user.recentBooks} />
           <CoverRow title="¡Will-Reads!" books={books.filter(book => book.status === 'to-read')} />
 
-          {/* Reviews */}
-
-          <Pressable
-            accessibilityRole="button"
+          <Button
+            quiet
+            label="Reviews →"
             onPress={() => router.push('/feed_pages/reviews')}
-            style={({ pressed }) => [
-              styles.button,
-              profileStyles.section,
-              styles.quietButton,
-              pressed && styles.buttonPressed,
-            ]}
-          >
-            <ThemedText type="smallBold">
-              Reviews →
-            </ThemedText>
-          </Pressable>
-
+            style={profileStyles.section}
+          />
         </ScrollView>
       </SafeAreaView>
     </GestureHandlerRootView>
   );
 }
 
-// --------------------------------------------------
-// Buttons on the own picture
-// --------------------------------------------------
-
+/** The buttons on the own picture. */
 function PictureButtons() {
   return (
     <>

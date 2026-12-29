@@ -10,7 +10,7 @@ import {
   type ComponentRef,
   type Ref,
 } from 'react';
-import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View, type ViewProps } from 'react-native';
+import { Animated, Easing, Pressable, StyleSheet, Text, View, type ViewProps } from 'react-native';
 
 import { LIKE } from '@/constants/post';
 import {
@@ -25,9 +25,7 @@ import {
 } from '@/styles/theme';
 import type { Point } from '@/utils/honeycomb';
 import { getLikeStep } from '@/utils/likes';
-
-// Like the jiggling, the animations change the views directly, without a new layout for every frame.
-const useNativeDriver = Platform.OS !== 'web';
+import { USE_NATIVE_DRIVER } from '@/utils/native-driver';
 
 const { sizes, bigSize, numberHeight, pop, stay, land, turn, numberStays } = LikeDesign;
 
@@ -159,7 +157,7 @@ function TurningNumber({ to }: { to: number }) {
       toValue: 1,
       duration: turn,
       easing: Easing.inOut(Easing.quad),
-      useNativeDriver,
+      useNativeDriver: USE_NATIVE_DRIVER,
     });
 
     animation.start();
@@ -250,8 +248,19 @@ function FlyingLike({ endSize, onLanded, start, end }: BigLikeProps & { start: P
   useEffect(() => {
     const animation = Animated.sequence([
       // For a moment, it is larger than in the end.
-      Animated.timing(popped, { toValue: 1, duration: pop, easing: Easing.out(Easing.back(2.5)), useNativeDriver }),
-      Animated.timing(landed, { toValue: 1, delay: stay, duration: land, easing: Easing.inOut(Easing.quad), useNativeDriver }),
+      Animated.timing(popped, {
+        toValue: 1,
+        duration: pop,
+        easing: Easing.out(Easing.back(2.5)),
+        useNativeDriver: USE_NATIVE_DRIVER,
+      }),
+      Animated.timing(landed, {
+        toValue: 1,
+        delay: stay,
+        duration: land,
+        easing: Easing.inOut(Easing.quad),
+        useNativeDriver: USE_NATIVE_DRIVER,
+      }),
     ]);
 
     animation.start(({ finished }) => {

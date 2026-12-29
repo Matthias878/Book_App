@@ -25,7 +25,6 @@ export const SelectedColors = {
 /** Colors outside the palette, each for one purpose. */
 const ExtraColors = {
   black: '#000000',
-  white: '#FFFFFF',
   /** Darkens what is behind something: the screen behind a menu, the camera picture behind text. */
   backdrop: 'rgba(0, 0, 0, 0.6)',
   panelBorder: 'rgba(255, 255, 255, 0.12)',
@@ -119,11 +118,10 @@ const floatingSurface = {
   shadowOffset: { width: 0, height: 8 },
 } as const;
 
-/** Text and buttons on the camera picture. */
-const cameraSurface = {
-  paddingVertical: Spacing.twoAndHalf,
-  borderRadius: Radius.small,
-  backgroundColor: ExtraColors.backdrop,
+/** How long the screen behind a menu takes to darken and to brighten again. */
+export const BackdropDesign = {
+  openMs: 60,
+  closeMs: 150,
 } as const;
 
 /** Distance of the library bar from the status bar and the camera. */
@@ -475,6 +473,11 @@ export const Appstyles = StyleSheet.create({
     fontSize: FontSizes.small,
   },
 
+  longInput: {
+    height: 3 * Sizes.inputHeight,
+    textAlignVertical: 'top',
+  },
+
   button: {
     ...centered,
     height: Sizes.buttonHeight,
@@ -509,14 +512,17 @@ export const Appstyles = StyleSheet.create({
     paddingTop: Spacing.three,
   },
 
+  fontIcon: {
+    ...square(Sizes.headerIcon),
+    fontFamily: ICON_FONT,
+    fontSize: Sizes.headerIcon,
+    lineHeight: Sizes.headerIcon,
+    includeFontPadding: false,
+  },
+
   headerContainer: {
     ...row,
     marginBottom: Spacing.four,
-  },
-
-  headerTitle: {
-    flex: 1,
-    marginBottom: Spacing.three,
   },
 
   inputGroup: {
@@ -636,14 +642,6 @@ export const homeStyles = StyleSheet.create({
     ...row,
     minHeight: Sizes.buttonHeight,
     paddingHorizontal: Spacing.three,
-  },
-
-  shelfIcon: {
-    ...square(Sizes.headerIcon),
-    fontFamily: ICON_FONT,
-    fontSize: Sizes.headerIcon,
-    lineHeight: Sizes.headerIcon,
-    includeFontPadding: false,
   },
 
   // What follows the name lies at the right end.
@@ -1445,11 +1443,6 @@ export const readingModeStyles = StyleSheet.create({
 // ============================================================
 
 export const scannerStyles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: ExtraColors.black,
-  },
-
   permission: {
     ...centered,
     padding: Spacing.four,
@@ -1468,22 +1461,19 @@ export const scannerStyles = StyleSheet.create({
     width: '85%',
     height: 110,
     borderWidth: 2,
-    borderColor: ExtraColors.white,
+    borderColor: Colors.text,
     borderRadius: Radius.small,
   },
 
-  hintBox: {
-    ...row,
-    ...cameraSurface,
-    paddingHorizontal: Spacing.three,
-  },
-
+  // Text on the camera picture.
   hint: {
-    color: ExtraColors.white,
+    paddingVertical: Spacing.twoAndHalf,
+    paddingHorizontal: Spacing.three,
+    borderRadius: Radius.small,
+    backgroundColor: ExtraColors.backdrop,
   },
 
   button: {
-    ...cameraSurface,
     paddingHorizontal: Spacing.four,
   },
 });

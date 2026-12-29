@@ -13,7 +13,6 @@ import {
   type Ref,
 } from 'react';
 import {
-  BackHandler,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -24,6 +23,7 @@ import {
   type TextStyle,
 } from 'react-native';
 import Animated, {
+  clamp,
   Easing,
   Extrapolation,
   FadeIn,
@@ -45,6 +45,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { SearchGrid } from '@/components/SearchGrid';
 import { REACTIONS, type Post } from '@/constants/post';
+import { useBackButton } from '@/hooks/use-back-button';
 import {
   Colors,
   HEXAGON_SPRING,
@@ -354,7 +355,7 @@ export function ReactionPicker({ ref, finger, onReact }: ReactionPickerProps) {
         post,
         from: { x, y },
         middle: {
-          x: Math.min(Math.max(x, side), width - side),
+          x: clamp(x, side, width - side),
           y: fitsAbove ? above : y + fingerGap + HALF_HEIGHT,
         },
       });
@@ -373,19 +374,7 @@ export function ReactionPicker({ ref, finger, onReact }: ReactionPickerProps) {
     close: () => setHexagon(null),
   }));
 
-  // The back button of Android only closes the search.
-  const searching = searchPost !== null;
-
-  useEffect(() => {
-    if (!searching) return;
-
-    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      setSearchPost(null);
-      return true;
-    });
-
-    return () => subscription.remove();
-  }, [searching]);
+  useBackButton(searchPost !== null, () => setSearchPost(null));
 
   return (
     <>

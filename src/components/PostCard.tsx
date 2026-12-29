@@ -1,8 +1,18 @@
 // path: src/components/PostCard.tsx
 import { router } from 'expo-router';
 import SendHorizontal from 'lucide-react-native/icons/send-horizontal';
-import { useEffect, useRef, useState, type ComponentRef, type ReactNode, type RefObject } from 'react';
-import { FlatList, Keyboard, KeyboardAvoidingView, Pressable, TextInput, View } from 'react-native';
+import { useRef, useState, type ComponentRef, type ReactNode, type RefObject } from 'react';
+import {
+  FlatList,
+  Keyboard,
+  KeyboardAvoidingView,
+  Pressable,
+  Text,
+  TextInput,
+  View,
+  type StyleProp,
+  type TextStyle,
+} from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import type { SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -13,6 +23,7 @@ import { Reactions, type ReactionPickerHandle } from '@/components/Reactions';
 import { QuillIcon } from '@/components/UI/quill_icon';
 import { MAX_POST_LENGTH, type Post } from '@/constants/post';
 import { useDoublePress } from '@/hooks/use-double-press';
+import { useTypingArea } from '@/hooks/use-typing-area';
 import {
   Colors,
   feedStyles,
@@ -27,10 +38,6 @@ import {
 } from '@/styles/theme';
 import { getFeedRows, type FeedRow } from '@/utils/feed-rows';
 import type { Point } from '@/utils/honeycomb';
-
-// --------------------------------------------------
-// Types
-// --------------------------------------------------
 
 type PostListProps = {
   /** All posts and answers, newest first. */
@@ -54,16 +61,13 @@ function getKind(answered?: Post): Kind {
   return answered.answerTo ? 'nested' : 'answer';
 }
 
-// --------------------------------------------------
-// End of a post: the line below it, with a button on the line
-// --------------------------------------------------
-
 type PostEndProps = {
   /** What follows below the line, if anything. */
   below?: Kind;
   children?: ReactNode;
 };
 
+/** The line below a post, with a button on it. */
 function PostEnd({ below, children }: PostEndProps) {
   return (
     <View style={feedStyles.postEnd}>
@@ -80,14 +84,11 @@ function PostEnd({ below, children }: PostEndProps) {
   );
 }
 
-// --------------------------------------------------
-// Beginning of the text that a nested answer answers
-// --------------------------------------------------
-
-function Quote({ text }: { text: string }) {
+/** The beginning of the text that a nested answer answers. */
+function Quote({ text, style }: { text: string; style?: StyleProp<TextStyle> }) {
   return (
-    <ThemedText type="small" themeColor="textSecondary" style={feedStyles.quote}>
-      {`"${text}`}
+    <ThemedText type="small" themeColor="textSecondary" numberOfLines={1} style={style}>
+      → <Text style={feedStyles.quote}>{`"${text}`}</Text>
     </ThemedText>
   );
 }
@@ -155,7 +156,6 @@ function PostCard({
 
   return (
     <View>
-
       {!answered && !open && (
         <View style={[homeStyles.closedShelfSides, feedStyles.closedPostSides]} />
       )}
@@ -190,11 +190,7 @@ function PostCard({
                 </ThemedText>
               </Pressable>
 
-              {answered && nested && (
-                <ThemedText type="small" themeColor="textSecondary" numberOfLines={1} style={styles.fill}>
-                  → <Quote text={answered.text} />
-                </ThemedText>
-              )}
+              {answered && nested && <Quote text={answered.text} style={styles.fill} />}
             </View>
           </View>
 
@@ -223,7 +219,6 @@ function PostCard({
       <Reactions post={post} onReact={onReact} />
 
       <Likes ref={likesRef} count={post.likeCount} liked={post.liked} onLike={onLike} />
-
     </View>
   );
 }
@@ -270,11 +265,7 @@ function Draft({ answered, below, onSend }: DraftProps) {
             style={feedStyles.draftInput}
           />
 
-          {nested && (
-            <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
-              → <Quote text={answered.text} />
-            </ThemedText>
-          )}
+          {nested && <Quote text={answered.text} />}
         </View>
       </View>
 
@@ -299,7 +290,7 @@ function Draft({ answered, below, onSend }: DraftProps) {
 }
 
 // --------------------------------------------------
-// Public post list component
+// All posts
 // --------------------------------------------------
 
 export function PostList({ posts, onAnswer, onLike, onReact, reactionPicker, finger }: PostListProps) {
@@ -308,17 +299,14 @@ export function PostList({ posts, onAnswer, onLike, onReact, reactionPicker, fin
   const [answeringId, setAnsweringId] = useState<string | null>(null);
 
   const listRef = useRef<FlatList<FeedRow>>(null);
-  const visibleAreaRef = useRef<ComponentRef<typeof View>>(null);
-  const draftRef = useRef<ComponentRef<typeof View>>(null);
   const scrollOffset = useRef(0);
+  const { areaRef, inputRef, showInput } = useTypingArea<ComponentRef<typeof View>>({
+    scrollBy: distance => listRef.current?.scrollToOffset({ offset: scrollOffset.current + distance }),
+    // This discards the draft.
+    onKeyboardHidden: () => setAnsweringId(null),
+  });
 
   const rows = getFeedRows(posts, openIds);
-
-  // Closing the keyboard discards the draft.
-  useEffect(() => {
-    const subscription = Keyboard.addListener('keyboardDidHide', () => setAnsweringId(null));
-    return () => subscription.remove();
-  }, []);
 
   /** While writing, a tap on a post only closes the keyboard. */
   function closeKeyboard() {
@@ -347,16 +335,6 @@ export function PostList({ posts, onAnswer, onLike, onReact, reactionPicker, fin
     setAnsweringId(id);
   }
 
-  /** Scrolls down as far as needed to see the whole draft above the keyboard. */
-  function showDraft() {
-    visibleAreaRef.current?.measureInWindow((_x, top, _width, height) => {
-      draftRef.current?.measureInWindow((_draftX, draftTop, _draftWidth, draftHeight) => {
-        const hidden = draftTop + draftHeight - (top + height);
-        if (hidden > 0) listRef.current?.scrollToOffset({ offset: scrollOffset.current + hidden });
-      });
-    });
-  }
-
   function renderRow(row: FeedRow, index: number) {
     const { post } = row;
     const next = rows[index + 1];
@@ -380,7 +358,7 @@ export function PostList({ posts, onAnswer, onLike, onReact, reactionPicker, fin
 
         {answering && (
           // Its height also changes with every new line of text.
-          <View ref={draftRef} onLayout={showDraft}>
+          <View ref={inputRef} onLayout={showInput}>
             <Draft
               answered={post}
               below={below}
@@ -397,8 +375,7 @@ export function PostList({ posts, onAnswer, onLike, onReact, reactionPicker, fin
 
   return (
     <KeyboardAvoidingView behavior="padding" style={styles.fill}>
-      {/* Gets smaller when the keyboard opens. */}
-      <View ref={visibleAreaRef} onLayout={showDraft} style={styles.fill}>
+      <View ref={areaRef} onLayout={showInput} style={styles.fill}>
         <FlatList
           ref={listRef}
           data={rows}

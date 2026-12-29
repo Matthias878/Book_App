@@ -1,6 +1,5 @@
 // path: src/app/profile_pages/settings.tsx
 import { router } from 'expo-router';
-import Settings from 'lucide-react-native/icons/settings';
 import { useState } from 'react';
 
 import { logOut, saveProfile } from '@/backend/api';
@@ -15,7 +14,7 @@ export default function SettingsScreen() {
 
   return (
     <FormScreen
-      icon={Settings}
+      icon="settings"
       title="Settings"
       submitLabel="Save"
       canSubmit={!loading && !!name.trim() && !!handle}

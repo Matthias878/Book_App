@@ -1,12 +1,6 @@
 // path: src/app/library_pages/library_details.tsx
-import { View } from 'react-native';
-
-import { Appstyles as styles, ThemedText } from '@/styles/theme';
+import { CenteredText } from '@/components/CenteredText';
 
 export default function LibraryDetailsScreen() {
-  return (
-    <View style={styles.centeredScreen}>
-      <ThemedText type="title">Library Details</ThemedText>
-    </View>
-  );
+  return <CenteredText type="subtitle">Library details</CenteredText>;
 }

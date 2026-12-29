@@ -2,126 +2,108 @@
 import TextRecognition from '@react-native-ml-kit/text-recognition';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Appstyles, Colors, scannerStyles as styles, ThemedText } from '@/styles/theme';
+import { Button } from '@/components/Button';
+import { Colors, scannerStyles, Appstyles as styles, ThemedText } from '@/styles/theme';
 import { extractIsbnFromText, isBookEan } from '@/utils/isbn-from-text';
 
-// How long to wait between two OCR attempts.
-const SCAN_INTERVAL_MS = 500;
+/** How long to wait between two pictures. */
+const SCAN_PAUSE_MS = 500;
 
-const sleep = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
+/** Takes a picture and looks for an ISBN in its text. */
+async function readIsbn(camera: CameraView | null) {
+  const photo = await camera?.takePictureAsync({ quality: 0.5, shutterSound: false });
+  if (!photo) return null;
 
-export default function AddEntryScreen() {
-  // Assumption: `category` is the library id that /library_pages/add-by-isbn/[id] expects.
-  const { category } = useLocalSearchParams<{ category?: string }>();
-  const libraryId = Array.isArray(category) ? category[0] : category ?? '';
+  return extractIsbnFromText((await TextRecognition.recognize(photo.uri)).text);
+}
 
+export default function ScannerScreen() {
+  // Route: /library_pages/scanner?libraryId=<library the book is added to>
+  const { libraryId } = useLocalSearchParams<{ libraryId: string }>();
   const [permission, requestPermission] = useCameraPermissions();
   const [cameraReady, setCameraReady] = useState(false);
   const isFocused = useIsFocused(); // pause scanning while the feed is open
 
   const cameraRef = useRef<CameraView>(null);
-  const handled = useRef(false); // make sure we navigate only once
+  const found = useRef(false);
 
-  // Hand the ISBN to the existing lookup screen, which fetches title/author and adds the book.
-  const handleFound = useCallback(
-    (isbn: string) => {
-      if (handled.current) return;
-      handled.current = true;
+  /** Goes on to the page that looks up the ISBN and adds the book. */
+  function handleFound(isbn: string) {
+    // The camera may read it again before the page has changed.
+    if (found.current) return;
+    found.current = true;
 
-      router.replace({
-        pathname: '/library_pages/add-by-isbn/[id]',
-        params: { id: libraryId, isbn },
-      });
-    },
-    [libraryId],
-  );
+    router.replace({ pathname: '/library_pages/add-by-isbn/[libraryId]', params: { libraryId, isbn } });
+  }
 
-  // Poll the camera: take a picture -> OCR -> look for "ISBN <number>".
+  const handleScanned = useEffectEvent(handleFound);
+
+  // Reads what is in front of the camera again and again, until it contains an ISBN.
+  const scanning = !!permission?.granted && cameraReady && isFocused;
+
   useEffect(() => {
-    if (!permission?.granted || !cameraReady || !isFocused) return;
+    if (!scanning) return;
 
-    let cancelled = false;
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout>;
 
-    async function loop() {
-      while (!cancelled && !handled.current) {
-        try {
-          const photo = await cameraRef.current?.takePictureAsync({
-            quality: 0.5,
-            shutterSound: false,
-            skipProcessing: false, // keeps the orientation correct for OCR
-          });
+    async function scan() {
+      // A single failed picture is fine, the next one follows soon.
+      const isbn = await readIsbn(cameraRef.current).catch(() => null);
+      if (stopped) return;
 
-          if (photo?.uri && !cancelled) {
-            const result = await TextRecognition.recognize(photo.uri);
-            const isbn = extractIsbnFromText(result.text);
-            if (isbn && !cancelled) {
-              handleFound(isbn);
-              return;
-            }
-          }
-        } catch {
-          // A single failed frame is fine, just try again.
-        }
-        await sleep(SCAN_INTERVAL_MS);
-      }
+      if (isbn) handleScanned(isbn);
+      else timer = setTimeout(scan, SCAN_PAUSE_MS);
     }
 
-    loop();
+    scan();
     return () => {
-      cancelled = true;
+      stopped = true;
+      clearTimeout(timer);
     };
-  }, [permission?.granted, cameraReady, isFocused, handleFound]);
+  }, [scanning]);
 
-  // --- Permission states ---------------------------------------------------
-  if (!permission) {
-    return <View style={styles.screen} />;
-  }
+  if (!permission) return null;
 
   if (!permission.granted) {
     return (
-      <SafeAreaView style={[styles.screen, styles.permission]}>
-        <ThemedText style={Appstyles.centeredText}>
+      <SafeAreaView style={[styles.centeredScreen, scannerStyles.permission]}>
+        <ThemedText style={styles.centeredText}>
           Camera access is needed to scan the ISBN.
         </ThemedText>
-        <Pressable style={styles.button} onPress={requestPermission}>
-          <ThemedText>Allow camera</ThemedText>
-        </Pressable>
+        <Button label="Allow camera" onPress={requestPermission} style={scannerStyles.button} />
       </SafeAreaView>
     );
   }
 
-  // --- Scanner -------------------------------------------------------------
   return (
     <View style={styles.screen}>
       <CameraView
         ref={cameraRef}
         style={StyleSheet.absoluteFill}
-        facing="back"
         onCameraReady={() => setCameraReady(true)}
-        // Bonus: the barcode on the back cover is far more reliable than OCR.
+        // The barcode on the back is far more reliable than the text.
         barcodeScannerSettings={{ barcodeTypes: ['ean13'] }}
         onBarcodeScanned={({ data }) => {
           if (isFocused && isBookEan(data)) handleFound(data);
         }}
       />
 
-      <SafeAreaView style={styles.overlay} pointerEvents="box-none">
-        <View style={styles.frame} />
+      <SafeAreaView style={scannerStyles.overlay} pointerEvents="box-none">
+        <View style={scannerStyles.frame} />
 
-        <View style={styles.hintBox}>
+        <View style={[styles.row, scannerStyles.hint]}>
           <ActivityIndicator color={Colors.text} />
-          <ThemedText style={styles.hint}>
+          <ThemedText>
             Hold the line with “ISBN” inside the frame
           </ThemedText>
         </View>
 
-        <Pressable style={styles.button} onPress={() => router.back()}>
-          <ThemedText>Cancel</ThemedText>
-        </Pressable>
+        <Button quiet label="Cancel" onPress={() => router.back()} style={scannerStyles.button} />
       </SafeAreaView>
     </View>
   );

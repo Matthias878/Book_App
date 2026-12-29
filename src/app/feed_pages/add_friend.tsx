@@ -1,12 +1,6 @@
 // path: src/app/feed_pages/add_friend.tsx
-import { View } from 'react-native';
-
-import { Appstyles as styles, ThemedText } from '@/styles/theme';
+import { CenteredText } from '@/components/CenteredText';
 
 export default function AddFriendScreen() {
-  return (
-    <View style={styles.centeredScreen}>
-      <ThemedText type="subtitle">Add friend via handle</ThemedText>
-    </View>
-  );
+  return <CenteredText type="subtitle">Add friend via handle</CenteredText>;
 }

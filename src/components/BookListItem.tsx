@@ -1,67 +1,60 @@
 // path: src/components/BookListItem.tsx
 import { router } from 'expo-router';
 import type { ComponentRef, ReactNode, Ref } from 'react';
-import { use, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
-import { Keyboard, Pressable, TextInput, View } from 'react-native';
+import { use, useEffectEvent, useLayoutEffect, useState } from 'react';
+import { Pressable, TextInput, View } from 'react-native';
 import type Animated from 'react-native-reanimated';
 import { FadeIn, useAnimatedRef, useScrollOffset } from 'react-native-reanimated';
 import Sortable, { useIsInPortalOutlet } from 'react-native-sortables';
 
+import { BouncyScrollView } from '@/components/BouncyScrollView';
+import { Jiggle, JiggleContext } from '@/components/Jiggle';
+import { Reorderable } from '@/components/Reorderable';
+import { Swipeable } from '@/components/Swipeable';
+import {
+  BookStatusIndicator,
+  BookStatusPickerOverlay,
+  useBookStatusPicker,
+  type StatusPickerController,
+} from '@/components/UI/BookStatusPicker';
+import { FontIcon } from '@/components/UI/font_icon';
 import type { Book } from '@/constants/book';
 import {
   canEdit,
   canRenameShelf,
   createNextShelf,
+  DEFAULT_SHELF_ICON,
   deleteShelf,
+  moveBook,
   nextShelfName,
   renameShelf,
+  reorderBooks,
   setBookStatus,
   setShelves,
   toggleShelf,
   type Library,
 } from '@/constants/library';
 import { useDoublePress } from '@/hooks/use-double-press';
-import {
-  BookBody,
-  Colors,
-  homeStyles,
-  Line,
-  Appstyles as styles,
-  ThemedText,
-} from '@/styles/theme';
+import { useTypingArea } from '@/hooks/use-typing-area';
+import { BookBody, Colors, homeStyles, Line, Appstyles as styles, ThemedText } from '@/styles/theme';
 import type { IconName } from '@/utils/search-icons';
-
-import { BouncyScrollView } from '@/components/BouncyScrollView';
-import { Jiggle, JiggleContext } from '@/components/Jiggle';
-import { Reorderable } from '@/components/Reorderable';
-import { Swipeable } from '@/components/Swipeable';
-import type { BookStatus, StatusPickerController } from '@/components/UI/BookStatusPicker';
-import {
-  BookStatusIndicator,
-  BookStatusPickerOverlay,
-  useBookStatusPicker,
-} from '@/components/UI/BookStatusPicker';
-import { ShelfIcon } from '@/components/UI/shelf_icon';
 
 // A new shelf appears after the shelves below have made room for it.
 const NEW_SHELF = FadeIn.delay(250).duration(200);
 
-type BookListProps = {
-  library: Library;
-  /** Called when a status is changed via the long-press picker. Defaults to the library store. */
-  onStatusChange?: (bookId: string, status: BookStatus) => void;
-};
+// --------------------------------------------------
+// Book
+// --------------------------------------------------
 
-// Internal book list item
 type BookListItemProps = {
   book: Book;
+  editable: boolean;
+  /** Whether its status is currently shown by the picker. */
   hidden: boolean;
   controller: StatusPickerController;
-  /** Without it, the status can't be changed. */
-  onStatusChange?: (bookId: string, status: BookStatus) => void;
 };
 
-function BookListItem({ book, hidden, controller, onStatusChange }: BookListItemProps) {
+function BookListItem({ book, editable, hidden, controller }: BookListItemProps) {
   const { jiggling } = use(JiggleContext);
 
   return (
@@ -77,22 +70,18 @@ function BookListItem({ book, hidden, controller, onStatusChange }: BookListItem
             {book.title}
           </ThemedText>
 
-          <ThemedText
-            type="small"
-            themeColor="textSecondary"
-            numberOfLines={1}
-          >
+          <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
             {book.author}
           </ThemedText>
         </Pressable>
 
-        <View style={(jiggling || !onStatusChange) && styles.noTouches}>
+        <View style={(jiggling || !editable) && styles.noTouches}>
           <BookStatusIndicator
             bookId={book.id}
             status={book.status ?? 'to-read'}
             hidden={hidden}
             controller={controller}
-            onChange={status => onStatusChange?.(book.id, status)}
+            onChange={status => setBookStatus(book.id, status)}
           />
         </View>
       </BookBody>
@@ -101,7 +90,7 @@ function BookListItem({ book, hidden, controller, onStatusChange }: BookListItem
 }
 
 // --------------------------------------------------
-// Name of a shelf while it is edited
+// Name of a shelf, while it is edited
 // --------------------------------------------------
 
 type ShelfNameInputProps = {
@@ -110,24 +99,16 @@ type ShelfNameInputProps = {
   canRename: (name: string) => boolean;
   onRename: (name: string) => void;
   onLayout: () => void;
-  /** Called when the keyboard closes. */
-  onClose: () => void;
+  onBlur: () => void;
 };
 
 /** Only here, a long name takes up several lines. It turns grey while it can't be used. */
-function ShelfNameInput({ ref, name, canRename, onRename, onLayout, onClose }: ShelfNameInputProps) {
+function ShelfNameInput({ ref, name, canRename, onRename, onLayout, onBlur }: ShelfNameInputProps) {
   const [text, setText] = useState(name);
 
   // Saved when the input disappears, no matter if the keyboard was closed or another library selected.
   const save = useEffectEvent(() => onRename(text));
   useLayoutEffect(() => () => save(), []);
-
-  // On Android, the input stays active when the keyboard is closed.
-  const close = useEffectEvent(onClose);
-  useEffect(() => {
-    const subscription = Keyboard.addListener('keyboardDidHide', () => close());
-    return () => subscription.remove();
-  }, []);
 
   return (
     <TextInput
@@ -136,7 +117,7 @@ function ShelfNameInput({ ref, name, canRename, onRename, onLayout, onClose }: S
       value={text}
       onChangeText={setText}
       onLayout={onLayout}
-      onBlur={onClose}
+      onBlur={onBlur}
       autoFocus
       autoCapitalize="words"
       multiline
@@ -154,7 +135,7 @@ function ShelfNameInput({ ref, name, canRename, onRename, onLayout, onClose }: S
 
 type ShelfProps = {
   name: string;
-  icon?: IconName;
+  icon: IconName;
   count: number;
   open: boolean;
   index: number;
@@ -207,7 +188,7 @@ function Shelf({
             hitSlop={homeStyles.shelfHeader.paddingHorizontal}
             onPress={jiggling ? undefined : onEditIcon}
           >
-            <ShelfIcon name={icon} />
+            <FontIcon name={icon} />
           </Pressable>
 
           {nameInput || (
@@ -267,7 +248,7 @@ function NextShelf({ name, ready }: { name: string; ready: boolean }) {
       <Line themeColor={themeColor} bend="down" />
 
       <View style={homeStyles.shelfHeader}>
-        <ShelfIcon color={Colors[themeColor]} />
+        <FontIcon name={DEFAULT_SHELF_ICON} color={Colors[themeColor]} />
 
         <ThemedText numberOfLines={1} themeColor={themeColor} style={homeStyles.shelfName}>
           {name}
@@ -286,13 +267,10 @@ function NextShelf({ name, ready }: { name: string; ready: boolean }) {
 }
 
 // --------------------------------------------------
-// Public book list component
+// All shelves of a library
 // --------------------------------------------------
 
-export function BookList({
-  library,
-  onStatusChange = setBookStatus,
-}: BookListProps) {
+export function BookList({ library }: { library: Library }) {
   const editable = canEdit(library);
   const statusPicker = useBookStatusPicker();
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
@@ -302,32 +280,18 @@ export function BookList({
 
   /** The shelf whose name is being edited. */
   const [editedId, setEditedId] = useState<string | null>(null);
-  const visibleAreaRef = useRef<ComponentRef<typeof View>>(null);
-  const nameInputRef = useRef<ComponentRef<typeof TextInput>>(null);
   const scrollOffset = useScrollOffset(scrollRef);
+  const { areaRef, inputRef, showInput } = useTypingArea<ComponentRef<typeof TextInput>>({
+    scrollBy: distance => scrollRef.current?.scrollTo({ y: scrollOffset.get() + distance }),
+    onKeyboardHidden: () => setEditedId(null),
+  });
 
-  /** Scrolls down as far as needed to see the whole name above the keyboard. */
-  function showNameInput() {
-    visibleAreaRef.current?.measureInWindow((_x, top, _width, height) => {
-      nameInputRef.current?.measureInWindow((_inputX, inputTop, _inputWidth, inputHeight) => {
-        const hidden = inputTop + inputHeight - (top + height);
-        if (hidden > 0) scrollRef.current?.scrollTo({ y: scrollOffset.get() + hidden });
-      });
-    });
-  }
-
-  /** Moves a book to the end of the shelf it was dropped on, or to its new place on its own shelf. */
   function dropBook(from: string, ordered: Book[], moved: Book) {
     const to = drag?.over ?? from;
     setDrag(null);
 
-    const remaining = to === from ? ordered : ordered.filter(book => book !== moved);
-
-    setShelves(library.id, library.shelves.map(shelf => {
-      if (shelf.id === from) return { ...shelf, books: remaining };
-      if (shelf.id === to) return { ...shelf, books: [...shelf.books, moved] };
-      return shelf;
-    }));
+    if (to === from) reorderBooks(library.id, from, ordered);
+    else moveBook(library.id, moved, to);
   }
 
   /** Wraps a shelf so that books can be dropped on it. */
@@ -355,9 +319,9 @@ export function BookList({
         renderItem={book => (
           <BookListItem
             book={book}
+            editable={editable}
             hidden={statusPicker.activeBookId === book.id}
             controller={statusPicker.controller}
-            onStatusChange={editable ? onStatusChange : undefined}
           />
         )}
       />
@@ -365,8 +329,7 @@ export function BookList({
   }
 
   return (
-    // Gets smaller when the keyboard opens.
-    <View ref={visibleAreaRef} onLayout={showNameInput} style={styles.fill}>
+    <View ref={areaRef} onLayout={showInput} style={styles.fill}>
       <Sortable.MultiZoneProvider>
         <BouncyScrollView
           ref={scrollRef}
@@ -390,7 +353,7 @@ export function BookList({
             renderItem={(shelf, index) => renderDropZone(shelf.id, (
               <Shelf
                 name={shelf.name}
-                icon={shelf.icon}
+                icon={shelf.icon ?? DEFAULT_SHELF_ICON}
                 count={shelf.books.length}
                 open={shelf.open}
                 index={index}
@@ -405,12 +368,12 @@ export function BookList({
                 })}
                 nameInput={editedId === shelf.id && (
                   <ShelfNameInput
-                    ref={nameInputRef}
+                    ref={inputRef}
                     name={shelf.name}
                     canRename={name => canRenameShelf(library, shelf.id, name)}
                     onRename={name => renameShelf(library.id, shelf.id, name)}
-                    onLayout={showNameInput}
-                    onClose={() => setEditedId(null)}
+                    onLayout={showInput}
+                    onBlur={() => setEditedId(null)}
                   />
                 )}
               >

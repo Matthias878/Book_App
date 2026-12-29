@@ -1,9 +1,10 @@
 // path: src/hooks/use-reading-mode.ts
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { AppState, BackHandler, Keyboard, Platform } from 'react-native';
+import { AppState, Keyboard } from 'react-native';
 
 import { addReadingDay } from '@/constants/reading-days';
+import { useBackButton } from '@/hooks/use-back-button';
 
 // How long nothing has to happen until the screen starts to get dark.
 const IDLE_MS = 30_000;
@@ -61,17 +62,10 @@ export function useReadingMode(pathname: string) {
     };
   }, [paused]);
 
-  // The back button of Android stops the darkening like a touch, and does nothing in the reading mode.
-  useEffect(() => {
-    if (phase === 'off' || Platform.OS !== 'android') return;
-
-    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (phase === 'darkening') setPhase('off');
-      return true;
-    });
-
-    return () => subscription.remove();
-  }, [phase]);
+  // The back button stops the darkening like a touch, and does nothing in the reading mode.
+  useBackButton(phase !== 'off', () => {
+    if (phase === 'darkening') setPhase('off');
+  });
 
   return {
     phase,

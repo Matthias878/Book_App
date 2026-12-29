@@ -1,11 +1,10 @@
 // path: src/app/library_pages/create_book.tsx
 import { router, useLocalSearchParams } from 'expo-router';
-import BookIcon from 'lucide-react-native/icons/book-open-text';
 import { useState } from 'react';
 
 import { FormField, FormScreen } from '@/components/FormScreen';
 import { addBook } from '@/constants/library';
-import { isValidIsbn, normalizeIsbn } from '@/hooks/ISBN_hook';
+import { isIsbnShaped, normalizeIsbn } from '@/utils/isbn-from-text';
 
 export default function NewBookScreen() {
   // Route: /library_pages/create_book?libraryId=<library the book is added to>
@@ -14,7 +13,7 @@ export default function NewBookScreen() {
   const [author, setAuthor] = useState('');
   const [isbn, setIsbn] = useState('');
 
-  const canCreate = !!title.trim() && !!author.trim() && (!isbn.trim() || isValidIsbn(isbn));
+  const canCreate = !!title.trim() && !!author.trim() && (!isbn.trim() || isIsbnShaped(isbn));
 
   function handleCreate() {
     if (!canCreate) return;
@@ -29,7 +28,7 @@ export default function NewBookScreen() {
 
   return (
     <FormScreen
-      icon={BookIcon}
+      icon="book-open-text"
       title="Manually define a book"
       submitLabel="Create book"
       canSubmit={canCreate}

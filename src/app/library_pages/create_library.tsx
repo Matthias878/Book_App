@@ -1,6 +1,5 @@
 // path: src/app/library_pages/create_library.tsx
 import { router } from 'expo-router';
-import LandmarkIcon from 'lucide-react-native/icons/landmark';
 import { useState } from 'react';
 
 import { FormField, FormScreen } from '@/components/FormScreen';
@@ -18,7 +17,7 @@ export default function NewLibraryScreen() {
 
   return (
     <FormScreen
-      icon={LandmarkIcon}
+      icon="landmark"
       title="Establish a new library"
       submitLabel="Create library"
       canSubmit={!!name.trim()}

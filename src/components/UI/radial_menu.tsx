@@ -1,28 +1,20 @@
 // path: src/components/UI/radial_menu.tsx
-import { SymbolView } from 'expo-symbols';
+import Plus from 'lucide-react-native/icons/plus';
 import { useEffect, useRef, useState } from 'react';
 import {
   Animated,
   Easing,
-  type GestureResponderEvent,
   StyleSheet,
   useWindowDimensions,
   View,
+  type GestureResponderEvent,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, {
-  Circle,
-  Defs,
-  G,
-  Line,
-  LinearGradient,
-  Path,
-  RadialGradient,
-  Stop,
-} from 'react-native-svg';
+import Svg, { Circle, Defs, Line, LinearGradient, Path, RadialGradient, Stop } from 'react-native-svg';
 
 import {
   Appstyles,
+  BackdropDesign,
   Colors,
   RadialMenuDesign,
   SelectedColors,
@@ -30,157 +22,24 @@ import {
   radialMenuStyles as styles,
   ThemedText,
 } from '@/styles/theme';
+import type { Point } from '@/utils/honeycomb';
+import { USE_NATIVE_DRIVER } from '@/utils/native-driver';
+import { getClosestSector, getPointAt, getSectorPath, SECTOR_ANGLES, type Sector } from '@/utils/sectors';
 
-// --------------------------------------------------
-// Configuration
-// --------------------------------------------------
+const { radius, innerRadius, surfaceRadius, labelRadius, labelWidth, labelHeight } = RadialMenuDesign;
 
-const {
-  radius: MENU_RADIUS,
-  innerRadius: INNER_RADIUS,
-  surfaceRadius: SURFACE_RADIUS,
-  labelRadius: LABEL_RADIUS,
-  labelWidth: LABEL_WIDTH,
-  labelHeight: LABEL_HEIGHT,
-} = RadialMenuDesign;
-
-// The drawing is larger than the menu, so the soft edge is not cut off.
-const CANVAS_BLEED = SURFACE_RADIUS - MENU_RADIUS;
-const CANVAS_SIZE = SURFACE_RADIUS * 2;
-
-// Backdrop (same timing as in BookStatusPicker)
-const BACKDROP_OPEN_MS = 60;
-const BACKDROP_CLOSE_MS = 150;
-
-// Gesture
+/** A finger that moves less than this still taps. */
 const MOVE_THRESHOLD = 8;
-const LONG_PRESS_DELAY = 150;
-const CONFIRM_DURATION = 700;
+const LONG_PRESS_MS = 150;
+/** How long the finger rests on a sector until it is chosen without being lifted. */
+const CONFIRM_MS = 700;
 
-// --------------------------------------------------
-// Types
-// --------------------------------------------------
-
-export type Direction = 'up' | 'right' | 'down' | 'left' | null;
-
-export type RadialMenuSelection =
-  | Exclude<Direction, null>
-  | 'tap'
-  | 'none';
-
-type Sector = Exclude<Direction, null>;
-
-type Position = {
-  x: number;
-  y: number;
+type Props<S extends Sector> = {
+  /** The text of each direction. Two opposite ones share the circle in halves, all four in quarters. */
+  labels: Record<S, string>;
+  /** Not called when the finger is lifted in the middle of the opened menu. */
+  onSelect: (selection: 'tap' | S) => void;
 };
-
-/** Two opposite directions share the circle in halves, all four in quarters. */
-type Labels =
-  | Record<Sector, string>
-  | Record<'left' | 'right', string>
-  | Record<'up' | 'down', string>;
-
-type Props = {
-  /** The text of each direction that can be chosen. */
-  labels?: Labels;
-  onSelect: (selection: RadialMenuSelection) => void;
-};
-
-// --------------------------------------------------
-// Sector data
-// --------------------------------------------------
-
-const SECTOR_CENTER_ANGLE: Record<Sector, number> = {
-  up: -90,
-  right: 0,
-  down: 90,
-  left: 180,
-};
-
-const LIBRARY_LABELS: Labels = {
-  up: 'New\nlibrary',
-  right: 'Add\nentry',
-  down: 'Search\nbooks',
-  left: 'Add\nISBN',
-};
-
-// --------------------------------------------------
-// Geometry helpers
-// --------------------------------------------------
-
-function polar(angleDegrees: number, radius: number): Position {
-  const radians = (angleDegrees * Math.PI) / 180;
-
-  return {
-    x: MENU_RADIUS + radius * Math.cos(radians),
-    y: MENU_RADIUS + radius * Math.sin(radians),
-  };
-}
-
-/** The sector whose center is closest to the direction of the movement. */
-function getDirection(
-  sectors: Sector[],
-  dx: number,
-  dy: number,
-): Sector {
-  const angle = Math.atan2(dy, dx) * (180 / Math.PI);
-
-  function distanceTo(sector: Sector) {
-    const difference = Math.abs(angle - SECTOR_CENTER_ANGLE[sector]);
-    return Math.min(difference, 360 - difference);
-  }
-
-  return sectors.reduce((closest, sector) =>
-    distanceTo(sector) < distanceTo(closest) ? sector : closest,
-  );
-}
-
-function createSectorPath(
-  direction: Sector,
-  halfSpan: number,
-  outerRadius: number,
-): string {
-  if (outerRadius <= INNER_RADIUS) return '';
-
-  const center = SECTOR_CENTER_ANGLE[direction];
-  const startAngle = center - halfSpan;
-  const endAngle = center + halfSpan;
-
-  const outerStart = polar(startAngle, outerRadius);
-  const outerEnd = polar(endAngle, outerRadius);
-  const innerEnd = polar(endAngle, INNER_RADIUS);
-  const innerStart = polar(startAngle, INNER_RADIUS);
-
-  return [
-    `M ${outerStart.x} ${outerStart.y}`,
-    `A ${outerRadius} ${outerRadius} 0 0 1 ${outerEnd.x} ${outerEnd.y}`,
-    `L ${innerEnd.x} ${innerEnd.y}`,
-    `A ${INNER_RADIUS} ${INNER_RADIUS} 0 0 0 ${innerStart.x} ${innerStart.y}`,
-    'Z',
-  ].join(' ');
-}
-
-// --------------------------------------------------
-// Separators
-// --------------------------------------------------
-
-/** One line at the end of each sector. */
-function createSeparators(sectors: Sector[], halfSpan: number) {
-  return sectors.map((sector) => {
-    const angle = SECTOR_CENTER_ANGLE[sector] + halfSpan;
-
-    return {
-      id: `separatorFade-${sector}`,
-      from: polar(angle, INNER_RADIUS),
-      to: polar(angle, MENU_RADIUS),
-    };
-  });
-}
-
-// --------------------------------------------------
-// Soft edge
-// --------------------------------------------------
 
 /** Gradient stops that are solid up to `from` and then fade out smoothly until `to`. */
 function createFadeStops(from: number, to: number, steps = 8) {
@@ -197,139 +56,97 @@ function createFadeStops(from: number, to: number, steps = 8) {
 const FADES = [
   {
     id: 'surfaceFade',
-    radius: SURFACE_RADIUS,
+    radius: surfaceRadius,
     color: RadialMenuDesign.surfaceColor,
-    stops: createFadeStops(RadialMenuDesign.surfaceFadeStart, SURFACE_RADIUS),
+    stops: createFadeStops(RadialMenuDesign.surfaceFadeStart, surfaceRadius),
   },
   {
     id: 'selectedFade',
-    radius: MENU_RADIUS,
+    radius,
     color: SelectedColors.surface,
-    stops: createFadeStops(RadialMenuDesign.sectorFadeStart, MENU_RADIUS),
+    stops: createFadeStops(RadialMenuDesign.sectorFadeStart, radius),
   },
 ];
 
-// --------------------------------------------------
-// Highlighted sector with 700 ms progress fill
-// --------------------------------------------------
-
-function SectorHighlight({
-  direction,
-  halfSpan,
-  progress,
-}: {
-  direction: Sector;
+type SectorHighlightProps = {
+  sector: Sector;
   halfSpan: number;
+  /** Grows from 0 to 1 until the sector is chosen. */
   progress: Animated.Value;
-}) {
+};
+
+/** The sector below the finger, which fills up from the middle. */
+function SectorHighlight({ sector, halfSpan, progress }: SectorHighlightProps) {
   const [value, setValue] = useState(0);
 
   useEffect(() => {
-    const id = progress.addListener(({ value: next }) => {
-      setValue(next);
-    });
-
-    return () => {
-      progress.removeListener(id);
-    };
+    const id = progress.addListener(({ value: next }) => setValue(next));
+    return () => progress.removeListener(id);
   }, [progress]);
 
-  const fillRadius =
-    INNER_RADIUS + (MENU_RADIUS - INNER_RADIUS) * value;
-
   return (
-    <G>
+    <>
       <Path
-        d={createSectorPath(direction, halfSpan, MENU_RADIUS)}
+        d={getSectorPath(sector, halfSpan, innerRadius, radius)}
         fill="url(#selectedFade)"
         fillOpacity={RadialMenuDesign.sectorOpacity}
       />
 
       {value > 0 && (
         <Path
-          d={createSectorPath(direction, halfSpan, fillRadius)}
+          d={getSectorPath(sector, halfSpan, innerRadius, innerRadius + (radius - innerRadius) * value)}
           fill="url(#selectedFade)"
           fillOpacity={RadialMenuDesign.sectorFillOpacity}
         />
       )}
-    </G>
+    </>
   );
 }
 
-// --------------------------------------------------
-// Label
-// --------------------------------------------------
-
-function SectorLabel({ direction, label }: { direction: Sector; label: string }) {
-  const point = polar(SECTOR_CENTER_ANGLE[direction], LABEL_RADIUS);
+function SectorLabel({ sector, label }: { sector: Sector; label: string }) {
+  const { x, y } = getPointAt(SECTOR_ANGLES[sector], labelRadius);
 
   return (
-    <View
-      pointerEvents="none"
-      style={[
-        styles.label,
-        {
-          left: point.x - LABEL_WIDTH / 2,
-          top: point.y - LABEL_HEIGHT / 2,
-        },
-      ]}
-    >
-      <ThemedText
-        type="smallBold"
-        themeColor="text"
-        style={styles.labelText}
-      >
+    <View style={[styles.label, { left: radius + x - labelWidth / 2, top: radius + y - labelHeight / 2 }]}>
+      <ThemedText type="smallBold" style={styles.labelText}>
         {label}
       </ThemedText>
     </View>
   );
 }
 
-// --------------------------------------------------
-// Radial menu
-// --------------------------------------------------
-
-export function RadialMenu({
-  labels = LIBRARY_LABELS,
-  onSelect,
-}: Props) {
+/** The plus button. Holding or moving it opens a menu around it. */
+export function RadialMenu<S extends Sector>({ labels, onSelect }: Props<S>) {
   const { width, height } = useWindowDimensions();
   const { bottom } = useSafeAreaInsets();
 
   /** The same place on every screen. The opened menu has to fit below it. */
-  const center: Position = {
+  const center: Point = {
     x: width / 2,
-    y: Math.min(height * 0.8, height - bottom - MENU_RADIUS),
+    y: Math.min(height * 0.8, height - bottom - radius),
   };
 
-  const sectors = Object.keys(labels) as Sector[];
+  const sectors = Object.keys(labels) as S[];
   const halfSpan = 180 / sectors.length;
-  const separators = createSeparators(sectors, halfSpan);
+  // One line at the end of each sector.
+  const separators = sectors.map(sector => {
+    const angle = SECTOR_ANGLES[sector] + halfSpan;
+    return { id: `separatorFade-${sector}`, from: getPointAt(angle, innerRadius), to: getPointAt(angle, radius) };
+  });
 
   const [visible, setVisible] = useState(false);
-  const [direction, setDirection] = useState<Direction>(null);
+  const [selected, setSelected] = useState<S | null>(null);
 
   const [drag] = useState(() => new Animated.ValueXY());
   const [progress] = useState(() => new Animated.Value(0));
   const [backdrop] = useState(() => new Animated.Value(0));
 
   /** Where the finger touched the button. */
-  const touchStart = useRef<Position>({ x: 0, y: 0 });
-  const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const touchStart = useRef<Point>({ x: 0, y: 0 });
+  const pressTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const menuOpened = useRef(false);
   const gestureDone = useRef(false);
-  const directionRef = useRef<Direction>(null);
-
-  // ------------------------------------------------
-  // Helpers
-  // ------------------------------------------------
-
-  function clearPressTimer() {
-    if (pressTimer.current !== null) {
-      clearTimeout(pressTimer.current);
-      pressTimer.current = null;
-    }
-  }
+  const selectedRef = useRef<S | null>(null);
 
   function cancelConfirm() {
     progress.stopAnimation();
@@ -339,22 +156,20 @@ export function RadialMenu({
   function fadeBackdrop(toValue: 0 | 1) {
     Animated.timing(backdrop, {
       toValue,
-      duration: toValue === 1 ? BACKDROP_OPEN_MS : BACKDROP_CLOSE_MS,
-      easing: toValue === 1
-        ? Easing.out(Easing.cubic)
-        : Easing.in(Easing.cubic),
-      useNativeDriver: true,
+      duration: toValue === 1 ? BackdropDesign.openMs : BackdropDesign.closeMs,
+      easing: toValue === 1 ? Easing.out(Easing.cubic) : Easing.in(Easing.cubic),
+      useNativeDriver: USE_NATIVE_DRIVER,
     }).start();
   }
 
   function resetGesture() {
-    clearPressTimer();
+    clearTimeout(pressTimer.current);
     cancelConfirm();
 
-    directionRef.current = null;
+    selectedRef.current = null;
     menuOpened.current = false;
 
-    setDirection(null);
+    setSelected(null);
     setVisible(false);
     fadeBackdrop(0);
 
@@ -362,8 +177,7 @@ export function RadialMenu({
   }
 
   function openMenu() {
-    clearPressTimer();
-
+    clearTimeout(pressTimer.current);
     if (menuOpened.current || gestureDone.current) return;
 
     menuOpened.current = true;
@@ -371,274 +185,161 @@ export function RadialMenu({
     fadeBackdrop(1);
   }
 
-  function confirmSector(sector: Sector) {
-    if (gestureDone.current) return;
-    if (directionRef.current !== sector) return;
-
+  function finishGesture(selection: 'tap' | S | null) {
     gestureDone.current = true;
-
     resetGesture();
-    onSelect(sector);
+    if (selection) onSelect(selection);
   }
 
-  function startConfirm(sector: Sector) {
+  function selectSector(next: S | null) {
+    if (selectedRef.current === next) return;
+
+    selectedRef.current = next;
+    setSelected(next);
     cancelConfirm();
+    if (!next) return;
 
     Animated.timing(progress, {
       toValue: 1,
-      duration: CONFIRM_DURATION,
+      duration: CONFIRM_MS,
       easing: Easing.linear,
       useNativeDriver: false,
     }).start(({ finished }) => {
-      if (finished) confirmSector(sector);
+      if (finished && !gestureDone.current && selectedRef.current === next) finishGesture(next);
     });
   }
 
-  function updateDirection(next: Direction) {
-    if (directionRef.current === next) return;
-
-    directionRef.current = next;
-    setDirection(next);
-
-    if (next !== null) {
-      startConfirm(next);
-    } else {
-      cancelConfirm();
-    }
-  }
-
-  // ------------------------------------------------
-  // Movement
-  // ------------------------------------------------
-
-  function handleMovement(dx: number, dy: number) {
-    if (gestureDone.current) return;
-
-    const distance = Math.hypot(dx, dy);
-
-    if (!menuOpened.current) {
-      if (distance <= MOVE_THRESHOLD) return;
-      openMenu();
-    }
-
-    const limitedDistance = Math.min(distance, MENU_RADIUS);
-    const ratio = distance > 0 ? limitedDistance / distance : 0;
-
-    drag.setValue({
-      x: dx * ratio,
-      y: dy * ratio,
-    });
-
-    updateDirection(
-      distance > INNER_RADIUS ? getDirection(sectors, dx, dy) : null,
-    );
-  }
-
-  // ------------------------------------------------
-  // Gesture handling
-  // ------------------------------------------------
-
+  /** How far the finger is away from where it touched the button. */
   function getMovement({ nativeEvent }: GestureResponderEvent) {
-    return {
-      dx: nativeEvent.pageX - touchStart.current.x,
-      dy: nativeEvent.pageY - touchStart.current.y,
-    };
+    const x = nativeEvent.pageX - touchStart.current.x;
+    const y = nativeEvent.pageY - touchStart.current.y;
+    return { x, y, distance: Math.hypot(x, y) };
   }
 
   function handleGrant({ nativeEvent }: GestureResponderEvent) {
     touchStart.current = { x: nativeEvent.pageX, y: nativeEvent.pageY };
     gestureDone.current = false;
     resetGesture();
-
-    pressTimer.current = setTimeout(() => {
-      pressTimer.current = null;
-      openMenu();
-    }, LONG_PRESS_DELAY);
+    pressTimer.current = setTimeout(openMenu, LONG_PRESS_MS);
 
     // Keeps native views, such as the list below, from taking over the touch.
     return true;
   }
 
   function handleMove(event: GestureResponderEvent) {
-    const { dx, dy } = getMovement(event);
-    handleMovement(dx, dy);
+    if (gestureDone.current) return;
+
+    const { x, y, distance } = getMovement(event);
+
+    if (!menuOpened.current) {
+      if (distance <= MOVE_THRESHOLD) return;
+      openMenu();
+    }
+
+    // The button stays inside the menu.
+    const ratio = distance > radius ? radius / distance : 1;
+    drag.setValue({ x: x * ratio, y: y * ratio });
+
+    selectSector(distance > innerRadius ? getClosestSector(sectors, { x, y }) : null);
   }
 
   function handleRelease(event: GestureResponderEvent) {
     if (gestureDone.current) return;
 
-    const { dx, dy } = getMovement(event);
-    const distance = Math.hypot(dx, dy);
+    const { x, y, distance } = getMovement(event);
 
-    let selection: RadialMenuSelection;
-
-    if (
-      !menuOpened.current &&
-      distance <= MOVE_THRESHOLD
-    ) {
-      selection = 'tap';
-    } else if (distance <= INNER_RADIUS) {
-      selection = 'none';
-    } else {
-      selection = getDirection(sectors, dx, dy);
-    }
-
-    gestureDone.current = true;
-
-    resetGesture();
-    onSelect(selection);
+    if (!menuOpened.current && distance <= MOVE_THRESHOLD) finishGesture('tap');
+    else finishGesture(distance > innerRadius ? getClosestSector(sectors, { x, y }) : null);
   }
-
-  // ------------------------------------------------
-  // Cleanup
-  // ------------------------------------------------
 
   useEffect(() => {
     return () => {
-      clearPressTimer();
+      clearTimeout(pressTimer.current);
       progress.stopAnimation();
       backdrop.stopAnimation();
     };
   }, [backdrop, progress]);
 
-  // ------------------------------------------------
-  // Render
-  // ------------------------------------------------
-
   return (
-    <View
-      pointerEvents="box-none"
-      style={StyleSheet.absoluteFill}
-    >
-      {/* Darkens the rest of the screen while the menu is open */}
+    <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
       <Animated.View
         pointerEvents="none"
-        style={[
-          StyleSheet.absoluteFill,
-          Appstyles.backdrop,
-          { opacity: backdrop },
-        ]}
+        style={[StyleSheet.absoluteFill, Appstyles.backdrop, { opacity: backdrop }]}
       />
 
-      {/* Selection circle, separators, inner circle, labels */}
       {visible && (
-        <View
-          pointerEvents="none"
-          style={[
-            styles.menu,
-            {
-              top: center.y - MENU_RADIUS,
-              left: center.x - MENU_RADIUS,
-            },
-          ]}
-        >
+        <View pointerEvents="none" style={[styles.menu, { top: center.y - radius, left: center.x - radius }]}>
+          {/* The middle of the menu is at (0, 0). */}
           <Svg
-            width={CANVAS_SIZE}
-            height={CANVAS_SIZE}
-            viewBox={`${-CANVAS_BLEED} ${-CANVAS_BLEED} ${CANVAS_SIZE} ${CANVAS_SIZE}`}
+            width={2 * surfaceRadius}
+            height={2 * surfaceRadius}
+            viewBox={`${-surfaceRadius} ${-surfaceRadius} ${2 * surfaceRadius} ${2 * surfaceRadius}`}
             style={styles.canvas}
           >
             <Defs>
-              {separators.map((separator) => (
+              {separators.map(({ id, from, to }) => (
                 <LinearGradient
-                  key={separator.id}
-                  id={separator.id}
+                  key={id}
+                  id={id}
                   gradientUnits="userSpaceOnUse"
-                  x1={separator.from.x}
-                  y1={separator.from.y}
-                  x2={separator.to.x}
-                  y2={separator.to.y}
+                  x1={from.x}
+                  y1={from.y}
+                  x2={to.x}
+                  y2={to.y}
                 >
-                  {RadialMenuDesign.separatorStops.map((stop) => (
-                    <Stop
-                      key={stop.offset}
-                      offset={stop.offset}
-                      stopColor={Colors.text}
-                      stopOpacity={stop.opacity}
-                    />
+                  {RadialMenuDesign.separatorStops.map(({ offset, opacity }) => (
+                    <Stop key={offset} offset={offset} stopColor={Colors.text} stopOpacity={opacity} />
                   ))}
                 </LinearGradient>
               ))}
 
-              {FADES.map((fade) => (
+              {FADES.map(fade => (
                 <RadialGradient
                   key={fade.id}
                   id={fade.id}
                   gradientUnits="userSpaceOnUse"
-                  cx={MENU_RADIUS}
-                  cy={MENU_RADIUS}
-                  fx={MENU_RADIUS}
-                  fy={MENU_RADIUS}
+                  cx={0}
+                  cy={0}
+                  fx={0}
+                  fy={0}
                   r={fade.radius}
                 >
-                  {fade.stops.map((stop) => (
-                    <Stop
-                      key={stop.offset}
-                      offset={stop.offset}
-                      stopColor={fade.color}
-                      stopOpacity={stop.opacity}
-                    />
+                  {fade.stops.map(({ offset, opacity }) => (
+                    <Stop key={offset} offset={offset} stopColor={fade.color} stopOpacity={opacity} />
                   ))}
                 </RadialGradient>
               ))}
             </Defs>
 
-            {/* Menu area */}
-            <Circle
-              cx={MENU_RADIUS}
-              cy={MENU_RADIUS}
-              r={SURFACE_RADIUS}
-              fill="url(#surfaceFade)"
-              fillOpacity={RadialMenuDesign.surfaceOpacity}
-            />
+            <Circle r={surfaceRadius} fill="url(#surfaceFade)" fillOpacity={RadialMenuDesign.surfaceOpacity} />
 
-            {/* Highlighted sector */}
-            {direction && (
-              <SectorHighlight
-                direction={direction}
-                halfSpan={halfSpan}
-                progress={progress}
-              />
-            )}
+            {selected && <SectorHighlight sector={selected} halfSpan={halfSpan} progress={progress} />}
 
-            {/* Separators */}
-            {separators.map((separator) => (
+            {separators.map(({ id, from, to }) => (
               <Line
-                key={separator.id}
-                x1={separator.from.x}
-                y1={separator.from.y}
-                x2={separator.to.x}
-                y2={separator.to.y}
-                stroke={`url(#${separator.id})`}
+                key={id}
+                x1={from.x}
+                y1={from.y}
+                x2={to.x}
+                y2={to.y}
+                stroke={`url(#${id})`}
                 strokeWidth={RadialMenuDesign.separatorWidth}
               />
             ))}
 
-            {/* Inner circle */}
             <Circle
-              cx={MENU_RADIUS}
-              cy={MENU_RADIUS}
-              r={INNER_RADIUS - RadialMenuDesign.innerStrokeWidth / 2}
+              r={innerRadius - RadialMenuDesign.innerStrokeWidth / 2}
               fill={Colors.background}
-              fillOpacity={1}
               stroke={Colors.text}
               strokeOpacity={RadialMenuDesign.innerStrokeOpacity}
               strokeWidth={RadialMenuDesign.innerStrokeWidth}
             />
           </Svg>
 
-          {/* Labels */}
-          {Object.entries(labels).map(([sector, label]) => (
-            <SectorLabel
-              key={sector}
-              direction={sector as Sector}
-              label={label}
-            />
-          ))}
+          {sectors.map(sector => <SectorLabel key={sector} sector={sector} label={labels[sector]} />)}
         </View>
       )}
 
-      {/* Interactive plus button */}
       <Animated.View
         onStartShouldSetResponder={() => true}
         onMoveShouldSetResponder={() => true}
@@ -652,22 +353,11 @@ export function RadialMenu({
           {
             left: center.x - Sizes.buttonHeight / 2,
             top: center.y - Sizes.buttonHeight / 2,
-            transform: [
-              { translateX: drag.x },
-              { translateY: drag.y },
-            ],
+            transform: [{ translateX: drag.x }, { translateY: drag.y }],
           },
         ]}
       >
-        <SymbolView
-          name={{
-            ios: 'plus',
-            android: 'add',
-            web: 'add',
-          }}
-          tintColor={Colors.background}
-          size={Sizes.icon}
-        />
+        <Plus color={Colors.background} size={Sizes.icon} />
       </Animated.View>
     </View>
   );

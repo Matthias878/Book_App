@@ -4,11 +4,7 @@ import { useWindowDimensions, View } from 'react-native';
 
 import { Swipeable } from '@/components/Swipeable';
 import { daySizes, profileStyles, ThemedText } from '@/styles/theme';
-
-/** The month that lies this many months after the given one. */
-function addMonths(month: Date, count: number) {
-  return new Date(month.getFullYear(), month.getMonth() + count, 1);
-}
+import { addMonths, getMonthDays } from '@/utils/month';
 
 /** One dot for each day of a month, one line for each week. Swiping shows the month before or after. */
 export function MonthDots({ activeDates }: { activeDates: Date[] }) {
@@ -17,16 +13,7 @@ export function MonthDots({ activeDates }: { activeDates: Date[] }) {
   const [width, setWidth] = useState(screenWidth);
   const sizes = daySizes(width);
   const [month, setMonth] = useState(() => addMonths(new Date(), 0));
-
-  // The day before the next month starts is the last one of this month.
-  const dayCount = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
-  // Every line starts on Monday, so there are gaps for the days before the first one.
-  const gapCount = (month.getDay() + 6) % 7;
-  const activeDays = new Set(
-    activeDates
-      .filter(date => addMonths(date, 0).getTime() === month.getTime())
-      .map(date => date.getDate()),
-  );
+  const { dayCount, gapCount, activeDays } = getMonthDays(month, activeDates);
 
   return (
     <View style={profileStyles.monthArea} onLayout={event => setWidth(event.nativeEvent.layout.width)}>

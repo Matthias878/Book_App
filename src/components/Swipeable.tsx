@@ -2,7 +2,7 @@
 import { createContext, use, useLayoutEffect, useReducer, type ReactNode } from 'react';
 import { useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
 import { GestureDetector, usePanGesture, type PanGesture } from 'react-native-gesture-handler';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { clamp, Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { ProfileGesture } from '@/components/ProfileGestures';
@@ -54,8 +54,7 @@ export function Swipeable({ onSwipeLeft, onSwipeRight, ready = false, width: own
     failOffsetX: canLeft && canRight ? undefined : canLeft ? START : -START,
     failOffsetY: [-START, START],
     onUpdate: ({ changeX }) => {
-      const next = x.get() + changeX;
-      x.set(Math.min(Math.max(next, canLeft ? -width : 0), canRight ? width : 0));
+      x.set(clamp(x.get() + changeX, canLeft ? -width : 0, canRight ? width : 0));
     },
     onDeactivate: ({ translationX, velocityX, canceled }) => {
       const far = Math.abs(translationX) > width * SWIPE_SHARE;

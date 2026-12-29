@@ -1,30 +1,21 @@
 // path: src/app/index.tsx (expo-router standard entry point)
 import Constants from 'expo-constants';
-import { Redirect, router, useFocusEffect } from 'expo-router';
+import { Redirect, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { KeyboardAvoidingView, Pressable, TextInput } from 'react-native';
+import { KeyboardAvoidingView, TextInput } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Button } from '@/components/Button';
 import { Huga } from '@/components/Huga';
-import { RadialMenu, type RadialMenuSelection } from '@/components/UI/radial_menu';
-
+import { RadialMenu } from '@/components/UI/radial_menu';
 import { setGuest, toHandle } from '@/constants/account';
 import { createFirstLibraries, getAllBooks, getLibraryState, setBookStatus } from '@/constants/library';
-
 import { Colors, Appstyles as styles, ThemedText } from '@/styles/theme';
+import { ADD_BOOK_LABELS, openAddBook } from '@/utils/add-book';
 
 /** Is set in app.json. */
 const APP_NAME = Constants.expoConfig?.name;
-
-const MENU_LABELS = {
-  left: 'Add\nISBN',
-  right: 'Add\nentry',
-};
-
-// --------------------------------------------------
-// Start of the app
-// --------------------------------------------------
 
 export default function Index() {
   // Whoever has a library was already greeted.
@@ -34,10 +25,6 @@ export default function Index() {
 
   return <Greeting onEnd={() => setGreeted(true)} />;
 }
-
-// --------------------------------------------------
-// Greeting
-// --------------------------------------------------
 
 type Step = 'name' | 'hello' | 'app' | 'book';
 
@@ -62,10 +49,6 @@ function Greeting({ onEnd }: { onEnd: () => void }) {
       + 'Buchs zu scannen, oder drücke lange auf das Plus, um mehr Optionen zu entdecken.',
   };
 
-  // ------------------------------------------------
-  // Answers
-  // ------------------------------------------------
-
   function handleName() {
     if (!name) return;
 
@@ -78,14 +61,6 @@ function Greeting({ onEnd }: { onEnd: () => void }) {
     setStep('book');
   }
 
-  function handleMenuSelect(selection: RadialMenuSelection) {
-    const id = getLibraryState().active.libraryId;
-
-    if (selection === 'tap') router.push({ pathname: '/library_pages/scanner', params: { category: id } });
-    if (selection === 'left') router.push({ pathname: '/library_pages/add-by-isbn/[id]', params: { id } });
-    if (selection === 'right') router.push({ pathname: '/library_pages/create_book', params: { libraryId: id } });
-  }
-
   // Runs when the user comes back from adding a book, or from leaving it.
   useFocusEffect(
     useCallback(() => {
@@ -96,10 +71,6 @@ function Greeting({ onEnd }: { onEnd: () => void }) {
       onEnd();
     }, [onEnd]),
   );
-
-  // ------------------------------------------------
-  // Render
-  // ------------------------------------------------
 
   return (
     <GestureHandlerRootView style={styles.screen}>
@@ -125,45 +96,23 @@ function Greeting({ onEnd }: { onEnd: () => void }) {
                   {name ? `@${handle}, später änderbar` : ' '}
                 </ThemedText>
 
-                <AnswerButton label="Weiter" disabled={!name} onPress={handleName} />
+                <Button label="Weiter" disabled={!name} onPress={handleName} />
               </>
             )}
 
-            {step === 'hello' && <AnswerButton label="Weiter" onPress={() => setStep('app')} />}
-            {step === 'app' && <AnswerButton label="Weiter" onPress={handleReady} />}
-            {step === 'book' && <AnswerButton label="Skip" quiet onPress={onEnd} />}
+            {step === 'hello' && <Button label="Weiter" onPress={() => setStep('app')} />}
+            {step === 'app' && <Button label="Weiter" onPress={handleReady} />}
+            {step === 'book' && <Button label="Skip" quiet onPress={onEnd} />}
           </Huga>
         </KeyboardAvoidingView>
       </SafeAreaView>
 
-      {step === 'book' && <RadialMenu labels={MENU_LABELS} onSelect={handleMenuSelect} />}
+      {step === 'book' && (
+        <RadialMenu
+          labels={ADD_BOOK_LABELS}
+          onSelect={selection => openAddBook(selection, getLibraryState().active.libraryId)}
+        />
+      )}
     </GestureHandlerRootView>
-  );
-}
-
-type AnswerButtonProps = {
-  label: string;
-  quiet?: boolean;
-  disabled?: boolean;
-  onPress: () => void;
-};
-
-function AnswerButton({ label, quiet, disabled, onPress }: AnswerButtonProps) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      disabled={disabled}
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.button,
-        quiet && styles.quietButton,
-        pressed && styles.buttonPressed,
-        disabled && styles.buttonDisabled,
-      ]}
-    >
-      <ThemedText type="smallBold" style={!quiet && styles.onSelected}>
-        {label}
-      </ThemedText>
-    </Pressable>
   );
 }

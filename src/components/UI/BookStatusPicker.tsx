@@ -6,6 +6,7 @@ import { StyleSheet, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import type { SharedValue } from 'react-native-reanimated';
 import Animated, {
+  clamp,
   Easing,
   Extrapolation,
   interpolate,
@@ -16,9 +17,10 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import type { Book } from '@/constants/book';
+import type { BookStatus } from '@/constants/book';
 import {
   Appstyles,
+  BackdropDesign,
   Colors,
   StatusColors,
   StatusPickerDesign,
@@ -26,21 +28,11 @@ import {
   ThemedText,
 } from '@/styles/theme';
 
-// --------------------------------------------------
-// Types
-// --------------------------------------------------
-
 /** The instance type behind a View ref (works with and without RN's strict types). */
 type ViewRef = ComponentRef<typeof View>;
 
-// --------------------------------------------------
-// Statuses
-// --------------------------------------------------
-
-export type BookStatus = NonNullable<Book['status']>;
-
 /** Top-to-bottom order of the dots. */
-export const BOOK_STATUSES: BookStatus[] = ['to-read', 'reading', 'sharable'];
+const BOOK_STATUSES: BookStatus[] = ['to-read', 'reading', 'sharable'];
 
 const STATUS_LABELS: Record<BookStatus, string> = {
   'to-read': 'To read',
@@ -50,13 +42,7 @@ const STATUS_LABELS: Record<BookStatus, string> = {
 
 const INACTIVE_COLOR = Colors.textSecondary;
 
-// --------------------------------------------------
-// Geometry & timing
-// --------------------------------------------------
-
 const LONG_PRESS_MS = 90;
-const OPEN_MS = 60;
-const CLOSE_MS = 150;
 
 const {
   dotSmall: DOT_SMALL,
@@ -83,10 +69,6 @@ const PANEL_WIDTH = PANEL_PADDING_LEFT + LABEL_WIDTH + LABEL_GAP + DOT_LARGE + P
 const PANEL_HEIGHT = (BOOK_STATUSES.length - 1) * PITCH_LARGE + DOT_LARGE + PANEL_PADDING_VERTICAL * 2;
 
 const LAST_INDEX = BOOK_STATUSES.length - 1;
-
-function clamp(value: number, min: number, max: number) {
-  return Math.min(Math.max(value, min), max);
-}
 
 // --------------------------------------------------
 // Controller (owned by the list, used by every row)
@@ -146,7 +128,7 @@ export function useBookStatusPicker() {
           });
 
           progress.set(withTiming(1, {
-            duration: OPEN_MS,
+            duration: BackdropDesign.openMs,
             easing: Easing.out(Easing.cubic),
           }));
         });
@@ -160,7 +142,7 @@ export function useBookStatusPicker() {
     setScrollLocked(false);
 
     progress.set(withTiming(0, {
-      duration: CLOSE_MS,
+      duration: BackdropDesign.closeMs,
       easing: Easing.in(Easing.cubic),
     }));
 
@@ -168,7 +150,7 @@ export function useBookStatusPicker() {
     const session = sessionRef.current;
     setTimeout(() => {
       setPicker(current => (current && current.session === session ? null : current));
-    }, CLOSE_MS + 40);
+    }, BackdropDesign.closeMs + 40);
   }, [progress]);
 
   return useMemo(

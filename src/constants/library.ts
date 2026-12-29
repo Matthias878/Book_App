@@ -1,8 +1,10 @@
 // path: src/constants/library.ts
-import type { Book } from '@/constants/book';
+import type { Book, BookStatus } from '@/constants/book';
 import type { IconName } from '@/utils/search-icons';
-// Not '@/backend/api', because the tests run without the alias.
+// Not with '@/', because the tests run without the alias.
 import { publishActivity } from '../backend/api.ts';
+import { createId } from '../utils/create-id.ts';
+import { createStore } from '../utils/store.ts';
 import { OWN_ID } from './account.ts';
 
 // --------------------------------------------------
@@ -12,7 +14,7 @@ import { OWN_ID } from './account.ts';
 type Shelf = {
   id: string;
   name: string;
-  /** Without one, it is the library icon. */
+  /** Without one, it is the DEFAULT_SHELF_ICON. */
   icon?: IconName;
   open: boolean;
   /** In the order they are shown. */
@@ -29,10 +31,6 @@ export type Library = {
   shelves: Shelf[];
 };
 
-// --------------------------------------------------
-// Library state
-// --------------------------------------------------
-
 type LibraryState = {
   /** Those of the user and those of others that the user added. */
   libraries: Library[];
@@ -42,64 +40,61 @@ type LibraryState = {
   active: { libraryId: string; shelfId?: string };
 };
 
-// Stays empty until the greeting creates the first libraries.
-let state: LibraryState = {
-  libraries: [],
-  active: { libraryId: '' },
-};
-
-/**
- * Current libraries. This is a live export: it is kept in sync with the state
- * (see notifyLibraries), so `import { libraries }` always sees the latest list.
- * It does not trigger re-renders; use subscribeLibraries for that.
- */
-export let libraries: Library[] = state.libraries;
-
-const listeners = new Set<() => void>();
-
-// --------------------------------------------------
-// Subscription
-// --------------------------------------------------
-
-export function subscribeLibraries(listener: () => void) {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-}
-
-export function getLibraryState() {
-  return state;
-}
-
-function notifyLibraries() {
-  libraries = state.libraries;
-  listeners.forEach(listener => listener());
-}
-
-// --------------------------------------------------
-// Ids
-// --------------------------------------------------
-
-let idCount = 0;
-
-/** The time keeps ids unique after a restart, the count when several are created at once. */
-function createId(kind: 'library' | 'shelf' | 'book') {
-  return `${kind}-${Date.now()}-${idCount++}`;
-}
-
-// --------------------------------------------------
-// Library management
-// --------------------------------------------------
-
 /** What every user starts with. The first one is selected. */
 const FIRST_LIBRARIES = ['Personal', 'Wishes', 'Borrowed', 'Sold'];
+
+export const DEFAULT_SHELF_ICON: IconName = 'library';
+
+/** What the feed says when a book gets this status, followed by the book. */
+const STATUS_ACTIVITIES: Record<BookStatus, string> = {
+  'to-read': 'wants to read',
+  'reading': 'has started to read',
+  'sharable': 'is ready to share',
+};
+
+// --------------------------------------------------
+// State
+// --------------------------------------------------
+
+// Stays empty until the greeting creates the first libraries.
+const store = createStore<LibraryState>({ libraries: [], active: { libraryId: '' } });
+
+export const getLibraryState = store.get;
+export const subscribeLibraries = store.subscribe;
+
+function changeState(change: Partial<LibraryState>) {
+  store.set({ ...store.get(), ...change });
+}
+
+/** Changes one library. Does nothing if it doesn't exist. */
+function changeLibrary(id: string, change: (library: Library) => Library) {
+  if (!findLibrary(id)) return;
+
+  changeState({
+    libraries: store.get().libraries.map(library => (library.id === id ? change(library) : library)),
+  });
+}
+
+/** The same for everything that only its owner and its editors can change. */
+function editLibrary(id: string, change: (library: Library) => Library) {
+  changeLibrary(id, library => (canEdit(library) ? change(library) : library));
+}
+
+function changeShelf(library: Library, id: string, change: (shelf: Shelf) => Shelf): Library {
+  return { ...library, shelves: library.shelves.map(shelf => (shelf.id === id ? change(shelf) : shelf)) };
+}
+
+// --------------------------------------------------
+// Libraries
+// --------------------------------------------------
+
+export function findLibrary(id: string) {
+  return store.get().libraries.find(library => library.id === id);
+}
 
 /** Whether the user can change what is in a library. */
 export function canEdit(library: Library) {
   return library.ownerId === OWN_ID || library.editorIds.includes(OWN_ID);
-}
-
-export function countBooks(library: Library) {
-  return library.shelves.reduce((count, shelf) => count + shelf.books.length, 0);
 }
 
 /** The books of all libraries, in the order they are shown. */
@@ -107,20 +102,19 @@ export function getAllBooks(libraries: Library[]) {
   return libraries.flatMap(library => library.shelves).flatMap(shelf => shelf.books);
 }
 
-/** The shelf every library starts with. It has the id of its library. */
-function standardShelf(libraryId: string): Shelf {
-  return { id: libraryId, name: 'Shelf 1', open: true, books: [] };
+export function countBooks(library: Library) {
+  return getAllBooks([library]).length;
 }
 
-/** An empty library of the user. */
+/** A library of the user, with one empty shelf. This standard shelf has the id of its library. */
 function newLibrary(name: string): Library {
   const id = createId('library');
-  return { id, name, ownerId: OWN_ID, editorIds: [], shelves: [standardShelf(id)] };
+  return { id, name, ownerId: OWN_ID, editorIds: [], shelves: [{ id, name: 'Shelf 1', open: true, books: [] }] };
 }
 
 /** Brings back the libraries that were saved on this device. */
 export function restoreLibraries(saved: Library[]) {
-  state = {
+  store.set({
     // Before libraries had an owner, all of them were the user's own.
     libraries: saved.map(library => ({
       ...library,
@@ -128,96 +122,65 @@ export function restoreLibraries(saved: Library[]) {
       editorIds: library.editorIds ?? [],
     })),
     active: { libraryId: saved[0]?.id ?? '' },
-  };
-
-  notifyLibraries();
+  });
 }
 
 /** Creates the libraries that every user starts with. */
 export function createFirstLibraries() {
-  const libraries = FIRST_LIBRARIES.map(name => newLibrary(name));
-  state = { libraries, active: { libraryId: libraries[0].id } };
-
-  notifyLibraries();
+  const libraries = FIRST_LIBRARIES.map(newLibrary);
+  store.set({ libraries, active: { libraryId: libraries[0].id } });
 }
 
 export function createLibrary(name: string) {
   const library = newLibrary(name);
 
-  state = {
-    ...state,
-    libraries: [...state.libraries, library],
+  changeState({
+    libraries: [...store.get().libraries, library],
     active: { libraryId: library.id },
-  };
-
-  notifyLibraries();
+  });
   publishActivity(`has established the library ${name}`);
 }
 
 /** Selects a library of someone else. Unless the user added it before, it is only there for a visit, as the last one. */
 export function visitLibrary(library: Library) {
-  if (!state.libraries.some(({ id }) => id === library.id)) {
-    state = {
-      ...state,
-      libraries: [...state.libraries.filter(({ id }) => id !== state.visitedId), library],
-      visitedId: library.id,
-    };
+  if (findLibrary(library.id)) {
+    setActiveLibrary(library.id);
+    return;
   }
 
-  setActiveLibrary(library.id);
+  const { libraries, visitedId } = store.get();
+
+  changeState({
+    libraries: [...libraries.filter(({ id }) => id !== visitedId), library],
+    visitedId: library.id,
+    active: { libraryId: library.id },
+  });
 }
 
 /** Adds the visited library for good. */
 export function keepVisitedLibrary() {
-  state = { ...state, visitedId: undefined };
-
-  notifyLibraries();
+  changeState({ visitedId: undefined });
 }
 
 export function setActiveLibrary(id: string) {
-  if (!state.libraries.some(library => library.id === id)) return;
-
-  state = {
-    ...state,
-    active: { libraryId: id },
-  };
-
-  notifyLibraries();
+  if (findLibrary(id)) changeState({ active: { libraryId: id } });
 }
 
 /** Selects the library before (-1) or after (1) the selected one, if there is one. */
 export function stepActiveLibrary(step: 1 | -1) {
-  const index = state.libraries.findIndex(library => library.id === state.active.libraryId);
-  const next = state.libraries[index + step];
+  const { libraries, active } = store.get();
+  const index = libraries.findIndex(library => library.id === active.libraryId);
+  const next = libraries[index + step];
   if (next) setActiveLibrary(next.id);
 }
 
 /** Replaces the libraries with the same ones in a new order. */
-export function reorderLibraries(ordered: Library[]) {
-  state = { ...state, libraries: ordered };
-
-  notifyLibraries();
-}
-
-/** Applies a change to one library. Does nothing if the library doesn't exist or the user can't edit it. */
-function updateLibrary(id: string, change: (library: Library) => Library) {
-  changeLibrary(id, library => (canEdit(library) ? change(library) : library));
-}
-
-/** The same for what everyone can change, because it is only about how the library is shown. */
-function changeLibrary(id: string, change: (library: Library) => Library) {
-  if (!state.libraries.some(library => library.id === id)) return;
-
-  state = {
-    ...state,
-    libraries: state.libraries.map(library => (library.id === id ? change(library) : library)),
-  };
-
-  notifyLibraries();
+export function reorderLibraries(libraries: Library[]) {
+  changeState({ libraries });
 }
 
 // --------------------------------------------------
-// Shelf management
+// Shelves
 // --------------------------------------------------
 
 /** Finds a shelf by its name, no matter how it is capitalized. */
@@ -233,29 +196,23 @@ export function nextShelfName(library: Library) {
   return `Shelf ${number}`;
 }
 
+function nextShelf(library: Library): Shelf {
+  return { id: createId('shelf'), name: nextShelfName(library), open: true, books: [] };
+}
+
 /** Adds a shelf with the next free number at the top. */
 export function createNextShelf(libraryId: string) {
-  updateLibrary(libraryId, library => ({
-    ...library,
-    shelves: [newShelf(nextShelfName(library)), ...library.shelves],
-  }));
+  editLibrary(libraryId, library => ({ ...library, shelves: [nextShelf(library), ...library.shelves] }));
 }
 
-function newShelf(name: string): Shelf {
-  return { id: createId('shelf'), name, open: true, books: [] };
-}
-
-/** Opens or closes a shelf. */
+/** Opens or closes a shelf. Everyone can do this, because it only changes how the library is shown. */
 export function toggleShelf(libraryId: string, shelfId: string) {
-  changeLibrary(libraryId, library => ({
-    ...library,
-    shelves: library.shelves.map(shelf => (shelf.id === shelfId ? { ...shelf, open: !shelf.open } : shelf)),
-  }));
+  changeLibrary(libraryId, library => changeShelf(library, shelfId, shelf => ({ ...shelf, open: !shelf.open })));
 }
 
 /** Deletes a shelf and all books on it. */
 export function deleteShelf(libraryId: string, shelfId: string) {
-  updateLibrary(libraryId, library => ({
+  editLibrary(libraryId, library => ({
     ...library,
     shelves: library.shelves.filter(shelf => shelf.id !== shelfId),
   }));
@@ -269,71 +226,67 @@ export function canRenameShelf(library: Library, shelfId: string, name: string) 
 
 /** Renames a shelf. Does nothing if it can't get this name. */
 export function renameShelf(libraryId: string, shelfId: string, name: string) {
-  updateLibrary(libraryId, library => !canRenameShelf(library, shelfId, name) ? library : {
-    ...library,
-    shelves: library.shelves.map(shelf => (shelf.id === shelfId ? { ...shelf, name: name.trim() } : shelf)),
-  });
+  editLibrary(libraryId, library => (canRenameShelf(library, shelfId, name)
+    ? changeShelf(library, shelfId, shelf => ({ ...shelf, name: name.trim() }))
+    : library));
 }
 
-/** Changes the icon of a shelf. */
 export function setShelfIcon(libraryId: string, shelfId: string, icon: IconName) {
-  updateLibrary(libraryId, library => ({
-    ...library,
-    shelves: library.shelves.map(shelf => (shelf.id === shelfId ? { ...shelf, icon } : shelf)),
-  }));
+  editLibrary(libraryId, library => changeShelf(library, shelfId, shelf => ({ ...shelf, icon })));
 }
 
-/** Replaces the shelves of a library, after a shelf or a book was moved. */
+/** Replaces the shelves of a library, after one was moved. */
 export function setShelves(libraryId: string, shelves: Shelf[]) {
-  updateLibrary(libraryId, library => ({ ...library, shelves }));
+  editLibrary(libraryId, library => ({ ...library, shelves }));
 }
 
 // --------------------------------------------------
-// Book management
+// Books
 // --------------------------------------------------
 
 /** Adds a book to the standard shelf. If that was deleted, the first one replaces it. */
 export function addBook(libraryId: string, book: Omit<Book, 'id'>) {
-  updateLibrary(libraryId, library => {
-    const existing = library.shelves.find(shelf => shelf.id === library.id) ?? library.shelves[0];
-    const target = existing ?? newShelf(nextShelfName(library));
-    const shelves = existing ? library.shelves : [...library.shelves, target];
+  editLibrary(libraryId, library => {
     const added = { ...book, id: createId('book') };
-
     publishActivity(`has added ${book.title} by ${book.author} to ${library.name}`, added.id);
 
-    return {
-      ...library,
-      shelves: shelves.map(shelf =>
-        shelf === target ? { ...shelf, books: [...shelf.books, added] } : shelf,
-      ),
-    };
+    const shelves = library.shelves.length ? library.shelves : [nextShelf(library)];
+    const target = shelves.find(shelf => shelf.id === library.id) ?? shelves[0];
+
+    return changeShelf({ ...library, shelves }, target.id, shelf => ({ ...shelf, books: [...shelf.books, added] }));
   });
 }
 
-/** What the feed says when a book gets this status, followed by the book. */
-const STATUS_ACTIVITIES: Record<NonNullable<Book['status']>, string> = {
-  'to-read': 'wants to read',
-  'reading': 'has started to read',
-  'sharable': 'is ready to share',
-};
+/** Replaces the books of a shelf with the same ones in a new order. */
+export function reorderBooks(libraryId: string, shelfId: string, books: Book[]) {
+  editLibrary(libraryId, library => changeShelf(library, shelfId, shelf => ({ ...shelf, books })));
+}
+
+/** Moves a book to the end of another shelf of its library. */
+export function moveBook(libraryId: string, book: Book, shelfId: string) {
+  editLibrary(libraryId, library => ({
+    ...library,
+    shelves: library.shelves.map(shelf => {
+      const others = shelf.books.filter(({ id }) => id !== book.id);
+      return { ...shelf, books: shelf.id === shelfId ? [...others, book] : others };
+    }),
+  }));
+}
 
 /** Sets the reading status of a book. Does nothing if the user can't edit the book or it already has the status. */
-export function setBookStatus(bookId: string, status: NonNullable<Book['status']>) {
-  const changed = getAllBooks(state.libraries.filter(canEdit)).find(book => book.id === bookId);
+export function setBookStatus(bookId: string, status: BookStatus) {
+  const { libraries } = store.get();
+  const changed = getAllBooks(libraries.filter(canEdit)).find(book => book.id === bookId);
   if (!changed || changed.status === status) return;
 
-  state = {
-    ...state,
-    libraries: state.libraries.map(library => ({
+  changeState({
+    libraries: libraries.map(library => ({
       ...library,
       shelves: library.shelves.map(shelf => ({
         ...shelf,
         books: shelf.books.map(book => (book.id === bookId ? { ...book, status } : book)),
       })),
     })),
-  };
-
-  notifyLibraries();
+  });
   publishActivity(`${STATUS_ACTIVITIES[status]} ${changed.title} by ${changed.author}`, bookId);
 }

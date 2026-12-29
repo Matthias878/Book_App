@@ -1,19 +1,12 @@
 // path: src/constants/reading-days.ts
-// When the user entered the reading mode. This resets when the app reloads.
-let readingDays: Date[] = [];
+import { createStore } from '../utils/store.ts';
 
-const listeners = new Set<() => void>();
+/** When the user entered the reading mode. This resets when the app reloads. */
+const store = createStore<Date[]>([]);
 
-export function subscribeReadingDays(listener: () => void) {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-}
-
-export function getReadingDays() {
-  return readingDays;
-}
+export const getReadingDays = store.get;
+export const subscribeReadingDays = store.subscribe;
 
 export function addReadingDay() {
-  readingDays = [...readingDays, new Date()];
-  listeners.forEach(listener => listener());
+  store.set([...store.get(), new Date()]);
 }

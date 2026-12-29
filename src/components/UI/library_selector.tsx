@@ -1,11 +1,8 @@
 // path: src/components/UI/library_selector.tsx
 import Plus from 'lucide-react-native/icons/plus';
-import { use, useEffect, useState } from 'react';
-import {
-  Pressable,
-  View
-} from 'react-native';
-import Animated, { useAnimatedRef } from 'react-native-reanimated';
+import { use, useEffect, useEffectEvent, useState } from 'react';
+import { Pressable, View } from 'react-native';
+import Animated, { clamp, useAnimatedRef } from 'react-native-reanimated';
 
 import { Jiggle, JiggleContext } from '@/components/Jiggle';
 import { Reorderable } from '@/components/Reorderable';
@@ -69,45 +66,27 @@ export function LibrarySelector({
   }, [activeId, scrolling, jiggling]);
 
   /** Centers the selected library, as far as the ends of the list allow. */
-  function scrollToActive(animated = true) {
+  function scrollToActive() {
     if (!itemWidth || !libraries.length || scrolling) return;
 
-    const maxOffset = Math.max(
-      0,
-      (libraries.length - 1) * itemWidth + activeWidth - width
-    );
+    const maxOffset = Math.max(0, (libraries.length - 1) * itemWidth + activeWidth - width);
+    const offset = activeIndex * itemWidth + (activeWidth - width) / 2;
 
-    const offset = Math.max(
-      0,
-      Math.min(
-        activeIndex * itemWidth + (activeWidth - width) / 2,
-        maxOffset
-      )
-    );
-
-    scrollRef.current?.scrollTo({
-      x: offset,
-      animated,
-    });
+    scrollRef.current?.scrollTo({ x: clamp(offset, 0, maxOffset), animated: true });
   }
 
-  useEffect(() => {
-    scrollToActive();
-  }, [activeId, width, libraries.length, wide]);
+  const handleActiveChange = useEffectEvent(scrollToActive);
+
+  useEffect(() => handleActiveChange(), [activeId, width, libraries.length, wide]);
 
   return (
-    <View
-      style={styles.libraryBar}
-      onLayout={(event) =>
-        setWidth(event.nativeEvent.layout.width)
-      }
-    >
+    <View style={styles.libraryBar} onLayout={event => setWidth(event.nativeEvent.layout.width)}>
       {width > 0 && (
         <Animated.ScrollView
           ref={scrollRef}
           horizontal
           showsHorizontalScrollIndicator={false}
-          onContentSizeChange={() => scrollToActive()}
+          onContentSizeChange={scrollToActive}
           onScrollBeginDrag={() => setScrolling(true)}
           onScrollEndDrag={() => setScrolling(false)}
         >
@@ -125,10 +104,7 @@ export function LibrarySelector({
                   accessibilityRole="button"
                   accessibilityState={{ selected }}
                   onPress={jiggling ? undefined : () => onSelect(item)}
-                  style={[
-                    styles.libraryItem,
-                    { width: ownWidth },
-                  ]}
+                  style={[styles.libraryItem, { width: ownWidth }]}
                 >
                   <Jiggle index={index}>
                     <Animated.View

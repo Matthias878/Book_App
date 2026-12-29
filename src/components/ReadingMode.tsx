@@ -3,7 +3,6 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import {
   Animated,
   Easing,
-  Platform,
   StyleSheet,
   View,
   type GestureResponderEvent,
@@ -13,6 +12,8 @@ import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { HammockIcon } from '@/components/UI/hammock_icon';
 import type { ReadingPhase } from '@/hooks/use-reading-mode';
 import { Colors, ReadingModeDesign, readingModeStyles, Appstyles as styles } from '@/styles/theme';
+import type { Point } from '@/utils/honeycomb';
+import { USE_NATIVE_DRIVER } from '@/utils/native-driver';
 
 const DARKENING_MS = 60_000;
 const BRIGHTENING_MS = 300;
@@ -26,21 +27,18 @@ const PRESS_PAUSE_MS = 400;
 
 const { dim, edge, edgeStart, edgeEnd, picture, pictureWidth, ringDelays, ringDistance, ringDuration } = ReadingModeDesign;
 
-/** Like the jiggling, this changes the views directly, without a new layout for every frame. */
 function animate(value: Animated.Value, toValue: number, duration: number) {
   return Animated.timing(value, {
     toValue,
     duration,
     easing: Easing.linear,
-    useNativeDriver: Platform.OS !== 'web',
+    useNativeDriver: USE_NATIVE_DRIVER,
   });
 }
 
 // --------------------------------------------------
 // Rings
 // --------------------------------------------------
-
-type Point = { x: number; y: number };
 
 /** Shows that a press was recognized. */
 function Rings({ x, y, onGone }: Point & { onGone: () => void }) {
