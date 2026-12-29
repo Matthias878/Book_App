@@ -13,6 +13,7 @@ export type BookQuery = {
 
 /**
  * Calls onFound with the best books first, as often as there are new ones.
+ * If loading them takes long, it is called with incomplete ones before, and then again with each of them.
  * The same book always has to get the same ids, so that it isn't added twice.
  */
 export type BookSource = (
@@ -21,5 +22,5 @@ export type BookSource = (
   signal?: AbortSignal,
 ) => Promise<void>;
 
-/** In the order they are asked. */
+/** They are all asked at once. */
 export const SOURCES: BookSource[] = [searchDnb, searchOpenLibrary];

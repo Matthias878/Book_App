@@ -18,7 +18,7 @@ type FoundWork = {
   author_name?: string[];
   first_publish_year?: number;
   /** Only the one that fits the search best. */
-  editions?: { docs: { key: string }[] };
+  editions?: { docs: { key: string; title?: string; language?: string[] }[] };
 };
 type FoundEdition = {
   key: string;
@@ -50,8 +50,22 @@ function toFormat(text = ''): Edition['format'] {
   if (/paper|soft/i.test(text)) return 'paperback';
 }
 
-function getLanguage({ languages }: FoundEdition) {
-  return languages?.length === 1 ? toLanguageCode(getId(languages[0].key)) : undefined;
+/** Is only known if there is exactly one. */
+function getLanguage(languages: string[] = []) {
+  return languages.length === 1 ? toLanguageCode(languages[0]) : undefined;
+}
+
+const getEditionLanguage = ({ languages }: FoundEdition) => getLanguage(languages?.map(({ key }) => getId(key)));
+
+function toWork({ key, title, author_name, first_publish_year }: FoundWork, editions: { title?: string; language?: string }[]): Work {
+  return {
+    id: `openlibrary-${getId(key)}`,
+    originalTitle: title,
+    translatedTitles: findTranslatedTitles(title, editions),
+    author: author_name?.join(', ') ?? UNKNOWN_AUTHOR,
+    tags: [],
+    firstPublished: first_publish_year?.toString().padStart(4, '0'),
+  };
 }
 
 function toEdition(edition: FoundEdition): Edition {
@@ -62,7 +76,7 @@ function toEdition(edition: FoundEdition): Edition {
     ...(isbn && toBothIsbns(isbn)),
     format: toFormat(edition.physical_format),
     name: edition.edition_name,
-    language: getLanguage(edition),
+    language: getEditionLanguage(edition),
     translator: edition.contributors?.filter(({ role }) => role === 'Translator').map(({ name }) => name).join(', ') || undefined,
     publisher: edition.publishers?.[0],
     published: /^\d{4}-\d{2}-\d{2}$|\d{4}/.exec(edition.publish_date ?? '')?.[0],
@@ -73,26 +87,25 @@ function toEdition(edition: FoundEdition): Edition {
 export const searchOpenLibrary: BookSource = async ({ text, isbn }, onFound, signal) => {
   const search = isbn ? `isbn=${isbn}` : `q=${encodeURIComponent(text)}`;
   const { docs } = await load<{ docs: FoundWork[] }>(
-    `/search.json?${search}&limit=${MAX_WORKS}&fields=key,title,author_name,first_publish_year,editions,editions.key`,
+    `/search.json?${search}&limit=${MAX_WORKS}&fields=key,title,author_name,first_publish_year,editions,editions.key,editions.title,editions.language`,
     signal,
   );
 
+  await onFound(docs.map(doc => ({
+    work: toWork(doc, (doc.editions?.docs ?? []).map(({ title, language }) => ({ title, language: getLanguage(language) }))),
+    editions: [],
+    incomplete: true,
+  })));
+
   // One after the other, because Open Library only allows about one request per second.
-  for (const { key, title, author_name, first_publish_year, editions } of docs) {
-    const { entries } = await load<{ entries: FoundEdition[] }>(`${key}/editions.json?limit=${MAX_EDITIONS}`, signal);
+  for (const doc of docs) {
+    const { entries } = await load<{ entries: FoundEdition[] }>(`${doc.key}/editions.json?limit=${MAX_EDITIONS}`, signal);
 
     // A work can have more editions than that, but the one with the ISBN must not be missing.
-    const wanted = isbn && editions?.docs[0]?.key;
+    const wanted = isbn && doc.editions?.docs[0]?.key;
     if (wanted && !entries.some(edition => edition.key === wanted)) entries.push(await load(`${wanted}.json`, signal));
 
-    const work: Work = {
-      id: `openlibrary-${getId(key)}`,
-      originalTitle: title,
-      translatedTitles: findTranslatedTitles(title, entries.map(edition => ({ title: edition.title, language: getLanguage(edition) }))),
-      author: author_name?.join(', ') ?? UNKNOWN_AUTHOR,
-      tags: [],
-      firstPublished: first_publish_year?.toString().padStart(4, '0'),
-    };
+    const work = toWork(doc, entries.map(edition => ({ title: edition.title, language: getEditionLanguage(edition) })));
     await onFound([{ work, editions: entries.map(toEdition) }]);
   }
 };

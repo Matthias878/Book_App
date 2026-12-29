@@ -5,12 +5,12 @@ import { test } from 'node:test';
 import type { FoundEntry } from '@/constants/work';
 import { searchOpenLibrary } from './open-library.ts';
 
-test('a work is found with its editions, also with the one that was searched for', async t => {
+test('a work is found at once, then with its editions, also with the one that was searched for', async t => {
   t.mock.method(globalThis, 'fetch', async (input: string | URL | Request) => {
     const { pathname } = new URL(String(input));
     if (pathname === '/search.json') {
       return Response.json({
-        docs: [{ key: '/works/OL1W', title: 'Dune', author_name: ['Frank Herbert'], first_publish_year: 1965, editions: { docs: [{ key: '/books/OL2M' }] } }],
+        docs: [{ key: '/works/OL1W', title: 'Dune', author_name: ['Frank Herbert'], first_publish_year: 1965, editions: { docs: [{ key: '/books/OL2M', title: 'Der Wüstenplanet', language: ['ger'] }] } }],
       });
     }
     if (pathname === '/works/OL1W/editions.json') {
@@ -32,16 +32,18 @@ test('a work is found with its editions, also with the one that was searched for
   const found: FoundEntry[] = [];
   await searchOpenLibrary({ text: '9783453317178', isbn: '9783453317178' }, async entries => void found.push(...entries));
 
-  assert.deepEqual(found[0].work, {
+  const work = {
     id: 'openlibrary-OL1W',
     originalTitle: 'Dune',
     translatedTitles: { de: 'Der Wüstenplanet' },
     author: 'Frank Herbert',
     tags: [],
     firstPublished: '1965',
-  });
-  assert.equal(found[0].editions[0].published, '2012');
-  assert.deepEqual(found[0].editions[1], {
+  };
+  assert.deepEqual(found[0], { work, editions: [], incomplete: true });
+  assert.deepEqual(found[1].work, work);
+  assert.equal(found[1].editions[0].published, '2012');
+  assert.deepEqual(found[1].editions[1], {
     id: 'openlibrary-OL2M',
     isbn10: '3453317173',
     isbn13: '9783453317178',

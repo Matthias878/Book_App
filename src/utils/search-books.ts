@@ -33,19 +33,28 @@ function findKnown(entries: CatalogueEntry[]) {
 }
 
 /**
- * Asks one source after the other and adds what is missing to the catalogue.
- * Calls onFound with all books so far whenever there are more. If a source fails, the others are still asked.
+ * Asks all sources at once and adds what is missing to the catalogue.
+ * Calls onFound with all books so far whenever there are more. If a source fails, the others go on.
  */
 export async function searchSources(text: string, onFound: (books: NewBook[]) => void, signal?: AbortSignal) {
   const isbn = isIsbnShaped(text) ? normalizeIsbn(text) : undefined;
 
-  const entries = new Map<string, CatalogueEntry>();
-  /** Translations whose work is not known yet. The next source may know it. */
+  /** What this search has found, and what the catalogue has that could be the same. */
+  const known = new Map<string, CatalogueEntry>();
+  /** They are shown already, but only added to the catalogue once they are complete. */
+  const incomplete = new Map<string, FoundEntry>();
+  /** Translations whose work is not known yet. Another source may know it. */
   let unmatched: FoundEntry[] = [];
+  /** The ids of the works in the order they were found, so that the books don't move while the user reads them. */
+  const order = new Set<string>();
   const errors: unknown[] = [];
 
-  function show(entries: CatalogueEntry[]) {
-    const books = entries.map(({ work, editions }) => (
+  function show(more: CatalogueEntry[] = []) {
+    const entries = [...mergeEntries([...known.values()], [...incomplete.values()]).entries, ...more];
+    entries.forEach(({ work }) => order.add(work.id));
+
+    const all = new Map([...entries.map(entry => [entry.work.id, entry] as const), ...known]);
+    const books = [...order].flatMap(id => all.get(id) ?? []).map(({ work, editions }) => (
       { work, edition: isbn ? editions.find(({ isbn10, isbn13 }) => isbn === isbn10 || isbn === isbn13) : undefined }
     ));
     const wanted = books.filter(({ edition }) => !isbn || edition);
@@ -53,16 +62,26 @@ export async function searchSources(text: string, onFound: (books: NewBook[]) =>
   }
 
   async function add(found: FoundEntry[]) {
-    const candidates = [...found, ...unmatched];
-    if (!candidates.length) return;
+    if (!found.length || signal?.aborted) return;
 
-    const known = await findKnown(candidates);
+    const inCatalogue = await findKnown(found);
     if (signal?.aborted) return;
 
-    const merged = mergeEntries([...known, ...entries.values()], candidates);
+    for (const entry of inCatalogue) {
+      if (!known.has(entry.work.id)) known.set(entry.work.id, entry);
+    }
+    for (const entry of found) {
+      if (entry.incomplete) incomplete.set(entry.work.id, entry);
+      else incomplete.delete(entry.work.id);
+    }
+
+    const merged = mergeEntries([...known.values()], [...found.filter(entry => !entry.incomplete), ...unmatched]);
     unmatched = merged.unmatched;
-    merged.entries.forEach(entry => entries.set(entry.work.id, entry));
-    show([...entries.values()]);
+    for (const entry of merged.entries) {
+      known.set(entry.work.id, entry);
+      order.add(entry.work.id);
+    }
+    show();
 
     // Without an account, a book is only added to the catalogue once it is on a shelf that gets synced.
     if (getAccount()) {
@@ -73,17 +92,21 @@ export async function searchSources(text: string, onFound: (books: NewBook[]) =>
     }
   }
 
-  for (const search of SOURCES) {
-    try {
-      await search({ text, isbn }, add, signal);
-    } catch (error) {
-      errors.push(error);
-    }
-    if (signal?.aborted) return;
+  /** Two sources can find the same book at the same time, so only one adds something at a time. */
+  let lastAdd = Promise.resolve();
+  function addNext(found: FoundEntry[]) {
+    const next = lastAdd.then(() => add(found));
+    lastAdd = next.catch(() => {});
+    return next;
   }
+
+  await Promise.all(SOURCES.map(search => (
+    search({ text, isbn }, addNext, signal).catch((error: unknown) => errors.push(error))
+  )));
+  if (signal?.aborted) return;
 
   // Nobody can correct the catalogue, so these are only added to it if the user puts them on a shelf.
   const rest = mergeEntries([], unmatched.map(({ work, editions }) => ({ work, editions }))).entries;
-  if (rest.length) show([...entries.values(), ...rest]);
+  if (rest.length) show(rest);
   if (errors.length) throw errors[0];
 }

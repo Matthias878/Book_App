@@ -91,7 +91,36 @@ test('a translation waits for a source that knows its work, and is shown last if
   assert.deepEqual((await search('herbert')).titles, ['Dune Messiah', 'Butlers Djihad']);
 });
 
-test('if a source fails, the next one is still asked', async () => {
+test('an incomplete book is shown at once and keeps its place, but is only added when it is complete', async () => {
+  setAccount({ id: '1', name: 'Anna', handle: 'anna', email: 'anna@example.com' });
+  const added = mockCatalogue({});
+  const other = { work: dune, editions: [] };
+  const steps: { titles: string[]; added: number }[] = [];
+  mockSources(async (_, onFound) => {
+    await onFound([{ work: messiah.work, editions: [], incomplete: true }, { ...other, incomplete: true }]);
+    await onFound([other]);
+    await onFound([messiah]);
+  });
+
+  await searchSources('dune', books => (
+    steps.push({ titles: books.map(({ work }) => work.originalTitle), added: added.length })
+  ));
+  const titles = ['Dune Messiah', 'Dune'];
+  assert.deepEqual(steps, [{ titles, added: 0 }, { titles, added: 0 }, { titles, added: 1 }]);
+  assert.deepEqual(added, ['works', 'works', 'editions']);
+});
+
+test('a book that two sources find at the same time is only added once', async () => {
+  setAccount({ id: '1', name: 'Anna', handle: 'anna', email: 'anna@example.com' });
+  const added = mockCatalogue({});
+  const same = { ...messiah, work: { ...messiah.work, id: 'other-id' } };
+  mockSources(async (_, onFound) => onFound([messiah]), async (_, onFound) => onFound([same]));
+
+  assert.deepEqual((await search('messiah')).titles, ['Dune Messiah']);
+  assert.deepEqual(added, ['works', 'editions']);
+});
+
+test('if a source fails, the others go on', async () => {
   mockCatalogue({});
   mockSources(async () => { throw new Error('offline'); }, async (_, onFound) => onFound([messiah]));
 

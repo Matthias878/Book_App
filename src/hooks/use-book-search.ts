@@ -8,7 +8,7 @@ import { searchCatalogue, searchSources } from '@/utils/search-books';
 const TYPING_PAUSE_MS = 300;
 
 /** How long it has to pause after that before other sources are asked, because all they find is added to the catalogue. */
-const SOURCES_PAUSE_MS = 1000;
+const SOURCES_PAUSE_MS = 500;
 
 /** With fewer letters, the other sources would find anything. */
 const SOURCES_MIN_LENGTH = 3;
@@ -36,6 +36,7 @@ export function useBookSearch(text: string) {
       await wait(TYPING_PAUSE_MS);
       if (signal.aborted) return;
 
+      const pause = wait(SOURCES_PAUSE_MS);
       const { books, exact } = await searchCatalogue(text);
       if (signal.aborted) return;
 
@@ -43,7 +44,7 @@ export function useBookSearch(text: string) {
       setResult({ text, books, done });
       if (done) return;
 
-      await wait(SOURCES_PAUSE_MS);
+      await pause;
       if (signal.aborted) return;
 
       await searchSources(text, found => setResult({ text, books: addMissing(books, found) }), signal);
