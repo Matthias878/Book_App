@@ -2,33 +2,96 @@
 // Turns libraries into the rows of the database, to find out what has to be saved.
 import type { BookStatus } from '@/constants/book';
 import type { Library } from '@/constants/library';
+import type { Work } from '@/constants/work';
 import { OWN_ID } from '../constants/account.ts';
+import { getAllBooks } from '../constants/library.ts';
 
+type WorkRow = {
+  id: string;
+  original_title: string;
+  author: string;
+  translated_titles: Work['translatedTitles'];
+  description: string | null;
+  tags: string[];
+  first_published: string | null;
+};
+type EditionRow = {
+  id: string;
+  work_id: string;
+  isbn_10: string | null;
+  isbn_13: string | null;
+  format: string | null;
+  name: string | null;
+  language: string | null;
+  translator: string | null;
+  editor: string | null;
+  publisher: string | null;
+  published: string | null;
+  page_count: number | null;
+  word_count: number | null;
+};
 type LibraryRow = { id: string; name: string; position: number };
 type ShelfRow = { id: string; library_id: string; name: string; icon: string | null; position: number };
-type BookRow = {
+type ShelfBookRow = {
   id: string;
   shelf_id: string;
-  work_id: string | null;
-  title: string;
-  author: string;
+  work_id: string;
+  edition_id: string | null;
   status: BookStatus | null;
-  isbn: string | null;
   position: number;
 };
 
-export type LibraryRows = { libraries: LibraryRow[]; shelves: ShelfRow[]; books: BookRow[] };
+/** By the name of their table. */
+export type LibraryRows = {
+  /** Only those that stand on a shelf, the same goes for the editions. */
+  works: WorkRow[];
+  editions: EditionRow[];
+  libraries: LibraryRow[];
+  shelves: ShelfRow[];
+  shelf_books: ShelfBookRow[];
+};
 
 export type LibraryChanges = {
   /** New rows and those that are different. */
   changed: LibraryRows;
-  /** Their ids. What lies in a removed row is removed with it and not listed. */
-  removed: Record<keyof LibraryRows, string[]>;
+  /** Their ids. What lies in a removed row is removed with it and not listed. Works and editions always stay. */
+  removed: Record<'libraries' | 'shelves' | 'shelf_books', string[]>;
 };
+
+/** Keeps one row for each id. */
+function toUnique<Row extends { id: string }>(rows: Row[]) {
+  return [...new Map(rows.map(row => [row.id, row])).values()];
+}
 
 /** The rows of the libraries. Their owner and whether a shelf is open are not in them. */
 export function toRows(libraries: Library[]): LibraryRows {
+  const books = getAllBooks(libraries);
+
   return {
+    works: toUnique(books.map(({ work }) => ({
+      id: work.id,
+      original_title: work.originalTitle,
+      author: work.author,
+      translated_titles: work.translatedTitles,
+      description: work.description ?? null,
+      tags: work.tags,
+      first_published: work.firstPublished ?? null,
+    }))),
+    editions: toUnique(books.flatMap(({ work, edition }) => (edition ? {
+      id: edition.id,
+      work_id: work.id,
+      isbn_10: edition.isbn10 ?? null,
+      isbn_13: edition.isbn13 ?? null,
+      format: edition.format ?? null,
+      name: edition.name ?? null,
+      language: edition.language ?? null,
+      translator: edition.translator ?? null,
+      editor: edition.editor ?? null,
+      publisher: edition.publisher ?? null,
+      published: edition.published ?? null,
+      page_count: edition.pageCount ?? null,
+      word_count: edition.wordCount ?? null,
+    } : []))),
     // Only the owner can change the library itself.
     libraries: libraries.flatMap(({ id, name, ownerId }, position) => (
       ownerId === OWN_ID ? { id, name, position } : []
@@ -40,14 +103,12 @@ export function toRows(libraries: Library[]): LibraryRows {
       icon: shelf.icon ?? null,
       position,
     }))),
-    books: libraries.flatMap(library => library.shelves).flatMap(shelf => shelf.books.map((book, position) => ({
+    shelf_books: libraries.flatMap(library => library.shelves).flatMap(shelf => shelf.books.map((book, position) => ({
       id: book.id,
       shelf_id: shelf.id,
-      work_id: book.workId ?? null,
-      title: book.title,
-      author: book.author,
+      work_id: book.work.id,
+      edition_id: book.edition?.id ?? null,
       status: book.status ?? null,
-      isbn: book.isbn ?? null,
       position,
     }))),
   };
@@ -71,14 +132,16 @@ export function getChanges(before: LibraryRows, after: LibraryRows): LibraryChan
 
   return {
     changed: {
+      works: findChanged(before.works, after.works),
+      editions: findChanged(before.editions, after.editions),
       libraries: findChanged(before.libraries, after.libraries),
       shelves: findChanged(before.shelves, after.shelves),
-      books: findChanged(before.books, after.books),
+      shelf_books: findChanged(before.shelf_books, after.shelf_books),
     },
     removed: {
       libraries,
       shelves: getIds(findRemoved(before.shelves, after.shelves).filter(row => !libraries.includes(row.library_id))),
-      books: getIds(findRemoved(before.books, after.books).filter(row => !shelves.includes(row.shelf_id))),
+      shelf_books: getIds(findRemoved(before.shelf_books, after.shelf_books).filter(row => !shelves.includes(row.shelf_id))),
     },
   };
 }
@@ -92,11 +155,13 @@ export function getRepair({ changed }: LibraryChanges, local: LibraryRows, remot
 
   return {
     changed: {
+      works: findNeeded(changed.works, local.works, remote.works),
+      editions: findNeeded(changed.editions, local.editions, remote.editions),
       libraries: findNeeded(changed.libraries, local.libraries, remote.libraries),
       shelves: findNeeded(changed.shelves, local.shelves, remote.shelves),
-      books: findNeeded(changed.books, local.books, remote.books),
+      shelf_books: findNeeded(changed.shelf_books, local.shelf_books, remote.shelf_books),
     },
-    removed: { libraries: [], shelves: [], books: [] },
+    removed: { libraries: [], shelves: [], shelf_books: [] },
   };
 }
 

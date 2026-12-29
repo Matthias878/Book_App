@@ -31,7 +31,7 @@ export default function AddByIsbnScreen() {
     if (!submittedIsbn || !data || !library || !isFocused || added.current) return;
 
     added.current = true;
-    addBook(library.id, { ...data, isbn: submittedIsbn });
+    addBook(library.id, data);
     router.back();
   }, [submittedIsbn, data, library, isFocused]);
 

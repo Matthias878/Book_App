@@ -1,12 +1,15 @@
 // path: src/backend/dummy-users.ts
 // The other users, who wrote the dummy posts.
 import type { User } from '@/constants/account';
-import type { Book } from '@/constants/book';
+import type { BookStatus } from '@/constants/book';
+import { createWork } from '../constants/work.ts';
+
+type DummyBook = { title: string; author: string; status?: BookStatus };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** The books of each library are given by its name, the reading days by how many days ago they were. */
-function createUser(name: string, handle: string, books: Record<string, Omit<Book, 'id'>[]>, daysAgo: number[]): User {
+function createUser(name: string, handle: string, books: Record<string, DummyBook[]>, daysAgo: number[]): User {
   const libraries = Object.entries(books).map(([library, books]) => {
     const id = `${handle}-${library}`;
 
@@ -19,7 +22,11 @@ function createUser(name: string, handle: string, books: Record<string, Omit<Boo
         id,
         name: 'Shelf 1',
         open: true,
-        books: books.map((book, index) => ({ ...book, id: `${id}-${index}` })),
+        books: books.map(({ title, author, status }, index) => ({
+          id: `${id}-${index}`,
+          work: createWork(title, author),
+          status,
+        })),
       }],
     };
   });

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
 import type { Library } from '@/constants/library';
+import type { Work } from '@/constants/work';
 import { getAccount, setAccount } from '../constants/account.ts';
 import {
   addBook,
@@ -13,14 +14,15 @@ import {
   replaceLibraries,
 } from '../constants/library.ts';
 import { getReadingDays } from '../constants/reading-days.ts';
+import { createEdition, createWork } from '../constants/work.ts';
 import { leaveAccount, setSynced, syncAccount } from './sync.ts';
 
 const ACCOUNT = { id: 'anna-id', name: 'Anna', handle: 'anna', email: 'anna@example.com' };
-const DUNE = { title: 'Dune', author: 'Frank Herbert' };
+const DUNE = { work: createNamedWork('Dune'), edition: { ...createEdition('9780441172719'), id: 'Paperback' } };
 
 /** What the account has. The fake backend returns it, but doesn't change it. */
 let remote: Library[];
-/** What was sent, e.g. "POST books Dune" or "DELETE shelves". */
+/** What was sent, e.g. "POST works Dune" or "DELETE shelves". */
 let sent: string[];
 /** Is called before each answer. */
 let onRequest: (request: string) => Response | void;
@@ -34,14 +36,19 @@ globalThis.fetch = async (input, init) => {
   if (init?.method === 'GET' || table === 'logout') return Response.json([]);
 
   const rows = init?.body ? JSON.parse(String(init.body)) : [];
-  const names = rows.map((row: { name?: string; title?: string }) => row.name ?? row.title);
+  const names = rows.map((row: { id: string; name?: string; work_id?: string }) => row.name ?? row.work_id ?? row.id);
   const request = [init?.method, table, ...names].join(' ');
   sent.push(request);
   return onRequest(request) ?? new Response(null, { status: 204 });
 };
 
+/** Has its title as its id. */
+function createNamedWork(title: string): Work {
+  return { ...createWork(title, 'Someone'), id: title };
+}
+
 function createRemote(name: string, titles: string[]): Library {
-  const books = titles.map(title => ({ id: `${name}-${title}`, title, author: 'Someone' }));
+  const books = titles.map(title => ({ id: `${name}-${title}`, work: createNamedWork(title) }));
   return { id: name, name, ownerId: ACCOUNT.id, editorIds: [], shelves: [{ id: name, name: 'Shelf 1', open: true, books }] };
 }
 
@@ -51,7 +58,7 @@ function getLibraries() {
 
 /** Each library with its books. */
 function show() {
-  return getLibraries().map(({ name, shelves }) => [name, ...shelves.flatMap(shelf => shelf.books).map(book => book.title)]);
+  return getLibraries().map(({ name, shelves }) => [name, ...shelves.flatMap(shelf => shelf.books).map(book => book.work.id)]);
 }
 
 beforeEach(() => {
@@ -74,9 +81,11 @@ test('a new account gets the libraries of the device', async () => {
   await assert.rejects(syncAccount());
 
   assert.deepEqual(sent, [
+    'POST works Dune',
+    'POST editions Dune',
     'POST libraries Personal Wishes Borrowed Sold',
     'POST shelves Shelf 1 Shelf 1 Shelf 1 Shelf 1',
-    'POST books Dune',
+    'POST shelf_books Dune',
   ]);
   assert.deepEqual(show(), [['Personal', 'Dune'], ['Wishes'], ['Borrowed'], ['Sold']]);
 });
@@ -99,12 +108,29 @@ test('only what changed is sent', async () => {
   addBook('Alexandria', DUNE);
   onRequest = request => {
     // Another change while the first ones are on their way is not lost.
-    if (request === 'load') addBook('Alexandria', { title: 'Emil', author: 'Erich Kästner' });
+    if (request === 'load') addBook('Alexandria', { work: createNamedWork('Emil') });
   };
   await syncAccount();
 
-  assert.deepEqual(sent, ['POST shelves Shelf 2 Shelf 1', 'POST books Dune']);
+  assert.deepEqual(sent, [
+    'POST works Dune',
+    'POST editions Dune',
+    'POST shelves Shelf 2 Shelf 1',
+    'POST shelf_books Dune',
+  ]);
   assert.deepEqual(show(), [['Alexandria', 'Emma', 'Dune', 'Emil']]);
+});
+
+test('a work is only sent once, no matter how many books are the same', async () => {
+  remote = [createRemote('Alexandria', ['Emma'])];
+  await syncAccount();
+
+  addBook('Alexandria', DUNE);
+  addBook('Alexandria', { work: DUNE.work });
+  addBook('Alexandria', remote[0].shelves[0].books[0]);
+  await syncAccount();
+
+  assert.deepEqual(sent, ['POST works Dune', 'POST editions Dune', 'POST shelf_books Dune Dune Emma']);
 });
 
 test('a removed shelf takes its books with it', async () => {
@@ -123,11 +149,19 @@ test('a shelf that another device removed comes back for a new book', async () =
   addBook('Alexandria', DUNE);
   remote = [{ ...remote[0], shelves: [] }];
   onRequest = request => {
-    if (sent.length === 1 && request !== 'load') return Response.json({ message: 'No shelf' }, { status: 403 });
+    if (sent.length === 3 && request !== 'load') return Response.json({ message: 'No shelf' }, { status: 403 });
   };
   await syncAccount();
 
-  assert.deepEqual(sent, ['POST books Dune', 'POST shelves Shelf 1', 'POST books Emma Dune']);
+  assert.deepEqual(sent, [
+    'POST works Dune',
+    'POST editions Dune',
+    'POST shelf_books Dune',
+    'POST works Emma Dune',
+    'POST editions Dune',
+    'POST shelves Shelf 1',
+    'POST shelf_books Emma Dune',
+  ]);
 });
 
 test('without internet, nobody can log out and lose changes', async () => {

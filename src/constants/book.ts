@@ -1,12 +1,21 @@
 // path: src/constants/book.ts
+import type { Edition, Work } from '@/constants/work';
+
 export type BookStatus = 'to-read' | 'reading' | 'sharable';
 
+/** A work that stands on a shelf. */
 export type Book = {
   id: string;
-  /** Is missing if the book was not found by the search. */
-  workId?: string;
-  title: string;
-  author: string;
+  work: Work;
+  /** Is missing if nobody said which one it is. */
+  edition?: Edition;
   status?: BookStatus;
-  isbn?: string;
 };
+
+/** The language of the app. */
+const LANGUAGE = 'en';
+
+/** The title in the language of the edition, or else in that of the app. If it isn't known, the original one. */
+export function getTitle({ work, edition }: Pick<Book, 'work' | 'edition'>) {
+  return work.translatedTitles[edition?.language ?? LANGUAGE] ?? work.originalTitle;
+}

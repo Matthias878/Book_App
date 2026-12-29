@@ -2,14 +2,20 @@
 import { useEffect, useState } from 'react';
 
 import type { Book } from '@/constants/book';
+import { findBookByIsbn } from '../backend/api.ts';
+import { createEdition } from '../constants/work.ts';
+import { findOrCreateWork } from '../utils/find-work.ts';
 
-type FoundBook = Pick<Book, 'title' | 'author'>;
+type FoundBook = Omit<Book, 'id'>;
 
 /** The answer of Open Library, only with the fields that are used here. */
 type OpenLibraryResponse = Record<string, { title?: string; authors?: { name: string }[] }>;
 
-/** Asks Open Library for the book with this ISBN, which must not contain hyphens. Is null if it isn't known there. */
+/** Asks the catalogue, then Open Library. The ISBN must not contain hyphens. Is null if neither knows the book. */
 export async function fetchBookByIsbn(isbn: string, signal?: AbortSignal): Promise<FoundBook | null> {
+  const known = await findBookByIsbn(isbn);
+  if (known) return known;
+
   const key = `ISBN:${isbn}`;
   const response = await fetch(
     `https://openlibrary.org/api/books?bibkeys=${key}&format=json&jscmd=data`,
@@ -20,10 +26,8 @@ export async function fetchBookByIsbn(isbn: string, signal?: AbortSignal): Promi
   const { [key]: book } = (await response.json()) as OpenLibraryResponse;
   if (!book?.title) return null;
 
-  return {
-    title: book.title,
-    author: book.authors?.map(author => author.name).join(', ') ?? 'Unknown author',
-  };
+  const author = book.authors?.map(author => author.name).join(', ') ?? 'Unknown author';
+  return { work: await findOrCreateWork(book.title, author), edition: createEdition(isbn) };
 }
 
 /** Looks up the book whenever the ISBN changes, unless it is null. */

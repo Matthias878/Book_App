@@ -10,4 +10,4 @@ npx expo start         # start the dev server for an installed build
 npm test               # unit tests, next to the code they test
 ```
 
-Accounts, libraries and reading days are in [Supabase](https://supabase.com/docs). Every change of the database is a file in `supabase/migrations/`.
+Accounts, libraries, reading days and the catalogue of works and editions are in [Supabase](https://supabase.com/docs). Every change of the database is a file in `supabase/migrations/`.

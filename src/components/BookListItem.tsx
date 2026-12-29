@@ -18,7 +18,7 @@ import {
   type StatusPickerController,
 } from '@/components/UI/BookStatusPicker';
 import { FontIcon } from '@/components/UI/font_icon';
-import type { Book } from '@/constants/book';
+import { getTitle, type Book } from '@/constants/book';
 import {
   canEdit,
   canRenameShelf,
@@ -67,11 +67,11 @@ function BookListItem({ book, editable, hidden, controller }: BookListItemProps)
           style={homeStyles.bookText}
         >
           <ThemedText numberOfLines={1}>
-            {book.title}
+            {getTitle(book)}
           </ThemedText>
 
           <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
-            {book.author}
+            {book.work.author}
           </ThemedText>
         </Pressable>
 

@@ -26,20 +26,34 @@ function correctDigits(text: string) {
     .toUpperCase();
 }
 
-// The last digit of an ISBN is chosen so that these sums fit.
+// The last digit of an ISBN follows from the ones before it.
+
+/** Adds it to the first 12 digits. */
+function completeIsbn13(digits: string) {
+  const sum = [...digits].reduce((sum, digit, index) => sum + Number(digit) * (index % 2 ? 3 : 1), 0);
+  return digits + (10 - sum % 10) % 10;
+}
+
+/** Adds it to the first 9 digits. */
+function completeIsbn10(digits: string) {
+  const sum = [...digits].reduce((sum, digit, index) => sum + Number(digit) * (10 - index), 0);
+  const last = (11 - sum % 11) % 11;
+  return digits + (last === 10 ? 'X' : last);
+}
 
 function isValidIsbn13(isbn: string) {
-  if (!/^\d{13}$/.test(isbn)) return false;
-
-  const sum = [...isbn].reduce((sum, digit, index) => sum + Number(digit) * (index % 2 ? 3 : 1), 0);
-  return sum % 10 === 0;
+  return /^\d{13}$/.test(isbn) && isbn === completeIsbn13(isbn.slice(0, 12));
 }
 
 function isValidIsbn10(isbn: string) {
-  if (!/^\d{9}[\dX]$/.test(isbn)) return false;
+  return /^\d{9}[\dX]$/.test(isbn) && isbn === completeIsbn10(isbn.slice(0, 9));
+}
 
-  const sum = [...isbn].reduce((sum, digit, index) => sum + (digit === 'X' ? 10 : Number(digit)) * (10 - index), 0);
-  return sum % 11 === 0;
+/** Both forms of an ISBN without hyphens. Those that start with 979 or have a typing error only have one. */
+export function toBothIsbns(isbn: string): { isbn10?: string; isbn13?: string } {
+  if (isValidIsbn10(isbn)) return { isbn10: isbn, isbn13: completeIsbn13(`978${isbn.slice(0, 9)}`) };
+  if (isValidIsbn13(isbn) && isbn.startsWith('978')) return { isbn10: completeIsbn10(isbn.slice(3, 12)), isbn13: isbn };
+  return isbn.length === 10 ? { isbn10: isbn } : { isbn13: isbn };
 }
 
 /** Whether a barcode belongs to a book. */

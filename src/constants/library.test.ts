@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
 import { getPosts, getUser } from '../backend/api.ts';
+import { getTitle } from './book.ts';
 import {
   addBook,
   canEdit,
@@ -26,8 +27,10 @@ import {
   visitLibrary,
   type Library,
 } from './library.ts';
+import { createWork } from './work.ts';
 
-const BOOK = { title: 'The Hobbit', author: 'J. R. R. Tolkien' };
+const BOOK = { work: createWork('The Hobbit', 'J. R. R. Tolkien') };
+const OTHER_BOOK = { work: createWork('Dune', 'Frank Herbert') };
 
 /** The library that is selected right now. */
 function getLibrary() {
@@ -44,7 +47,7 @@ function getShelfNames() {
 
 /** The titles on each shelf. */
 function getTitles() {
-  return getLibrary().shelves.map(shelf => shelf.books.map(book => book.title));
+  return getLibrary().shelves.map(shelf => shelf.books.map(getTitle));
 }
 
 // Every test starts with a new, empty library, which is selected automatically.
@@ -58,7 +61,7 @@ test('a new library starts with one empty shelf', () => {
 test('a book goes on the standard shelf', () => {
   addBook(getLibrary().id, BOOK);
 
-  assert.equal(getLibrary().shelves[0].books[0].title, 'The Hobbit');
+  assert.deepEqual(getTitles(), [['The Hobbit']]);
 });
 
 test('without any shelf, a book gets a new one', () => {
@@ -118,7 +121,7 @@ test('stepping through the libraries stops at the last one', () => {
 
 test('a book moves to the end of another shelf', () => {
   const { id } = getLibrary();
-  addBook(id, { ...BOOK, title: 'Dune' });
+  addBook(id, OTHER_BOOK);
   createNextShelf(id);
   const [top, standard] = getLibrary().shelves;
   moveBook(id, standard.books[0], top.id);
@@ -131,7 +134,7 @@ test('a book moves to the end of another shelf', () => {
 
 test('books, shelf icons and libraries can be arranged', () => {
   const { id, shelves } = getLibrary();
-  addBook(id, { ...BOOK, title: 'Dune' });
+  addBook(id, OTHER_BOOK);
   addBook(id, BOOK);
 
   reorderBooks(id, shelves[0].id, getLibrary().shelves[0].books.toReversed());
@@ -240,4 +243,21 @@ test('libraries that were saved without an owner belong to the user', () => {
 
   assert.deepEqual(getLibrary(), { ...saved, ownerId, editorIds });
   assert.ok(canEdit(getLibrary()));
+});
+
+test('books that were saved before there were works get one', () => {
+  const library = getLibrary();
+  const books = [
+    { id: 'a', title: 'Dune', author: 'Frank Herbert', workId: 'work-1', status: 'reading' },
+    { id: 'b', title: 'Emma', author: 'Jane Austen', isbn: '9780141439587' },
+  ];
+  restoreLibraries([{ ...library, shelves: [{ ...library.shelves[0], books }] } as unknown as Library]);
+
+  const [dune, emma] = getLibrary().shelves[0].books;
+  assert.deepEqual([dune.work.id, dune.work.author, dune.edition, dune.status], ['work-1', 'Frank Herbert', undefined, 'reading']);
+  assert.deepEqual([getTitle(emma), emma.edition?.isbn13], ['Emma', '9780141439587']);
+
+  // From then on, they stay as they are.
+  restoreLibraries([getLibrary()]);
+  assert.deepEqual(getLibrary().shelves[0].books, [dune, emma]);
 });

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { extractIsbnFromText, isBookEan, isIsbnShaped, normalizeIsbn } from './isbn-from-text.ts';
+import { extractIsbnFromText, isBookEan, isIsbnShaped, normalizeIsbn, toBothIsbns } from './isbn-from-text.ts';
 
 test('reads an ISBN-13 with dashes', () => {
   assert.equal(extractIsbnFromText('ISBN 978-0-7475-3269-9'), '9780747532699');
@@ -41,4 +41,15 @@ test('a typed ISBN can have hyphens, spaces and a small x', () => {
 test('accepts only the barcodes of books', () => {
   assert.equal(isBookEan('9780747532699'), true);
   assert.equal(isBookEan('4006381333931'), false);
+});
+
+test('an ISBN has two forms', () => {
+  const hobbit = { isbn10: '054792822X', isbn13: '9780547928227' };
+  assert.deepEqual(toBothIsbns(hobbit.isbn10), hobbit);
+  assert.deepEqual(toBothIsbns(hobbit.isbn13), hobbit);
+
+  assert.deepEqual(toBothIsbns('9791032305690'), { isbn13: '9791032305690' });
+  // Both have a typing error.
+  assert.deepEqual(toBothIsbns('0547928220'), { isbn10: '0547928220' });
+  assert.deepEqual(toBothIsbns('9780547928220'), { isbn13: '9780547928220' });
 });

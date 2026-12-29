@@ -1,31 +1,45 @@
 // path: src/constants/work.ts
-/** A book, no matter which edition of it. */
+// Not with '@/', because the tests run without the alias.
+import { createId } from '../utils/create-id.ts';
+import { toBothIsbns } from '../utils/isbn-from-text.ts';
+
+/** A book, no matter which edition of it. Everyone shares the same ones. */
 export type Work = {
   id: string;
-  title: string;
+  originalTitle: string;
   /** By the code of the language, e.g. "de". */
-  titlesInOtherLanguages: Record<string, string>;
+  translatedTitles: Record<string, string>;
   author: string;
-  description: string;
+  description?: string;
   tags: string[];
   /** As exact as it is known: "1937-09-21", "1965-08" or "1980". */
-  firstPublished: string;
+  firstPublished?: string;
 };
 
-/** One of the versions in which a work was published. */
+/** One of the versions in which a work was published. A work can have any number of them, also none. */
 export type Edition = {
-  isbn: string;
-  workId: string;
-  format: 'hardcover' | 'paperback' | 'ebook' | 'audiobook';
+  id: string;
+  isbn10?: string;
+  isbn13?: string;
+  format?: 'hardcover' | 'paperback' | 'ebook' | 'audiobook';
   /** What the publisher calls it, e.g. "75th Anniversary Edition" or "2. Auflage". */
   name?: string;
   /** The code of the language, e.g. "de". */
-  language: string;
+  language?: string;
   translator?: string;
   editor?: string;
-  publisher: string;
+  publisher?: string;
   /** As exact as it is known, like for the work. */
-  published: string;
+  published?: string;
   pageCount?: number;
   wordCount?: number;
 };
+
+export function createWork(title: string, author: string): Work {
+  return { id: createId('work'), originalTitle: title, translatedTitles: {}, author, tags: [] };
+}
+
+/** The ISBN must not contain hyphens. */
+export function createEdition(isbn: string): Edition {
+  return { id: createId('edition'), ...toBothIsbns(isbn) };
+}
