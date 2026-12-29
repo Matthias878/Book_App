@@ -92,8 +92,8 @@ if (selection === 'tap') {
 
         if (selection === 'down') {
             router.push({
-                pathname: '/library_pages/create_shelf',
-                params: { category: id },
+                pathname: '/library_pages/search_books',
+                params: { libraryId: id },
             });
             return;
         }

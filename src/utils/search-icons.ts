@@ -5,4 +5,4 @@ import { createSearch } from './search.ts';
 /** The name of an icon from https://lucide.dev/icons */
 export type IconName = keyof typeof tags;
 
-export const searchIcons = createSearch<IconName>(tags);
+export const searchIcons = createSearch(Object.keys(tags) as IconName[], name => [name, ...tags[name]]);

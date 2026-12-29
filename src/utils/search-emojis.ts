@@ -6,4 +6,4 @@ import { createSearch } from './search.ts';
 // The like is not a reaction.
 const { [LIKE]: _like, ...reactions } = emojis;
 
-export const searchEmojis = createSearch(reactions);
+export const searchEmojis = createSearch(Object.keys(reactions), emoji => [emoji, ...reactions[emoji]]);
