@@ -8,6 +8,7 @@ import { View } from 'react-native';
 
 import { ReadingMode } from '@/components/ReadingMode';
 import { useReadingMode } from '@/hooks/use-reading-mode';
+import { useSync } from '@/hooks/use-sync';
 import { useTilt } from '@/hooks/use-tilt';
 import { Appstyles, ICON_FONT } from '@/styles/theme';
 import '@/utils/saved-data';
@@ -28,6 +29,8 @@ export default function RootLayout() {
     else if (pathname.startsWith('/feed_pages/') || pathname.startsWith('/profile_pages/')) router.dismiss(2);
     else router.push('/feed_screen');
   }, !reading && pathname !== '/'); // Not during the greeting.
+
+  useSync();
 
   // Only a text that appears after its font was loaded is shown in it.
   const [fontLoaded, fontError] = useFonts({ [ICON_FONT]: require('lucide-static/font/lucide.ttf') });

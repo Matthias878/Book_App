@@ -3,7 +3,7 @@ import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { AppState, Keyboard } from 'react-native';
 
-import { addReadingDay } from '@/constants/reading-days';
+import { addReadingDays } from '@/constants/reading-days';
 import { useBackButton } from '@/hooks/use-back-button';
 
 // How long nothing has to happen until the screen starts to get dark.
@@ -77,7 +77,7 @@ export function useReadingMode(pathname: string) {
     /** Once the screen is dark. */
     start: () => {
       setPhase('on');
-      addReadingDay();
+      addReadingDays([new Date()]);
     },
     end: () => setPhase('off'),
   };

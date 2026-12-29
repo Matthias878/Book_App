@@ -2,11 +2,12 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 
-import { logOut, saveProfile } from '@/backend/api';
+import { saveProfile } from '@/backend/api';
 import { FormScreen } from '@/components/FormScreen';
 import { ProfileFields } from '@/components/ProfileFields';
 import { getAccount, getProfile } from '@/constants/account';
 import { useSubmit } from '@/hooks/use-submit';
+import { leaveAccount } from '@/utils/sync';
 
 export default function SettingsScreen() {
   const [{ name, handle }, setProfile] = useState(getProfile);
@@ -22,7 +23,7 @@ export default function SettingsScreen() {
       loading={loading}
       error={error}
       secondary={getAccount()
-        ? { label: 'Log out', onPress: () => submit(logOut) }
+        ? { label: 'Log out', onPress: () => submit(leaveAccount) }
         : { label: 'Log in', onPress: () => router.replace('/profile_pages/log_in') }}
     >
       <ProfileFields profile={{ name, handle }} onChange={setProfile} />

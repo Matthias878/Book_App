@@ -6,6 +6,7 @@ import { FormField, FormScreen } from '@/components/FormScreen';
 import { ProfileFields } from '@/components/ProfileFields';
 import { getProfile } from '@/constants/account';
 import { useSubmit } from '@/hooks/use-submit';
+import { syncAccount } from '@/utils/sync';
 
 /** Logs in, or creates an account first. */
 export default function LogInScreen() {
@@ -22,7 +23,11 @@ export default function LogInScreen() {
   function handleSubmit() {
     if (!canSubmit) return;
 
-    submit(() => (isNew ? signUp(address, password, { ...profile, name }) : logIn(address, password)));
+    submit(async () => {
+      await (isNew ? signUp(address, password, { ...profile, name }) : logIn(address, password));
+      // The user is logged in now, even if this fails. It is tried again later.
+      await syncAccount().catch(() => {});
+    });
   }
 
   function handleSwitch() {

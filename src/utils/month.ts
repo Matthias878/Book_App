@@ -18,3 +18,14 @@ export function getMonthDays(month: Date, activeDates: Date[]) {
     ),
   };
 }
+
+/** The day in the time zone of the device, e.g. "2026-12-24". */
+export function toDayKey(date: Date) {
+  const pad = (number: number) => String(number).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+export function fromDayKey(key: string) {
+  const [year, month, day] = key.split('-').map(Number);
+  return new Date(year, month - 1, day);
+}

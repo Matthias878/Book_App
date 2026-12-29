@@ -1,7 +1,5 @@
 // path: src/utils/create-id.ts
-let count = 0;
-
-/** The time keeps ids unique after a restart, the count when several are created at once. */
+/** The time and a random part keep ids unique, also between the devices of all users. */
 export function createId(kind: 'library' | 'shelf' | 'book' | 'post') {
-  return `${kind}-${Date.now()}-${count++}`;
+  return `${kind}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 }

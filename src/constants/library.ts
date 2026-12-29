@@ -179,6 +179,18 @@ export function reorderLibraries(libraries: Library[]) {
   changeState({ libraries });
 }
 
+/** Replaces all libraries with those of an account. The selected one stays selected if it is still there. */
+export function replaceLibraries(libraries: Library[]) {
+  const { active, visitedId } = store.get();
+  const has = (id?: string) => libraries.some(library => library.id === id);
+
+  store.set({
+    libraries,
+    visitedId: has(visitedId) ? visitedId : undefined,
+    active: has(active.libraryId) ? active : { libraryId: libraries[0]?.id ?? '' },
+  });
+}
+
 // --------------------------------------------------
 // Shelves
 // --------------------------------------------------
