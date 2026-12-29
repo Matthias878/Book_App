@@ -18,21 +18,25 @@ export type User = Profile & {
   recentBooks: Book[];
 };
 
-/** The id of the user of this device, logged in or not, until the backend gives everyone their own. */
+/** Stands for the user of this device, logged in or not. The id of their account is only used by the backend. */
 export const OWN_ID = 'me';
 
 /** The user who is logged in. */
 export type Account = Profile & {
+  id: string;
   email: string;
 };
+
+/** Before the greeting. */
+export const DEFAULT_GUEST: Profile = { name: 'Me', handle: 'me' };
 
 const store = createStore<{
   /** Who the user is while nobody is logged in, as told in the greeting. */
   guest: Profile;
-  /** Only the backend changes it. This resets when the app reloads. */
+  /** Only the backend changes it. */
   account: Account | null;
 }>({
-  guest: { name: 'Me', handle: 'me' },
+  guest: DEFAULT_GUEST,
   account: null,
 });
 

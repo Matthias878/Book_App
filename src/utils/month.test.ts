@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { addMonths, getMonthDays } from './month.ts';
+import { addMonths, fromDayKey, getMonthDays, toDayKey } from './month.ts';
 
 test('the next month starts on its first day, also in another year', () => {
   assert.deepEqual(addMonths(new Date(2026, 11, 31), 1), new Date(2027, 0, 1));
@@ -29,4 +29,11 @@ test('only the dates of the month are active, each day once', () => {
   ];
 
   assert.deepEqual([...getMonthDays(new Date(2026, 11, 1), dates).activeDays], [24]);
+});
+
+test('a day stays the same when it is saved', () => {
+  const lateEvening = new Date(2026, 0, 5, 23, 59);
+
+  assert.equal(toDayKey(lateEvening), '2026-01-05');
+  assert.deepEqual(fromDayKey('2026-01-05'), new Date(2026, 0, 5));
 });

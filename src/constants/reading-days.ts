@@ -1,12 +1,19 @@
 // path: src/constants/reading-days.ts
 import { createStore } from '../utils/store.ts';
 
-/** When the user entered the reading mode. This resets when the app reloads. */
+/** When the user entered the reading mode. Each day is in it once. */
 const store = createStore<Date[]>([]);
 
 export const getReadingDays = store.get;
 export const subscribeReadingDays = store.subscribe;
 
-export function addReadingDay() {
-  store.set([...store.get(), new Date()]);
+export function setReadingDays(days: Date[]) {
+  store.set(days);
+}
+
+/** Adds the days that are not known yet. */
+export function addReadingDays(days: Date[]) {
+  const known = new Set(store.get().map(day => day.toDateString()));
+  const added = days.filter(day => !known.has(day.toDateString()));
+  if (added.length) store.set([...store.get(), ...added]);
 }

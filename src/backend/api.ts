@@ -1,85 +1,172 @@
 // path: src/backend/api.ts
-// The only file that will talk to the backend.
-// For now it returns dummy posts and books and keeps dummy accounts, which reset when the app reloads.
+// The only file that talks to the backend.
+// Accounts, libraries and reading days are in Supabase. Other users, posts and works are still dummies.
+import type { Library } from '@/constants/library';
 import type { Post } from '@/constants/post';
 import type { Edition, Work } from '@/constants/work';
+import type { LibraryChanges } from '@/utils/library-rows';
 import {
   getAccount,
   getProfile,
+  OWN_ID,
   setAccount,
   setGuest,
-  type Account,
   type Profile,
   type User,
 } from '../constants/account.ts';
 import { createId } from '../utils/create-id.ts';
 import { changeLike } from '../utils/likes.ts';
+import { fromDayKey, toDayKey } from '../utils/month.ts';
 import { changeReaction } from '../utils/reactions.ts';
 import { createSearch } from '../utils/search.ts';
 import { dummyPosts } from './dummy-posts.ts';
 import { dummyUsers } from './dummy-users.ts';
 import { dummyEditions, dummyWorks } from './dummy-works.ts';
+import { supabase } from './supabase.ts';
 
 /** Ends the name on everything that is published automatically. */
 const ACTIVITY_SUFFIX = '-activity';
+
+/** The code of Postgres for a value that has to be unique but already exists. */
+const ALREADY_EXISTS = '23505';
 
 /** Pretends that the internet takes a moment to answer. */
 function wait() {
   return new Promise<void>(resolve => setTimeout(resolve, 500));
 }
 
+/** Fails if the backend answered with an error. */
+function check(error: { message: string } | null) {
+  if (error) throw new Error(error.message);
+}
+
 // --------------------------------------------------
 // Account
 // --------------------------------------------------
 
-let accounts: (Account & { password: string })[] = [];
-
 /** Fails if someone else has the handle. */
-function checkHandle(handle: string, email?: string) {
-  const others = [...dummyUsers, ...accounts.filter(account => account.email !== email)];
-  if (others.some(other => other.handle === handle)) {
-    throw new Error(`@${handle} is already taken`);
+async function checkHandle(handle: string) {
+  const { data, error } = await supabase.rpc('is_handle_free', { wanted: handle });
+  check(error);
+  if (!data) throw new Error(`@${handle} is already taken`);
+}
+
+/** Loads the profile of the user who just logged in. */
+async function loadAccount(id: string, email: string) {
+  const { data, error } = await supabase.from('profiles').select('name, handle').eq('id', id).single();
+  if (error) throw new Error(error.message);
+
+  setAccount({ id, name: data.name, handle: data.handle, email });
+}
+
+/** Logs the user in again after the app was closed. Has to be called once when the app starts. */
+export async function restoreSession(): Promise<void> {
+  const { data, error } = await supabase.auth.getSession();
+  check(error);
+  if (data.session) {
+    await loadAccount(data.session.user.id, data.session.user.email ?? '');
+  } else if (getAccount()) {
+    setAccount(null);
   }
 }
 
 /** Creates an account and logs in. */
 export async function signUp(email: string, password: string, profile: Profile): Promise<void> {
-  await wait();
-  if (accounts.some(account => account.email === email)) {
+  await checkHandle(profile.handle);
+
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    // The database creates the profile from this.
+    options: { data: { name: profile.name, handle: profile.handle } },
+  });
+  if (error?.code === 'user_already_exists') {
     throw new Error('There already is an account with this email');
   }
-  checkHandle(profile.handle, email);
+  check(error);
+  // Only happens if "Confirm email" is turned on in Supabase.
+  if (!data.session) throw new Error('Open the link in the email we sent you, then log in');
 
-  accounts = [...accounts, { ...profile, email, password }];
-  setAccount({ ...profile, email });
+  setAccount({ ...profile, id: data.session.user.id, email });
 }
 
 export async function logIn(email: string, password: string): Promise<void> {
-  await wait();
-  const account = accounts.find(account => account.email === email && account.password === password);
-  if (!account) throw new Error('Wrong email or password');
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error?.code === 'invalid_credentials') throw new Error('Wrong email or password');
+  if (error) throw new Error(error.message);
 
-  setAccount({ name: account.name, handle: account.handle, email });
+  await loadAccount(data.user.id, email);
 }
 
+/** Logs out on this device only. */
 export async function logOut(): Promise<void> {
-  await wait();
+  const { error } = await supabase.auth.signOut({ scope: 'local' });
+  check(error);
   setAccount(null);
 }
 
 /** Without an account, the profile is only known on this device. */
 export async function saveProfile(profile: Profile): Promise<void> {
-  await wait();
-  const email = getAccount()?.email;
-  checkHandle(profile.handle, email);
+  await checkHandle(profile.handle);
 
-  if (!email) {
+  const account = getAccount();
+  if (!account) {
     setGuest(profile);
     return;
   }
 
-  accounts = accounts.map(account => (account.email === email ? { ...account, ...profile } : account));
-  setAccount({ ...profile, email });
+  const { error } = await supabase
+    .from('profiles')
+    .update({ name: profile.name, handle: profile.handle })
+    .eq('id', account.id);
+  if (error?.code === ALREADY_EXISTS) throw new Error(`@${profile.handle} is already taken`);
+  check(error);
+
+  setAccount({ ...account, ...profile });
+}
+
+// --------------------------------------------------
+// Libraries and reading days
+// --------------------------------------------------
+
+/** Returns all libraries the user can edit. */
+export async function loadLibraries(): Promise<Library[]> {
+  const { data, error } = await supabase.rpc('get_libraries');
+  check(error);
+
+  const toOwnId = (id: string) => (id === getAccount()?.id ? OWN_ID : id);
+
+  return (data as Library[]).map(library => ({
+    ...library,
+    ownerId: toOwnId(library.ownerId),
+    editorIds: library.editorIds.map(toOwnId),
+    shelves: library.shelves.map(shelf => ({ ...shelf, open: true })),
+  }));
+}
+
+/** If it fails, a part may be saved already. Saving the same changes again is fine. */
+export async function saveLibraryChanges({ changed, removed }: LibraryChanges): Promise<void> {
+  // A row needs the one it lies in, and a book may leave a shelf that is about to be removed.
+  for (const table of ['libraries', 'shelves', 'books'] as const) {
+    const rows: object[] = changed[table];
+    if (rows.length) check((await supabase.from(table).upsert(rows)).error);
+  }
+  for (const table of ['libraries', 'shelves', 'books'] as const) {
+    if (removed[table].length) check((await supabase.from(table).delete().in('id', removed[table])).error);
+  }
+}
+
+/** Saves the days of this device and returns those of the account. Supabase returns at most 1000, the newest ones. */
+export async function syncReadingDays(days: Date[]): Promise<Date[]> {
+  if (days.length) {
+    const rows = days.map(day => ({ day: toDayKey(day) }));
+    check((await supabase.from('reading_days').upsert(rows, { onConflict: 'user_id,day', ignoreDuplicates: true })).error);
+  }
+
+  const { data, error } = await supabase.from('reading_days').select('day').order('day', { ascending: false });
+  if (error) throw new Error(error.message);
+
+  return data.map(({ day }) => fromDayKey(day));
 }
 
 // --------------------------------------------------

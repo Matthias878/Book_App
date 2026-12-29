@@ -1,7 +1,7 @@
 // path: src/app/index.tsx (expo-router standard entry point)
 import Constants from 'expo-constants';
-import { Redirect, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { Redirect, router, useFocusEffect } from 'expo-router';
+import { useCallback, useState, useSyncExternalStore } from 'react';
 import { KeyboardAvoidingView, TextInput } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -9,8 +9,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/Button';
 import { Huga } from '@/components/Huga';
 import { RadialMenu } from '@/components/UI/radial_menu';
-import { setGuest, toHandle } from '@/constants/account';
-import { createFirstLibraries, getAllBooks, getLibraryState, setBookStatus } from '@/constants/library';
+import { getAccount, setGuest, subscribeAccount, toHandle } from '@/constants/account';
+import {
+  createFirstLibraries,
+  getAllBooks,
+  getLibraryState,
+  setBookStatus,
+  subscribeLibraries,
+} from '@/constants/library';
 import { Colors, Appstyles as styles, ThemedText } from '@/styles/theme';
 import { ADD_BOOK_LABELS, openAddBook } from '@/utils/add-book';
 
@@ -20,8 +26,12 @@ const APP_NAME = Constants.expoConfig?.name;
 export default function Index() {
   // Whoever has a library was already greeted.
   const [greeted, setGreeted] = useState(() => getLibraryState().libraries.length > 0);
+  // So was whoever logs in. Their libraries take a moment to arrive.
+  // The last argument is for web, where this first screen is also rendered on the server.
+  const account = useSyncExternalStore(subscribeAccount, getAccount, getAccount);
+  const { libraries } = useSyncExternalStore(subscribeLibraries, getLibraryState, getLibraryState);
 
-  if (greeted) return <Redirect href="/library_screen" />;
+  if (greeted || (account && libraries.length)) return <Redirect href="/library_screen" />;
 
   return <Greeting onEnd={() => setGreeted(true)} />;
 }
@@ -97,6 +107,7 @@ function Greeting({ onEnd }: { onEnd: () => void }) {
                 </ThemedText>
 
                 <Button label="Weiter" disabled={!name} onPress={handleName} />
+                <Button label="Ich habe schon ein Konto" quiet onPress={() => router.push('/profile_pages/log_in')} />
               </>
             )}
 
