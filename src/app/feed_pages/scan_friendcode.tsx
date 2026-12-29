@@ -1,3 +1,4 @@
+// path: src/app/feed_pages/scan_friendcode.tsx
 import { View } from 'react-native';
 
 import { Appstyles as styles, ThemedText } from '@/styles/theme';

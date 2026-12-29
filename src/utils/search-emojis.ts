@@ -1,3 +1,4 @@
+// path: src/utils/search-emojis.ts
 import emojis from 'emojilib' with { type: 'json' };
 
 import { LIKE } from '../constants/post.ts';

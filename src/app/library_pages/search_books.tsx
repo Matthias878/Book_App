@@ -1,3 +1,4 @@
+// path: src/app/library_pages/search_books.tsx
 import { router, useLocalSearchParams } from 'expo-router';
 import SearchIcon from 'lucide-react-native/icons/search';
 import { useEffect, useState } from 'react';

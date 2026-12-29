@@ -1,3 +1,4 @@
+// path: src/components/UI/shelf_icon.tsx
 import codepoints from 'lucide-static/font/codepoints.json';
 import { Text, type ColorValue } from 'react-native';
 
@@ -5,15 +6,15 @@ import { Colors, homeStyles } from '@/styles/theme';
 import type { IconName } from '@/utils/search-icons';
 
 type ShelfIconProps = {
-    name?: IconName;
-    color?: ColorValue;
+  name?: IconName;
+  color?: ColorValue;
 };
 
 /** Any icon from Lucide, as a letter of its font. Many of them are shown faster this way than as drawings. */
 export function ShelfIcon({ name = 'library', color = Colors.text }: ShelfIconProps) {
-    return (
-        <Text allowFontScaling={false} style={[homeStyles.shelfIcon, { color }]}>
-            {String.fromCodePoint(codepoints[name])}
-        </Text>
-    );
+  return (
+    <Text allowFontScaling={false} style={[homeStyles.shelfIcon, { color }]}>
+      {String.fromCodePoint(codepoints[name])}
+    </Text>
+  );
 }

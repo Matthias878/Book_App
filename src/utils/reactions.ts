@@ -1,3 +1,4 @@
+// path: src/utils/reactions.ts
 import type { Post } from '@/constants/post';
 
 /** The same posts, but the user reacts to the one with the id with this emoji, too, or no longer does. */

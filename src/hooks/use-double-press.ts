@@ -1,3 +1,4 @@
+// path: src/hooks/use-double-press.ts
 import { useRef } from 'react';
 import type { GestureResponderEvent } from 'react-native';
 

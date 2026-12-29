@@ -19,8 +19,8 @@ import { changeReaction } from '@/utils/reactions';
 import { Appstyles as styles, ThemedText } from '@/styles/theme';
 
 const MENU_LABELS = {
-    left: 'Scan\nfriendcode',
-    right: 'Add friend\nvia handle',
+  left: 'Scan\nfriendcode',
+  right: 'Add friend\nvia handle',
 };
 
 // --------------------------------------------------
@@ -28,132 +28,132 @@ const MENU_LABELS = {
 // --------------------------------------------------
 
 export default function FeedScreen() {
-    /** Is null until the posts were loaded for the first time. */
-    const [posts, setPosts] = useState<Post[] | null>(null);
-    const [hasError, setHasError] = useState(false);
-    const reactionPicker = useRef<ReactionPickerHandle>(null);
-    /** The finger that holds a post. */
-    const finger = useSharedValue({ x: 0, y: 0 });
+  /** Is null until the posts were loaded for the first time. */
+  const [posts, setPosts] = useState<Post[] | null>(null);
+  const [hasError, setHasError] = useState(false);
+  const reactionPicker = useRef<ReactionPickerHandle>(null);
+  /** The finger that holds a post. */
+  const finger = useSharedValue({ x: 0, y: 0 });
 
-    // ------------------------------------------------
-    // Load posts
-    // ------------------------------------------------
+  // ------------------------------------------------
+  // Load posts
+  // ------------------------------------------------
 
-    // Runs each time the screen is shown, so a new post appears after creating it.
-    useFocusEffect(
-        useCallback(() => {
-            setHasError(false);
-            getPosts()
-                .then(setPosts)
-                .catch(() => setHasError(true));
-        }, []),
-    );
+  // Runs each time the screen is shown, so a new post appears after creating it.
+  useFocusEffect(
+    useCallback(() => {
+      setHasError(false);
+      getPosts()
+        .then(setPosts)
+        .catch(() => setHasError(true));
+    }, []),
+  );
 
-    // ------------------------------------------------
-    // Send answer
-    // ------------------------------------------------
+  // ------------------------------------------------
+  // Send answer
+  // ------------------------------------------------
 
-    async function handleAnswer(text: string, answerTo: string) {
-        // Shown at once, because sending takes a moment.
-        const answer = createPost(text, answerTo);
-        setPosts(posts => posts && [answer, ...posts]);
+  async function handleAnswer(text: string, answerTo: string) {
+    // Shown at once, because sending takes a moment.
+    const answer = createPost(text, answerTo);
+    setPosts(posts => posts && [answer, ...posts]);
 
-        try {
-            await sendPost(answer);
-        } catch {
-            setPosts(posts => posts && posts.filter(post => post.id !== answer.id));
-            Alert.alert('Could not send your answer', text);
-        }
+    try {
+      await sendPost(answer);
+    } catch {
+      setPosts(posts => posts && posts.filter(post => post.id !== answer.id));
+      Alert.alert('Could not send your answer', text);
     }
+  }
 
-    // ------------------------------------------------
-    // Like
-    // ------------------------------------------------
+  // ------------------------------------------------
+  // Like
+  // ------------------------------------------------
 
-    async function handleLike(id: string, liked: boolean) {
-        // Shown at once, like an answer.
-        setPosts(posts => posts && changeLike(posts, id, liked));
+  async function handleLike(id: string, liked: boolean) {
+    // Shown at once, like an answer.
+    setPosts(posts => posts && changeLike(posts, id, liked));
 
-        try {
-            await sendLike(id, liked);
-        } catch {
-            setPosts(posts => posts && changeLike(posts, id, !liked));
-        }
+    try {
+      await sendLike(id, liked);
+    } catch {
+      setPosts(posts => posts && changeLike(posts, id, !liked));
     }
+  }
 
-    // ------------------------------------------------
-    // React
-    // ------------------------------------------------
+  // ------------------------------------------------
+  // React
+  // ------------------------------------------------
 
-    async function handleReact(id: string, emoji: string) {
-        // The same emoji again takes the reaction back.
-        const reacted = !posts?.find(post => post.id === id)?.ownReactions.includes(emoji);
+  async function handleReact(id: string, emoji: string) {
+    // The same emoji again takes the reaction back.
+    const reacted = !posts?.find(post => post.id === id)?.ownReactions.includes(emoji);
 
-        setPosts(posts => posts && changeReaction(posts, id, emoji, reacted));
+    setPosts(posts => posts && changeReaction(posts, id, emoji, reacted));
 
-        try {
-            await sendReaction(id, emoji, reacted);
-        } catch {
-            setPosts(posts => posts && changeReaction(posts, id, emoji, !reacted));
-        }
+    try {
+      await sendReaction(id, emoji, reacted);
+    } catch {
+      setPosts(posts => posts && changeReaction(posts, id, emoji, !reacted));
     }
+  }
 
-    // ------------------------------------------------
-    // Menu selection
-    // ------------------------------------------------
+  // ------------------------------------------------
+  // Menu selection
+  // ------------------------------------------------
 
-    function handleMenuSelect(selection: RadialMenuSelection) {
-        if (selection === 'tap') router.push('/feed_pages/create_post');
-        if (selection === 'left') router.push('/feed_pages/scan_friendcode');
-        if (selection === 'right') router.push('/feed_pages/add_friend');
-    }
+  function handleMenuSelect(selection: RadialMenuSelection) {
+    if (selection === 'tap') router.push('/feed_pages/create_post');
+    if (selection === 'left') router.push('/feed_pages/scan_friendcode');
+    if (selection === 'right') router.push('/feed_pages/add_friend');
+  }
 
-    // ------------------------------------------------
-    // Render
-    // ------------------------------------------------
+  // ------------------------------------------------
+  // Render
+  // ------------------------------------------------
 
-    return (
-        <GestureHandlerRootView style={styles.screen}>
+  return (
+    <GestureHandlerRootView style={styles.screen}>
 
-            <ProfileGestures>
-                <SafeAreaView
-                    style={styles.fill}
-                    edges={['top']}
-                >
+      <ProfileGestures>
+        <SafeAreaView
+          style={styles.fill}
+          edges={['top']}
+        >
 
-                    {/* Posts */}
+          {/* Posts */}
 
-                    {posts ? (
-                        <PostList
-                            posts={posts}
-                            onAnswer={handleAnswer}
-                            onLike={handleLike}
-                            onReact={handleReact}
-                            reactionPicker={reactionPicker}
-                            finger={finger}
-                        />
-                    ) : (
-                        <View style={styles.centeredScreen}>
-                            <ThemedText type="small" themeColor="textSecondary">
-                                {hasError ? 'Could not load posts' : 'Loading...'}
-                            </ThemedText>
-                        </View>
-                    )}
-
-                </SafeAreaView>
-            </ProfileGestures>
-
-            {/* Plus menu */}
-
-            <RadialMenu
-                labels={MENU_LABELS}
-                onSelect={handleMenuSelect}
+          {posts ? (
+            <PostList
+              posts={posts}
+              onAnswer={handleAnswer}
+              onLike={handleLike}
+              onReact={handleReact}
+              reactionPicker={reactionPicker}
+              finger={finger}
             />
+          ) : (
+            <View style={styles.centeredScreen}>
+              <ThemedText type="small" themeColor="textSecondary">
+                {hasError ? 'Could not load posts' : 'Loading...'}
+              </ThemedText>
+            </View>
+          )}
 
-            {/* Above the plus menu, as a post below it can be held, too */}
+        </SafeAreaView>
+      </ProfileGestures>
 
-            <ReactionPicker ref={reactionPicker} finger={finger} onReact={handleReact} />
+      {/* Plus menu */}
 
-        </GestureHandlerRootView>
-    );
+      <RadialMenu
+        labels={MENU_LABELS}
+        onSelect={handleMenuSelect}
+      />
+
+      {/* Above the plus menu, as a post below it can be held, too */}
+
+      <ReactionPicker ref={reactionPicker} finger={finger} onReact={handleReact} />
+
+    </GestureHandlerRootView>
+  );
 }

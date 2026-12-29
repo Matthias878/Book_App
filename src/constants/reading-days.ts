@@ -5,15 +5,15 @@ let readingDays: Date[] = [];
 const listeners = new Set<() => void>();
 
 export function subscribeReadingDays(listener: () => void) {
-    listeners.add(listener);
-    return () => listeners.delete(listener);
+  listeners.add(listener);
+  return () => listeners.delete(listener);
 }
 
 export function getReadingDays() {
-    return readingDays;
+  return readingDays;
 }
 
 export function addReadingDay() {
-    readingDays = [...readingDays, new Date()];
-    listeners.forEach(listener => listener());
+  readingDays = [...readingDays, new Date()];
+  listeners.forEach(listener => listener());
 }

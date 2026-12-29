@@ -1,3 +1,4 @@
+// path: src/app/feed_pages/reviews.tsx
 import { View } from 'react-native';
 
 import { Appstyles as styles, ThemedText } from '@/styles/theme';

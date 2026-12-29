@@ -6,8 +6,8 @@ import { GestureDetector, GestureHandlerRootView, useTapGesture } from 'react-na
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
-    RadialMenu,
-    RadialMenuSelection,
+  RadialMenu,
+  RadialMenuSelection,
 } from '@/components/UI/radial_menu';
 
 import { BookList } from '@/components/BookListItem';
@@ -17,14 +17,14 @@ import { Swipeable } from '@/components/Swipeable';
 import { LibrarySelector } from '@/components/UI/library_selector';
 
 import {
-    canEdit,
-    getLibraryState,
-    keepVisitedLibrary,
-    reorderLibraries,
-    setActiveLibrary,
-    stepActiveLibrary,
-    subscribeLibraries,
-    type Library,
+  canEdit,
+  getLibraryState,
+  keepVisitedLibrary,
+  reorderLibraries,
+  setActiveLibrary,
+  stepActiveLibrary,
+  subscribeLibraries,
+  type Library,
 } from '@/constants/library';
 
 import { homeStyles, Appstyles as styles } from '@/styles/theme';
@@ -34,163 +34,163 @@ import { homeStyles, Appstyles as styles } from '@/styles/theme';
 // --------------------------------------------------
 
 export default function HomeScreen() {
-    const jiggle = useJiggling();
-    const { jiggling, stopJiggling } = jiggle;
+  const jiggle = useJiggling();
+  const { jiggling, stopJiggling } = jiggle;
 
-    // Like on a homescreen, a tap anywhere ends the jiggling.
-    const tapAnywhere = useTapGesture({
-        enabled: jiggling,
-        maxDistance: 10,
-        // Wait for the press on the item below to end, so it is still ignored.
-        onActivate: () => setTimeout(stopJiggling, 100),
-        runOnJS: true,
-    });
+  // Like on a homescreen, a tap anywhere ends the jiggling.
+  const tapAnywhere = useTapGesture({
+    enabled: jiggling,
+    maxDistance: 10,
+    // Wait for the press on the item below to end, so it is still ignored.
+    onActivate: () => setTimeout(stopJiggling, 100),
+    runOnJS: true,
+  });
 
-    const { libraries, active, visitedId } = useSyncExternalStore(
-        subscribeLibraries,
-        getLibraryState,
-    );
+  const { libraries, active, visitedId } = useSyncExternalStore(
+    subscribeLibraries,
+    getLibraryState,
+  );
 
-    const activeIndex = Math.max(
-        0,
-        libraries.findIndex(
-            library => library.id === active.libraryId,
-        ),
-    );
+  const activeIndex = Math.max(
+    0,
+    libraries.findIndex(
+      library => library.id === active.libraryId,
+    ),
+  );
 
-    const activeLibrary = libraries[activeIndex];
-    const isFirst = activeIndex === 0;
-    const isLast = activeIndex === libraries.length - 1;
+  const activeLibrary = libraries[activeIndex];
+  const isFirst = activeIndex === 0;
+  const isLast = activeIndex === libraries.length - 1;
 
-    // A tap selects the library at once. Its books take longer, so they follow right after.
-    const shownId = useDeferredValue(activeLibrary?.id);
-    const shownLibrary = libraries.find(library => library.id === shownId);
+  // A tap selects the library at once. Its books take longer, so they follow right after.
+  const shownId = useDeferredValue(activeLibrary?.id);
+  const shownLibrary = libraries.find(library => library.id === shownId);
 
-    // ------------------------------------------------
-    // Menu selection
-    // ------------------------------------------------
+  // ------------------------------------------------
+  // Menu selection
+  // ------------------------------------------------
 
-    function handleMenuSelect(selection: RadialMenuSelection) {
-        const id = activeLibrary?.id;
+  function handleMenuSelect(selection: RadialMenuSelection) {
+    const id = activeLibrary?.id;
 
 if (selection === 'tap') {
-    if (!id) return;
+  if (!id) return;
 
-    router.push({
-        pathname: '/library_pages/scanner',
-        params: { category: id },
-    });
-    return;
+  router.push({
+    pathname: '/library_pages/scanner',
+    params: { category: id },
+  });
+  return;
 }
 
-        if (!selection || !id) return;
+    if (!selection || !id) return;
 
-        if (selection === 'up') {
-            router.push('/library_pages/create_library');
-            return;
-        }
-
-        if (selection === 'down') {
-            router.push({
-                pathname: '/library_pages/search_books',
-                params: { libraryId: id },
-            });
-            return;
-        }
-
-        if (selection === 'left') {
-            router.push({
-                pathname: '/library_pages/add-by-isbn/[id]',
-                params: { id },
-            });
-            return;
-        }
-
-        if (selection === 'right') {
-            router.push({
-                pathname: '/library_pages/create_book',
-                params: { libraryId: id },
-            });
-        }
+    if (selection === 'up') {
+      router.push('/library_pages/create_library');
+      return;
     }
 
-    // ------------------------------------------------
-    // Library selection
-    // ------------------------------------------------
-
-    // Tapping the library that is already selected opens its details.
-    function handleLibrarySelect({ id }: Library) {
-        if (id === activeLibrary?.id) router.push('/library_pages/library_details');
-        else setActiveLibrary(id);
+    if (selection === 'down') {
+      router.push({
+        pathname: '/library_pages/search_books',
+        params: { libraryId: id },
+      });
+      return;
     }
 
-    // ------------------------------------------------
-    // Render
-    // ------------------------------------------------
-
-    // The greeting creates the first library.
-    if (!activeLibrary) {
-        return <Redirect href="/" />;
+    if (selection === 'left') {
+      router.push({
+        pathname: '/library_pages/add-by-isbn/[id]',
+        params: { id },
+      });
+      return;
     }
 
-    return (
-        <JiggleContext value={jiggle}>
-            <GestureHandlerRootView style={styles.screen}>
+    if (selection === 'right') {
+      router.push({
+        pathname: '/library_pages/create_book',
+        params: { libraryId: id },
+      });
+    }
+  }
 
-                <ProfileGestures enabled={!jiggling}>
-                    <GestureDetector gesture={tapAnywhere}>
-                        <SafeAreaView
-                            style={styles.fill}
-                            edges={['top']}
-                        >
+  // ------------------------------------------------
+  // Library selection
+  // ------------------------------------------------
 
-                            {/* The selector is placed inside this view, because it would ignore the padding of the safe area. */}
-                            <KeyboardAvoidingView behavior="padding" style={styles.fill}>
+  // Tapping the library that is already selected opens its details.
+  function handleLibrarySelect({ id }: Library) {
+    if (id === activeLibrary?.id) router.push('/library_pages/library_details');
+    else setActiveLibrary(id);
+  }
 
-                                {/* Books */}
+  // ------------------------------------------------
+  // Render
+  // ------------------------------------------------
 
-                                {shownLibrary && (
-                                    <Swipeable
-                                        onSwipeLeft={!jiggling && !isLast ? () => stepActiveLibrary(1) : undefined}
-                                        onSwipeRight={!jiggling && !isFirst ? () => stepActiveLibrary(-1) : undefined}
-                                        ready={shownLibrary === activeLibrary}
-                                        style={[styles.fill, jiggling && !canEdit(shownLibrary) && styles.noTouches]}
-                                    >
-                                        <JiggleContext value={canEdit(shownLibrary) ? jiggle : STILL}>
-                                            <BookList
-                                                key={shownLibrary.id}
-                                                library={shownLibrary}
-                                            />
-                                        </JiggleContext>
-                                    </Swipeable>
-                                )}
+  // The greeting creates the first library.
+  if (!activeLibrary) {
+    return <Redirect href="/" />;
+  }
 
-                                {/* Library selector, floating above the books */}
+  return (
+    <JiggleContext value={jiggle}>
+      <GestureHandlerRootView style={styles.screen}>
 
-                                <View style={homeStyles.libraryContainer}>
-                                    <LibrarySelector
-                                        libraries={libraries}
-                                        activeIndex={activeIndex}
-                                        onSelect={handleLibrarySelect}
-                                        onReorder={reorderLibraries}
-                                        visitedId={visitedId}
-                                        onKeepVisited={keepVisitedLibrary}
-                                    />
-                                </View>
+        <ProfileGestures enabled={!jiggling}>
+          <GestureDetector gesture={tapAnywhere}>
+            <SafeAreaView
+              style={styles.fill}
+              edges={['top']}
+            >
 
-                            </KeyboardAvoidingView>
+              {/* The selector is placed inside this view, because it would ignore the padding of the safe area. */}
+              <KeyboardAvoidingView behavior="padding" style={styles.fill}>
 
-                        </SafeAreaView>
-                    </GestureDetector>
-                </ProfileGestures>
+                {/* Books */}
 
-                {/* Radial menu, which only adds things to the library */}
-
-                {!jiggling && canEdit(activeLibrary) && (
-                    <RadialMenu onSelect={handleMenuSelect} />
+                {shownLibrary && (
+                  <Swipeable
+                    onSwipeLeft={!jiggling && !isLast ? () => stepActiveLibrary(1) : undefined}
+                    onSwipeRight={!jiggling && !isFirst ? () => stepActiveLibrary(-1) : undefined}
+                    ready={shownLibrary === activeLibrary}
+                    style={[styles.fill, jiggling && !canEdit(shownLibrary) && styles.noTouches]}
+                  >
+                    <JiggleContext value={canEdit(shownLibrary) ? jiggle : STILL}>
+                      <BookList
+                        key={shownLibrary.id}
+                        library={shownLibrary}
+                      />
+                    </JiggleContext>
+                  </Swipeable>
                 )}
 
-            </GestureHandlerRootView>
-        </JiggleContext>
-    );
+                {/* Library selector, floating above the books */}
+
+                <View style={homeStyles.libraryContainer}>
+                  <LibrarySelector
+                    libraries={libraries}
+                    activeIndex={activeIndex}
+                    onSelect={handleLibrarySelect}
+                    onReorder={reorderLibraries}
+                    visitedId={visitedId}
+                    onKeepVisited={keepVisitedLibrary}
+                  />
+                </View>
+
+              </KeyboardAvoidingView>
+
+            </SafeAreaView>
+          </GestureDetector>
+        </ProfileGestures>
+
+        {/* Radial menu, which only adds things to the library */}
+
+        {!jiggling && canEdit(activeLibrary) && (
+          <RadialMenu onSelect={handleMenuSelect} />
+        )}
+
+      </GestureHandlerRootView>
+    </JiggleContext>
+  );
 }

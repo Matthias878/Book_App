@@ -1,3 +1,4 @@
+// path: src/backend/dummy-users.ts
 // The other users, who wrote the dummy posts.
 import type { User } from '@/constants/account';
 import type { Book } from '@/constants/book';

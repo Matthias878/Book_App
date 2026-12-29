@@ -1,3 +1,4 @@
+// path: src/backend/api.ts
 // The only file that will talk to the backend.
 // For now it returns dummy posts and books and keeps dummy accounts, which reset when the app reloads.
 import type { Post } from '@/constants/post';

@@ -1,3 +1,4 @@
+// path: src/constants/post.ts
 export type Post = {
   id: string;
   authorName: string;

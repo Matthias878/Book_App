@@ -1,3 +1,4 @@
+// path: src/backend/dummy-works.ts
 // The catalogue of all books: works and their editions, like the two tables they will be in.
 import type { Edition, Work } from '@/constants/work';
 
