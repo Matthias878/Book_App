@@ -1,5 +1,4 @@
 // path: src/app/profile_pages/log_in.tsx
-import LogIn from 'lucide-react-native/icons/log-in';
 import { useState } from 'react';
 
 import { logIn, signUp } from '@/backend/api';
@@ -33,7 +32,7 @@ export default function LogInScreen() {
 
   return (
     <FormScreen
-      icon={LogIn}
+      icon="log-in"
       title={isNew ? 'Create account' : 'Log in'}
       submitLabel={isNew ? 'Create account' : 'Log in'}
       canSubmit={canSubmit}

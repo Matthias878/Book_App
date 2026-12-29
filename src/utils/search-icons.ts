@@ -1,3 +1,4 @@
+// path: src/utils/search-icons.ts
 import tags from 'lucide-static/tags.json' with { type: 'json' };
 
 import { createSearch } from './search.ts';

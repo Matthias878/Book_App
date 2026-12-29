@@ -8,28 +8,28 @@ import { getLibraryState, restoreLibraries, subscribeLibraries } from '@/constan
 
 // Files don't exist on web, so there every start is the first one.
 if (Platform.OS !== 'web') {
-    const file = new File(Paths.document, 'saved-data.json');
+  const file = new File(Paths.document, 'saved-data.json');
 
-    try {
-        if (file.exists) {
-            const { guest, libraries } = JSON.parse(file.textSync());
-            setGuest(guest);
-            restoreLibraries(libraries);
-        }
-    } catch (error) {
-        console.warn('Could not read the saved data', error);
+  try {
+    if (file.exists) {
+      const { guest, libraries } = JSON.parse(file.textSync());
+      setGuest(guest);
+      restoreLibraries(libraries);
     }
+  } catch (error) {
+    console.warn('Could not read the saved data', error);
+  }
 
-    const save = () => {
-        try {
-            const { libraries, visitedId } = getLibraryState();
-            const kept = libraries.filter(library => library.id !== visitedId);
-            file.writeSync(JSON.stringify({ guest: getGuest(), libraries: kept }));
-        } catch (error) {
-            console.warn('Could not save the data', error);
-        }
-    };
+  const save = () => {
+    try {
+      const { libraries, visitedId } = getLibraryState();
+      const kept = libraries.filter(library => library.id !== visitedId);
+      file.writeSync(JSON.stringify({ guest: getGuest(), libraries: kept }));
+    } catch (error) {
+      console.warn('Could not save the data', error);
+    }
+  };
 
-    subscribeAccount(save);
-    subscribeLibraries(save);
+  subscribeAccount(save);
+  subscribeLibraries(save);
 }

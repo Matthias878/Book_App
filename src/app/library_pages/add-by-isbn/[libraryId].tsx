@@ -1,48 +1,43 @@
-// path: src/app/library_pages/add-by-isbn/[id].tsx
+// path: src/app/library_pages/add-by-isbn/[libraryId].tsx
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
-import BookIcon from 'lucide-react-native/icons/book-open-text';
 import { useEffect, useRef, useState } from 'react';
 import { Keyboard } from 'react-native';
 
 import { FormField, FormScreen } from '@/components/FormScreen';
-import { addBook, libraries } from '@/constants/library';
-import { isValidIsbn, normalizeIsbn, useBookByIsbn } from '@/hooks/ISBN_hook';
+import { addBook, findLibrary } from '@/constants/library';
+import { useBookByIsbn } from '@/hooks/ISBN_hook';
+import { isIsbnShaped, normalizeIsbn } from '@/utils/isbn-from-text';
 
 export default function AddByIsbnScreen() {
-  // Route: /library_pages/add-by-isbn/<libraryId>?isbn=<scanned isbn, optional>
-  const params = useLocalSearchParams<{ id: string; isbn?: string }>();
-  const libraryId = Array.isArray(params.id) ? params.id[0] : params.id;
-  const scannedIsbn = Array.isArray(params.isbn) ? params.isbn[0] : params.isbn;
-
-  const library = libraries.find(l => l.id === libraryId);
+  // Route: /library_pages/add-by-isbn/<library the book is added to>?isbn=<scanned isbn, optional>
+  const { libraryId, isbn: scannedIsbn } = useLocalSearchParams<{ libraryId: string; isbn?: string }>();
+  const library = findLibrary(libraryId);
   const isFocused = useIsFocused(); // wait with leaving while the feed is open
 
-  // What the user is typing vs. the ISBN we actually looked up.
-  // A scanned ISBN is pre-filled AND looked up immediately.
   const [input, setInput] = useState(scannedIsbn ?? '');
+  /** The ISBN that is looked up. A scanned one is looked up right away. */
   const [submittedIsbn, setSubmittedIsbn] = useState<string | null>(
-    scannedIsbn && isValidIsbn(scannedIsbn) ? normalizeIsbn(scannedIsbn) : null,
+    scannedIsbn && isIsbnShaped(scannedIsbn) ? normalizeIsbn(scannedIsbn) : null,
   );
-
   const { data, loading, error, retry } = useBookByIsbn(submittedIsbn);
 
   // Guards against adding the same book twice if the effect re-runs.
   const added = useRef(false);
 
-  const canSubmit = isValidIsbn(input) && !loading && !!library;
+  const canSubmit = isIsbnShaped(input) && !loading && !!library;
 
-  // Once the lookup for the submitted ISBN succeeds, add the book and leave.
+  // Once the lookup succeeds, add the book and leave.
   useEffect(() => {
     if (!submittedIsbn || !data || !library || !isFocused || added.current) return;
 
     added.current = true;
-    addBook(library.id, { title: data.title, author: data.author, isbn: submittedIsbn });
+    addBook(library.id, { ...data, isbn: submittedIsbn });
     router.back();
   }, [submittedIsbn, data, library, isFocused]);
 
   function handleChange(text: string) {
     setInput(text);
-    // Editing the ISBN invalidates the previous result/error.
+    // The last result no longer belongs to what is typed.
     setSubmittedIsbn(null);
     added.current = false;
   }
@@ -51,19 +46,16 @@ export default function AddByIsbnScreen() {
     if (!canSubmit) return;
 
     Keyboard.dismiss();
-    const clean = normalizeIsbn(input);
+    const isbn = normalizeIsbn(input);
 
-    // Same ISBN as last time (e.g. retry after a network error): refetch.
-    if (clean === submittedIsbn) {
-      retry();
-    } else {
-      setSubmittedIsbn(clean);
-    }
+    // The same ISBN again, e.g. after a network error.
+    if (isbn === submittedIsbn) retry();
+    else setSubmittedIsbn(isbn);
   }
 
   return (
     <FormScreen
-      icon={BookIcon}
+      icon="book-open-text"
       title={library ? `Add to ${library.name}` : 'Find book via ISBN'}
       submitLabel={library ? `Add to ${library.name}` : 'Library not found'}
       canSubmit={canSubmit}

@@ -1,3 +1,4 @@
+// path: src/components/ProfileFields.tsx
 import { FormField } from '@/components/FormScreen';
 import { toHandle, type Profile } from '@/constants/account';
 

@@ -1,105 +1,54 @@
 // path: src/app/feed_pages/create_post.tsx
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, TextInput, View } from 'react-native';
+import { TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { createPost, sendPost } from '@/backend/api';
+import { Button } from '@/components/Button';
+import { ScreenHeader } from '@/components/ScreenHeader';
 import { MAX_POST_LENGTH } from '@/constants/post';
-
-import {
-    Colors,
-    Sizes,
-    Appstyles as styles,
-    ThemedText,
-} from '@/styles/theme';
-
-// --------------------------------------------------
-// Create post page
-// --------------------------------------------------
+import { useSubmit } from '@/hooks/use-submit';
+import { Colors, Appstyles as styles, ThemedText } from '@/styles/theme';
 
 export default function CreatePostScreen() {
-    const [text, setText] = useState('');
-    const [sending, setSending] = useState(false);
-    const [hasError, setHasError] = useState(false);
+  const [text, setText] = useState('');
+  const { loading, error, submit } = useSubmit();
+  const trimmedText = text.trim();
 
-    const trimmedText = text.trim();
-    const disabled = sending || trimmedText === '';
+  return (
+    <SafeAreaView style={styles.container}>
+      <ScreenHeader title="Create post" />
 
-    async function handlePost() {
-        setSending(true);
-        setHasError(false);
+      <View style={styles.inputGroup}>
+        <TextInput
+          value={text}
+          onChangeText={setText}
+          placeholder="What's happening?"
+          placeholderTextColor={Colors.textSecondary}
+          maxLength={MAX_POST_LENGTH}
+          editable={!loading}
+          autoFocus
+          multiline
+          style={[styles.input, styles.longInput]}
+        />
 
-        try {
-            await sendPost(createPost(trimmedText));
-            router.back();
-        } catch {
-            // The text stays in the box, so nothing is lost.
-            setHasError(true);
-            setSending(false);
-        }
-    }
+        {error && (
+          <ThemedText type="small" style={styles.error}>
+            Could not send your post. Please try again.
+          </ThemedText>
+        )}
+      </View>
 
-    return (
-        <SafeAreaView style={styles.container}>
-
-            <View style={styles.headerContainer}>
-                <ThemedText type="subtitle">
-                    Create post
-                </ThemedText>
-            </View>
-
-            <View style={styles.inputGroup}>
-                <TextInput
-                    value={text}
-                    onChangeText={setText}
-                    placeholder="What's happening?"
-                    placeholderTextColor={Colors.textSecondary}
-                    maxLength={MAX_POST_LENGTH}
-                    editable={!sending}
-                    autoFocus
-                    multiline
-                    // Three times as high as the other inputs, for longer texts.
-                    style={[styles.input, { height: Sizes.inputHeight * 3, textAlignVertical: 'top' }]}
-                />
-
-                {hasError && (
-                    <ThemedText type="small" style={styles.error}>
-                        Could not send your post. Please try again.
-                    </ThemedText>
-                )}
-            </View>
-
-            <View style={styles.row}>
-
-                <Pressable
-                    accessibilityRole="button"
-                    onPress={() => router.back()}
-                    style={({ pressed }) => [styles.button, styles.fill, pressed && styles.buttonPressed]}
-                >
-                    <ThemedText style={styles.buttonText}>
-                        Cancel
-                    </ThemedText>
-                </Pressable>
-
-                <Pressable
-                    accessibilityRole="button"
-                    disabled={disabled}
-                    onPress={handlePost}
-                    style={({ pressed }) => [
-                        styles.button,
-                        styles.fill,
-                        pressed && styles.buttonPressed,
-                        disabled && styles.buttonDisabled,
-                    ]}
-                >
-                    <ThemedText style={styles.buttonText}>
-                        {sending ? 'Posting...' : 'Post'}
-                    </ThemedText>
-                </Pressable>
-
-            </View>
-
-        </SafeAreaView>
-    );
+      <View style={styles.row}>
+        <Button label="Cancel" onPress={() => router.back()} style={styles.fill} />
+        <Button
+          label={loading ? 'Posting...' : 'Post'}
+          disabled={loading || !trimmedText}
+          onPress={() => submit(() => sendPost(createPost(trimmedText)))}
+          style={styles.fill}
+        />
+      </View>
+    </SafeAreaView>
+  );
 }

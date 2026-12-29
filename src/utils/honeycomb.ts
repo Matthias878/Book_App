@@ -1,3 +1,4 @@
+// path: src/utils/honeycomb.ts
 export type Point = { x: number; y: number };
 
 /** The height of a row, compared to the distance of the points in it. */

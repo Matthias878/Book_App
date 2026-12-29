@@ -1,3 +1,4 @@
+// path: src/utils/likes.ts
 import type { Post } from '@/constants/post';
 
 /** The most likes for each step but the last one, which has no end. */

@@ -1,3 +1,4 @@
+// path: src/utils/feed-rows.ts
 import type { Post } from '@/constants/post';
 
 export type FeedRow = {

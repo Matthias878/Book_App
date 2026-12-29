@@ -1,11 +1,6 @@
-import { View } from 'react-native';
-
-import { Appstyles as styles, ThemedText } from '@/styles/theme';
+// path: src/app/feed_pages/scan_friendcode.tsx
+import { CenteredText } from '@/components/CenteredText';
 
 export default function ScanFriendcodeScreen() {
-  return (
-    <View style={styles.centeredScreen}>
-      <ThemedText type="subtitle">Scan friendcode</ThemedText>
-    </View>
-  );
+  return <CenteredText type="subtitle">Scan friendcode</CenteredText>;
 }

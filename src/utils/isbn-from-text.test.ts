@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { extractIsbnFromText, isBookEan } from './isbn-from-text.ts';
+import { extractIsbnFromText, isBookEan, isIsbnShaped, normalizeIsbn } from './isbn-from-text.ts';
 
 test('reads an ISBN-13 with dashes', () => {
   assert.equal(extractIsbnFromText('ISBN 978-0-7475-3269-9'), '9780747532699');
@@ -28,6 +28,14 @@ test('finds nothing without the letters "ISBN"', () => {
 // The first ten digits of this one happen to be a valid ISBN-10.
 test('rejects an ISBN-13 with a misread digit', () => {
   assert.equal(extractIsbnFromText('ISBN 978-0-7475-3269-8'), null);
+});
+
+test('a typed ISBN can have hyphens, spaces and a small x', () => {
+  assert.equal(normalizeIsbn(' 0-8044 2957-x '), '080442957X');
+  assert.ok(isIsbnShaped('0-8044-2957-x'));
+  assert.ok(isIsbnShaped('978 0 7475 3269 9'));
+  assert.equal(isIsbnShaped('978 0 7475 3269'), false);
+  assert.equal(isIsbnShaped('X-8044-2957-0'), false);
 });
 
 test('accepts only the barcodes of books', () => {

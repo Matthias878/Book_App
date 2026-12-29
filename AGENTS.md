@@ -30,6 +30,14 @@ Run lint, typecheck and tests before declaring any task done.
 - Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
 - Docs: https://docs.expo.dev/router/introduction.md
 
+## Code style
+
+- Keep style and code minimal: no duplicate code, short comments, and only where the code doesn't say it itself.
+- The first line of every file is its path: `// path: src/...`.
+- Colors, sizes and styles live in `src/styles/theme.tsx` and nowhere else.
+- Look for a shared component or helper (`Button`, `FormScreen`, `ScreenHeader`, `createStore`, ...) before writing a new one.
+- Tests run without the bundler, so files with tests import with relative paths and `.ts`. Only types can use `@/`.
+
 ## Building with EAS
 
 Use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. Run EAS CLI as `bunx eas-cli <command>` in Bun projects, or `npx eas-cli@latest <command>` otherwise; substitute that for bare `eas` in docs examples.
