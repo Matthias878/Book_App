@@ -13,9 +13,14 @@ import {
   deleteShelf,
   getLibraryState,
   keepVisitedLibrary,
+  moveBook,
   renameShelf,
+  reorderBooks,
+  reorderLibraries,
   restoreLibraries,
+  setActiveLibrary,
   setBookStatus,
+  setShelfIcon,
   stepActiveLibrary,
   toggleShelf,
   visitLibrary,
@@ -35,6 +40,11 @@ function getLibrary() {
 
 function getShelfNames() {
   return getLibrary().shelves.map(shelf => shelf.name);
+}
+
+/** The titles on each shelf. */
+function getTitles() {
+  return getLibrary().shelves.map(shelf => shelf.books.map(book => book.title));
 }
 
 // Every test starts with a new, empty library, which is selected automatically.
@@ -104,6 +114,41 @@ test('stepping through the libraries stops at the last one', () => {
 
   stepActiveLibrary(-1);
   assert.equal(getLibraryState().libraries.at(-2), getLibrary());
+});
+
+test('a book moves to the end of another shelf', () => {
+  const { id } = getLibrary();
+  addBook(id, { ...BOOK, title: 'Dune' });
+  createNextShelf(id);
+  const [top, standard] = getLibrary().shelves;
+  moveBook(id, standard.books[0], top.id);
+  addBook(id, BOOK);
+  assert.deepEqual(getTitles(), [['Dune'], ['The Hobbit']]);
+
+  moveBook(id, getLibrary().shelves[1].books[0], top.id);
+  assert.deepEqual(getTitles(), [['Dune', 'The Hobbit'], []]);
+});
+
+test('books, shelf icons and libraries can be arranged', () => {
+  const { id, shelves } = getLibrary();
+  addBook(id, { ...BOOK, title: 'Dune' });
+  addBook(id, BOOK);
+
+  reorderBooks(id, shelves[0].id, getLibrary().shelves[0].books.toReversed());
+  assert.deepEqual(getTitles(), [['The Hobbit', 'Dune']]);
+
+  setShelfIcon(id, shelves[0].id, 'castle');
+  assert.equal(getLibrary().shelves[0].icon, 'castle');
+
+  reorderLibraries(getLibraryState().libraries.toReversed());
+  assert.equal(getLibraryState().libraries[0].id, id);
+  assert.equal(getLibrary().id, id);
+});
+
+test('a library that does not exist is never selected', () => {
+  const library = getLibrary();
+  setActiveLibrary('nothing');
+  assert.equal(getLibrary(), library);
 });
 
 test('a new status changes only that book', () => {

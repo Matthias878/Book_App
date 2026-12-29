@@ -3,14 +3,11 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import type { Post } from '@/constants/post';
+import { EXAMPLE_POST } from './example-post.ts';
 import { changeReaction, sortReactions } from './reactions.ts';
 
 const POST = {
-  authorName: 'Anna',
-  text: 'Hello',
-  createdAt: '2026-12-24T10:00:00.000Z',
-  likeCount: 0,
-  liked: false,
+  ...EXAMPLE_POST,
   reactions: { '👍': 1, '🔥': 3, '📚': 2 },
   ownReactions: ['👍'],
 };
