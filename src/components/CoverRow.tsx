@@ -1,7 +1,7 @@
 // path: src/components/CoverRow.tsx
 import { FlatList, View } from 'react-native';
 
-import type { Book } from '@/constants/book';
+import { getTitle, type Book } from '@/constants/book';
 import { profileStyles, Appstyles as styles, ThemedText } from '@/styles/theme';
 
 /** Shown instead of the books while there are none. As many as fit on the screen. */
@@ -23,7 +23,7 @@ export function CoverRow({ title, books }: { title: string; books: Book[] }) {
         renderItem={({ item }) => (
           <View style={profileStyles.cover}>
             <ThemedText type="small" numberOfLines={5} style={styles.centeredText}>
-              {item.title}
+              {getTitle(item)}
             </ThemedText>
           </View>
         )}

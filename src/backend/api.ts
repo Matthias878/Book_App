@@ -1,9 +1,10 @@
 // path: src/backend/api.ts
 // The only file that talks to the backend.
-// Accounts, libraries and reading days are in Supabase. Other users, posts and works are still dummies.
+// Accounts, libraries, reading days and works are in Supabase. Other users and posts are still dummies.
+import type { Book } from '@/constants/book';
 import type { Library } from '@/constants/library';
 import type { Post } from '@/constants/post';
-import type { Edition, Work } from '@/constants/work';
+import type { Work } from '@/constants/work';
 import type { LibraryChanges } from '@/utils/library-rows';
 import {
   getAccount,
@@ -18,10 +19,8 @@ import { createId } from '../utils/create-id.ts';
 import { changeLike } from '../utils/likes.ts';
 import { fromDayKey, toDayKey } from '../utils/month.ts';
 import { changeReaction } from '../utils/reactions.ts';
-import { createSearch } from '../utils/search.ts';
 import { dummyPosts } from './dummy-posts.ts';
 import { dummyUsers } from './dummy-users.ts';
-import { dummyEditions, dummyWorks } from './dummy-works.ts';
 import { supabase } from './supabase.ts';
 
 /** Ends the name on everything that is published automatically. */
@@ -146,12 +145,17 @@ export async function loadLibraries(): Promise<Library[]> {
 
 /** If it fails, a part may be saved already. Saving the same changes again is fine. */
 export async function saveLibraryChanges({ changed, removed }: LibraryChanges): Promise<void> {
+  // Everyone shares the catalogue, so what is already in it stays as it is.
+  for (const table of ['works', 'editions'] as const) {
+    const rows: object[] = changed[table];
+    if (rows.length) check((await supabase.from(table).upsert(rows, { ignoreDuplicates: true })).error);
+  }
   // A row needs the one it lies in, and a book may leave a shelf that is about to be removed.
-  for (const table of ['libraries', 'shelves', 'books'] as const) {
+  for (const table of ['libraries', 'shelves', 'shelf_books'] as const) {
     const rows: object[] = changed[table];
     if (rows.length) check((await supabase.from(table).upsert(rows)).error);
   }
-  for (const table of ['libraries', 'shelves', 'books'] as const) {
+  for (const table of ['libraries', 'shelves', 'shelf_books'] as const) {
     if (removed[table].length) check((await supabase.from(table).delete().in('id', removed[table])).error);
   }
 }
@@ -185,24 +189,18 @@ export async function getUser(handle: string): Promise<User> {
 // Works and their editions
 // --------------------------------------------------
 
-const searchDummyWorks = createSearch(dummyWorks, work => [
-  work.title,
-  ...Object.values(work.titlesInOtherLanguages),
-  work.author,
-  ...work.tags,
-  work.firstPublished,
-  work.description,
-]);
-
-/** Returns the works that fit the text, the best one first, or all of them if there is no text. */
+/** Returns the works that fit the text, the best one first, or any if there is no text. At most 50. */
 export async function searchWorks(text: string): Promise<Work[]> {
-  await wait();
-  return searchDummyWorks(text);
+  const { data, error } = await supabase.rpc('search_works', { search: text });
+  check(error);
+  return data;
 }
 
-export async function getEditions(workId: string): Promise<Edition[]> {
-  await wait();
-  return dummyEditions.filter(edition => edition.workId === workId);
+/** Returns the edition with this ISBN and its work, or null if the catalogue doesn't have it. */
+export async function findBookByIsbn(isbn: string): Promise<Required<Pick<Book, 'work' | 'edition'>> | null> {
+  const { data, error } = await supabase.rpc('find_book_by_isbn', { isbn });
+  check(error);
+  return data;
 }
 
 // --------------------------------------------------

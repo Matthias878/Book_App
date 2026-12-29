@@ -1,11 +1,12 @@
 // path: src/constants/library.ts
-import type { Book, BookStatus } from '@/constants/book';
 import type { IconName } from '@/utils/search-icons';
 // Not with '@/', because the tests run without the alias.
 import { publishActivity } from '../backend/api.ts';
 import { createId } from '../utils/create-id.ts';
 import { createStore } from '../utils/store.ts';
 import { OWN_ID } from './account.ts';
+import { getTitle, type Book, type BookStatus } from './book.ts';
+import { createEdition, createWork } from './work.ts';
 
 // --------------------------------------------------
 // Types
@@ -30,6 +31,9 @@ export type Library = {
   /** In the order they are shown. */
   shelves: Shelf[];
 };
+
+/** How a book was saved on the device before there were works and editions. */
+type OldBook = { id: string; title: string; author: string; workId?: string; isbn?: string; status?: BookStatus };
 
 type LibraryState = {
   /** Those of the user and those of others that the user added. */
@@ -112,6 +116,14 @@ function newLibrary(name: string): Library {
   return { id, name, ownerId: OWN_ID, editorIds: [], shelves: [{ id, name: 'Shelf 1', open: true, books: [] }] };
 }
 
+function updateBook(book: Book | OldBook): Book {
+  if ('work' in book) return book;
+
+  const { id, title, author, workId, isbn, status } = book;
+  const work = createWork(title, author);
+  return { id, work: { ...work, id: workId ?? work.id }, edition: isbn ? createEdition(isbn) : undefined, status };
+}
+
 /** Brings back the libraries that were saved on this device. */
 export function restoreLibraries(saved: Library[]) {
   store.set({
@@ -120,6 +132,7 @@ export function restoreLibraries(saved: Library[]) {
       ...library,
       ownerId: library.ownerId ?? OWN_ID,
       editorIds: library.editorIds ?? [],
+      shelves: library.shelves.map(shelf => ({ ...shelf, books: shelf.books.map(updateBook) })),
     })),
     active: { libraryId: saved[0]?.id ?? '' },
   });
@@ -260,7 +273,7 @@ export function setShelves(libraryId: string, shelves: Shelf[]) {
 export function addBook(libraryId: string, book: Omit<Book, 'id'>) {
   editLibrary(libraryId, library => {
     const added = { ...book, id: createId('book') };
-    publishActivity(`has added ${book.title} by ${book.author} to ${library.name}`, added.id);
+    publishActivity(`has added ${getTitle(book)} by ${book.work.author} to ${library.name}`, added.id);
 
     const shelves = library.shelves.length ? library.shelves : [nextShelf(library)];
     const target = shelves.find(shelf => shelf.id === library.id) ?? shelves[0];
@@ -300,5 +313,5 @@ export function setBookStatus(bookId: string, status: BookStatus) {
       })),
     })),
   });
-  publishActivity(`${STATUS_ACTIVITIES[status]} ${changed.title} by ${changed.author}`, bookId);
+  publishActivity(`${STATUS_ACTIVITIES[status]} ${getTitle(changed)} by ${changed.work.author}`, bookId);
 }

@@ -3,14 +3,11 @@ import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 
 import { getAccount, getProfile, toHandle } from '../constants/account.ts';
-import { isBookEan } from '../utils/isbn-from-text.ts';
 import {
-  getEditions,
   getPosts,
   getUser,
   logIn,
   saveProfile,
-  searchWorks,
 } from './api.ts';
 
 /** Answers the next request to the backend, and returns what was asked. */
@@ -46,32 +43,4 @@ test('everyone who wrote a post has a profile, except for the user', async () =>
 test('a handle only has small letters, numbers and underscores', () => {
   assert.equal(toHandle('@Anna B_42!'), 'annab_42');
   assert.equal(toHandle('Zoë Weiß'), 'zoeweiss');
-});
-
-test('a work is found by everything that is saved about it', async () => {
-  const searches = [
-    'dune', // title
-    'wüstenplanet', // title in another language
-    'herbert frank', // author
-    'desert', // tag
-    '1965', // year
-    'nobleman', // description
-  ];
-
-  await Promise.all(searches.map(async search => {
-    assert.deepEqual((await searchWorks(search)).map(work => work.title), ['Dune'], search);
-  }));
-
-  assert.equal((await searchWorks('J.R.R. Tolkien'))[0].title, 'The Hobbit');
-  assert.deepEqual(await searchWorks('dune tolkien'), []);
-});
-
-test('every work has editions, each with its own ISBN', async () => {
-  const works = await searchWorks('');
-  const editions = await Promise.all(works.map(work => getEditions(work.id)));
-  assert.ok(editions.every(editions => editions.length));
-
-  const isbns = editions.flat().map(edition => edition.isbn);
-  assert.ok(isbns.every(isBookEan));
-  assert.equal(new Set(isbns).size, isbns.length);
 });

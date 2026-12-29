@@ -1,9 +1,13 @@
 // path: src/app/library_pages/create_book.tsx
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
+import { findBookByIsbn } from '@/backend/api';
 import { FormField, FormScreen } from '@/components/FormScreen';
 import { addBook } from '@/constants/library';
+import { createEdition } from '@/constants/work';
+import { useSubmit } from '@/hooks/use-submit';
+import { findOrCreateWork } from '@/utils/find-work';
 import { isIsbnShaped, normalizeIsbn } from '@/utils/isbn-from-text';
 
 export default function NewBookScreen() {
@@ -12,18 +16,22 @@ export default function NewBookScreen() {
   const [title, setTitle] = useState('');
   const [author, setAuthor] = useState('');
   const [isbn, setIsbn] = useState('');
+  const { loading, error, submit } = useSubmit();
 
-  const canCreate = !!title.trim() && !!author.trim() && (!isbn.trim() || isIsbnShaped(isbn));
+  const canCreate = !loading && !!title.trim() && !!author.trim() && (!isbn.trim() || isIsbnShaped(isbn));
 
   function handleCreate() {
     if (!canCreate) return;
 
-    addBook(libraryId, {
-      title: title.trim(),
-      author: author.trim(),
-      isbn: normalizeIsbn(isbn) || undefined,
+    submit(async () => {
+      const typedIsbn = normalizeIsbn(isbn);
+      const known = typedIsbn && await findBookByIsbn(typedIsbn).catch(() => null);
+
+      addBook(libraryId, known || {
+        work: await findOrCreateWork(title.trim(), author.trim()),
+        edition: typedIsbn ? createEdition(typedIsbn) : undefined,
+      });
     });
-    router.back();
   }
 
   return (
@@ -33,6 +41,8 @@ export default function NewBookScreen() {
       submitLabel="Create book"
       canSubmit={canCreate}
       onSubmit={handleCreate}
+      loading={loading}
+      error={error}
     >
       <FormField
         label="BOOK NAME"

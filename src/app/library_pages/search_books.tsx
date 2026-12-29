@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { searchWorks } from '@/backend/api';
 import { FormField } from '@/components/FormScreen';
 import { ScreenHeader } from '@/components/ScreenHeader';
+import { getTitle } from '@/constants/book';
 import { addBook, findLibrary } from '@/constants/library';
 import type { Work } from '@/constants/work';
 import { homeStyles, Line, Appstyles as styles, ThemedText } from '@/styles/theme';
@@ -39,8 +40,8 @@ export default function SearchBooksScreen() {
     };
   }, [text]);
 
-  function handleSelect({ id, title, author }: Work) {
-    addBook(libraryId, { workId: id, title, author });
+  function handleSelect(work: Work) {
+    addBook(libraryId, { work });
     router.back();
   }
 
@@ -73,7 +74,7 @@ export default function SearchBooksScreen() {
           >
             <View style={homeStyles.bookText}>
               <ThemedText numberOfLines={1}>
-                {item.title}
+                {getTitle({ work: item })}
               </ThemedText>
 
               <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
