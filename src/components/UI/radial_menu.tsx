@@ -100,7 +100,7 @@ const SECTOR_CENTER_ANGLE: Record<Sector, number> = {
 const LIBRARY_LABELS: Labels = {
     up: 'New\nlibrary',
     right: 'Add\nentry',
-    down: 'New\nshelf',
+    down: 'Search\nbooks',
     left: 'Add\nISBN',
 };
 

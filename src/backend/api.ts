@@ -1,6 +1,7 @@
 // The only file that will talk to the backend.
-// For now it returns dummy posts and keeps dummy accounts, which reset when the app reloads.
+// For now it returns dummy posts and books and keeps dummy accounts, which reset when the app reloads.
 import type { Post } from '@/constants/post';
+import type { Edition, Work } from '@/constants/work';
 import {
   getAccount,
   getProfile,
@@ -12,7 +13,9 @@ import {
 } from '../constants/account.ts';
 import { changeLike } from '../utils/likes.ts';
 import { changeReaction } from '../utils/reactions.ts';
+import { createSearch } from '../utils/search.ts';
 import { dummyUsers } from './dummy-users.ts';
+import { dummyEditions, dummyWorks } from './dummy-works.ts';
 
 // Ends the name on everything that is published automatically.
 const ACTIVITY_SUFFIX = '-activity';
@@ -160,6 +163,30 @@ export async function getUser(handle: string): Promise<User> {
   if (!user) throw new Error(`There is no @${handle}`);
 
   return user;
+}
+
+// --------------------------------------------------
+// Works and their editions
+// --------------------------------------------------
+
+const searchDummyWorks = createSearch(dummyWorks, work => [
+  work.title,
+  ...Object.values(work.titlesInOtherLanguages),
+  work.author,
+  ...work.tags,
+  work.firstPublished,
+  work.description,
+]);
+
+// Returns the works that fit the text, the best one first, or all of them if there is no text.
+export async function searchWorks(text: string): Promise<Work[]> {
+  await wait();
+  return searchDummyWorks(text);
+}
+
+export async function getEditions(workId: string): Promise<Edition[]> {
+  await wait();
+  return dummyEditions.filter(edition => edition.workId === workId);
 }
 
 // --------------------------------------------------

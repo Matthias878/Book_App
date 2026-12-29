@@ -225,52 +225,24 @@ function findShelf(library: Library, name: string) {
     return library.shelves.find(shelf => shelf.name.toLowerCase() === name.toLowerCase());
 }
 
-/** Whether the library already has a shelf with this name, ignoring upper/lower case. */
-export function hasShelf(library: Library, name: string) {
-    return !!findShelf(library, name);
-}
-
-/** Adds a shelf. Does nothing if the library doesn't exist or already has that shelf. */
-export function createShelf(libraryId: string, name: string) {
-    updateLibrary(libraryId, library =>
-        hasShelf(library, name) ? library : { ...library, shelves: [...library.shelves, ...newShelves([name])] },
-    );
-}
-
-/** The first `count` names of "Shelf 1", "Shelf 2", ... that are not in use. */
-function freeShelfNames(library: Library, count: number) {
-    const names: string[] = [];
-    for (let number = 1; names.length < count; number++) {
-        const name = `Shelf ${number}`;
-        if (!hasShelf(library, name)) names.push(name);
-    }
-
-    return names;
-}
-
-/** The name of the shelf that `createNextShelf` adds. */
+/** The first name of "Shelf 1", "Shelf 2", ... that is not in use. */
 export function nextShelfName(library: Library) {
-    return freeShelfNames(library, 1)[0];
+    let number = 1;
+    while (findShelf(library, `Shelf ${number}`)) number++;
+
+    return `Shelf ${number}`;
 }
 
 /** Adds a shelf with the next free number at the top. */
 export function createNextShelf(libraryId: string) {
     updateLibrary(libraryId, library => ({
         ...library,
-        shelves: [...newShelves([nextShelfName(library)]), ...library.shelves],
+        shelves: [newShelf(nextShelfName(library)), ...library.shelves],
     }));
 }
 
-/** Adds `count` numbered shelves at the end. */
-export function createNumberedShelves(libraryId: string, count: number) {
-    updateLibrary(libraryId, library => ({
-        ...library,
-        shelves: [...library.shelves, ...newShelves(freeShelfNames(library, count))],
-    }));
-}
-
-function newShelves(names: string[]): Shelf[] {
-    return names.map(name => ({ id: createId('shelf'), name, open: true, books: [] }));
+function newShelf(name: string): Shelf {
+    return { id: createId('shelf'), name, open: true, books: [] };
 }
 
 /** Opens or closes a shelf. */
@@ -324,7 +296,7 @@ export function setShelves(libraryId: string, shelves: Shelf[]) {
 export function addBook(libraryId: string, book: Omit<Book, 'id'>) {
     updateLibrary(libraryId, library => {
         const existing = library.shelves.find(shelf => shelf.id === library.id) ?? library.shelves[0];
-        const target = existing ?? newShelves([nextShelfName(library)])[0];
+        const target = existing ?? newShelf(nextShelfName(library));
         const shelves = existing ? library.shelves : [...library.shelves, target];
         const added = { ...book, id: createId('book') };
 
