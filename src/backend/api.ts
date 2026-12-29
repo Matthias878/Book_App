@@ -1,11 +1,11 @@
 // path: src/backend/api.ts
-// The only file that talks to the backend.
+// The only file that talks to the backend. Books that it doesn't have are looked up in sources/.
 // Accounts, libraries, reading days and works are in Supabase. Other users and posts are still dummies.
 import type { Book } from '@/constants/book';
 import type { Library } from '@/constants/library';
 import type { Post } from '@/constants/post';
-import type { Work } from '@/constants/work';
-import type { LibraryChanges } from '@/utils/library-rows';
+import type { CatalogueEntry, Work } from '@/constants/work';
+import type { EditionRow, LibraryChanges, WorkRow } from '@/utils/library-rows';
 import {
   getAccount,
   getProfile,
@@ -145,11 +145,7 @@ export async function loadLibraries(): Promise<Library[]> {
 
 /** If it fails, a part may be saved already. Saving the same changes again is fine. */
 export async function saveLibraryChanges({ changed, removed }: LibraryChanges): Promise<void> {
-  // Everyone shares the catalogue, so what is already in it stays as it is.
-  for (const table of ['works', 'editions'] as const) {
-    const rows: object[] = changed[table];
-    if (rows.length) check((await supabase.from(table).upsert(rows, { ignoreDuplicates: true })).error);
-  }
+  await addToCatalogue(changed);
   // A row needs the one it lies in, and a book may leave a shelf that is about to be removed.
   for (const table of ['libraries', 'shelves', 'shelf_books'] as const) {
     const rows: object[] = changed[table];
@@ -189,7 +185,17 @@ export async function getUser(handle: string): Promise<User> {
 // Works and their editions
 // --------------------------------------------------
 
-/** Returns the works that fit the text, the best one first, or any if there is no text. At most 50. */
+/** Everyone shares the catalogue, so what is already in it stays as it is. Only works with an account. */
+export async function addToCatalogue(rows: { works: WorkRow[]; editions: EditionRow[] }): Promise<void> {
+  // An edition needs its work.
+  for (const table of ['works', 'editions'] as const) {
+    if (rows[table].length) {
+      check((await supabase.from(table).upsert(rows[table] as object[], { ignoreDuplicates: true })).error);
+    }
+  }
+}
+
+/** Returns the works whose titles and author fit the text, the best one first, or any if there is no text. At most 50. */
 export async function searchWorks(text: string): Promise<Work[]> {
   const { data, error } = await supabase.rpc('search_works', { search: text });
   check(error);
@@ -199,6 +205,13 @@ export async function searchWorks(text: string): Promise<Work[]> {
 /** Returns the edition with this ISBN and its work, or null if the catalogue doesn't have it. */
 export async function findBookByIsbn(isbn: string): Promise<Required<Pick<Book, 'work' | 'edition'>> | null> {
   const { data, error } = await supabase.rpc('find_book_by_isbn', { isbn });
+  check(error);
+  return data;
+}
+
+/** Returns the works that have all words of one of the texts, or an edition with one of the ISBN-13s. */
+export async function findWorks(texts: string[], isbns: string[]): Promise<CatalogueEntry[]> {
+  const { data, error } = await supabase.rpc('find_works', { texts, isbns });
   check(error);
   return data;
 }
