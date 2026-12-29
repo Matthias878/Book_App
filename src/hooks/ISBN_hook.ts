@@ -1,39 +1,24 @@
 // path: src/hooks/ISBN_hook.ts
 import { useEffect, useState } from 'react';
 
-import type { Book } from '@/constants/book';
-import { findBookByIsbn } from '../backend/api.ts';
-import { createEdition } from '../constants/work.ts';
-import { findOrCreateWork } from '../utils/find-work.ts';
+import type { NewBook } from '@/constants/book';
+import { searchCatalogue, searchSources } from '../utils/search-books.ts';
 
-type FoundBook = Omit<Book, 'id'>;
-
-/** The answer of Open Library, only with the fields that are used here. */
-type OpenLibraryResponse = Record<string, { title?: string; authors?: { name: string }[] }>;
-
-/** Asks the catalogue, then Open Library. The ISBN must not contain hyphens. Is null if neither knows the book. */
-export async function fetchBookByIsbn(isbn: string, signal?: AbortSignal): Promise<FoundBook | null> {
-  const known = await findBookByIsbn(isbn);
+/** Asks the catalogue, then the other sources. The ISBN must not contain hyphens. Is null if nobody knows the book. */
+export async function fetchBookByIsbn(isbn: string, signal?: AbortSignal): Promise<NewBook | null> {
+  const { books: [known] } = await searchCatalogue(isbn);
   if (known) return known;
 
-  const key = `ISBN:${isbn}`;
-  const response = await fetch(
-    `https://openlibrary.org/api/books?bibkeys=${key}&format=json&jscmd=data`,
-    { signal },
-  );
-  if (!response.ok) throw new Error(`Lookup failed (${response.status})`);
-
-  const { [key]: book } = (await response.json()) as OpenLibraryResponse;
-  if (!book?.title) return null;
-
-  const author = book.authors?.map(author => author.name).join(', ') ?? 'Unknown author';
-  return { work: await findOrCreateWork(book.title, author), edition: createEdition(isbn) };
+  // The first source that knows the book is enough. The others only add more to the catalogue.
+  return new Promise((resolve, reject) => {
+    searchSources(isbn, ([book]) => resolve(book), signal).then(() => resolve(null), reject);
+  });
 }
 
 /** Looks up the book whenever the ISBN changes, unless it is null. */
 export function useBookByIsbn(isbn: string | null) {
   /** What came out of the last finished lookup. */
-  const [result, setResult] = useState<{ isbn: string; data?: FoundBook; error?: string } | null>(null);
+  const [result, setResult] = useState<{ isbn: string; data?: NewBook; error?: string } | null>(null);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {

@@ -5,7 +5,7 @@ import { publishActivity } from '../backend/api.ts';
 import { createId } from '../utils/create-id.ts';
 import { createStore } from '../utils/store.ts';
 import { OWN_ID } from './account.ts';
-import { getTitle, type Book, type BookStatus } from './book.ts';
+import { getTitle, type Book, type BookStatus, type NewBook } from './book.ts';
 import { createEdition, createWork } from './work.ts';
 
 // --------------------------------------------------
@@ -270,7 +270,7 @@ export function setShelves(libraryId: string, shelves: Shelf[]) {
 // --------------------------------------------------
 
 /** Adds a book to the standard shelf. If that was deleted, the first one replaces it. */
-export function addBook(libraryId: string, book: Omit<Book, 'id'>) {
+export function addBook(libraryId: string, book: NewBook) {
   editLibrary(libraryId, library => {
     const added = { ...book, id: createId('book') };
     publishActivity(`has added ${getTitle(book)} by ${book.work.author} to ${library.name}`, added.id);

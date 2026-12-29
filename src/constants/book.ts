@@ -12,6 +12,9 @@ export type Book = {
   status?: BookStatus;
 };
 
+/** A book that is not on a shelf yet. */
+export type NewBook = Omit<Book, 'id'>;
+
 /** The language of the app. */
 const LANGUAGE = 'en';
 

@@ -35,6 +35,20 @@ export type Edition = {
   wordCount?: number;
 };
 
+/** The author of a work without one, also of those that several people contributed to. */
+export const UNKNOWN_AUTHOR = 'Unknown author';
+
+/** A work together with its editions, or with those of them that are known. */
+export type CatalogueEntry = { work: Work; editions: Edition[] };
+
+/** An entry from outside of the catalogue. */
+export type FoundEntry = CatalogueEntry & {
+  /** Is set for a translation without its original title. The work has the title of the edition instead. */
+  originalUnknown?: boolean;
+  /** Is set while the source still loads the editions. Only the original title and the one that was searched for are known. */
+  incomplete?: boolean;
+};
+
 export function createWork(title: string, author: string): Work {
   return { id: createId('work'), originalTitle: title, translatedTitles: {}, author, tags: [] };
 }
