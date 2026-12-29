@@ -10,7 +10,6 @@ import Svg, { Defs, LinearGradient, Path, Rect, Stop, type LinearGradientProps }
 export const Colors = {
   text: '#FF982F',
   background: '#080B0E',
-  selected: '#8F421F',
   textSecondary: '#A99C8D',
   backgroundShifted: '#49382A',
 } as const;
