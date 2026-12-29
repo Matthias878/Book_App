@@ -2,11 +2,11 @@
 // Turns libraries into the rows of the database, to find out what has to be saved.
 import type { BookStatus } from '@/constants/book';
 import type { Library } from '@/constants/library';
-import type { Work } from '@/constants/work';
+import type { Edition, Work } from '@/constants/work';
 import { OWN_ID } from '../constants/account.ts';
 import { getAllBooks } from '../constants/library.ts';
 
-type WorkRow = {
+export type WorkRow = {
   id: string;
   original_title: string;
   author: string;
@@ -15,7 +15,7 @@ type WorkRow = {
   tags: string[];
   first_published: string | null;
 };
-type EditionRow = {
+export type EditionRow = {
   id: string;
   work_id: string;
   isbn_10: string | null;
@@ -63,35 +63,43 @@ function toUnique<Row extends { id: string }>(rows: Row[]) {
   return [...new Map(rows.map(row => [row.id, row])).values()];
 }
 
+export function toWorkRow(work: Work): WorkRow {
+  return {
+    id: work.id,
+    original_title: work.originalTitle,
+    author: work.author,
+    translated_titles: work.translatedTitles,
+    description: work.description ?? null,
+    tags: work.tags,
+    first_published: work.firstPublished ?? null,
+  };
+}
+
+export function toEditionRow(work: Work, edition: Edition): EditionRow {
+  return {
+    id: edition.id,
+    work_id: work.id,
+    isbn_10: edition.isbn10 ?? null,
+    isbn_13: edition.isbn13 ?? null,
+    format: edition.format ?? null,
+    name: edition.name ?? null,
+    language: edition.language ?? null,
+    translator: edition.translator ?? null,
+    editor: edition.editor ?? null,
+    publisher: edition.publisher ?? null,
+    published: edition.published ?? null,
+    page_count: edition.pageCount ?? null,
+    word_count: edition.wordCount ?? null,
+  };
+}
+
 /** The rows of the libraries. Their owner and whether a shelf is open are not in them. */
 export function toRows(libraries: Library[]): LibraryRows {
   const books = getAllBooks(libraries);
 
   return {
-    works: toUnique(books.map(({ work }) => ({
-      id: work.id,
-      original_title: work.originalTitle,
-      author: work.author,
-      translated_titles: work.translatedTitles,
-      description: work.description ?? null,
-      tags: work.tags,
-      first_published: work.firstPublished ?? null,
-    }))),
-    editions: toUnique(books.flatMap(({ work, edition }) => (edition ? {
-      id: edition.id,
-      work_id: work.id,
-      isbn_10: edition.isbn10 ?? null,
-      isbn_13: edition.isbn13 ?? null,
-      format: edition.format ?? null,
-      name: edition.name ?? null,
-      language: edition.language ?? null,
-      translator: edition.translator ?? null,
-      editor: edition.editor ?? null,
-      publisher: edition.publisher ?? null,
-      published: edition.published ?? null,
-      page_count: edition.pageCount ?? null,
-      word_count: edition.wordCount ?? null,
-    } : []))),
+    works: toUnique(books.map(({ work }) => toWorkRow(work))),
+    editions: toUnique(books.flatMap(({ work, edition }) => (edition ? toEditionRow(work, edition) : []))),
     // Only the owner can change the library itself.
     libraries: libraries.flatMap(({ id, name, ownerId }, position) => (
       ownerId === OWN_ID ? { id, name, position } : []
