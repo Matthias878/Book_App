@@ -22,9 +22,8 @@ import {
 } from '@/constants/library';
 import { useDoublePress } from '@/hooks/use-double-press';
 import {
-    BookSide,
+    BookBody,
     Colors,
-    DepthLine,
     homeStyles,
     Line,
     Appstyles as styles,
@@ -56,71 +55,47 @@ type BookListProps = {
 // Internal book list item
 type BookListItemProps = {
     book: Book;
-    /** Whether no other book of the shelf lies on it. */
-    uppermost: boolean;
     hidden: boolean;
     controller: StatusPickerController;
     /** Without it, the status can't be changed. */
     onStatusChange?: (bookId: string, status: BookStatus) => void;
 };
 
-function BookListItem({ book, uppermost, hidden, controller, onStatusChange }: BookListItemProps) {
+function BookListItem({ book, hidden, controller, onStatusChange }: BookListItemProps) {
     const { jiggling } = use(JiggleContext);
-    const dragged = useIsInPortalOutlet();
 
     return (
-        // The books turn the same way, so the line of the next one always runs along the bottom of this one.
-        <Jiggle style={homeStyles.book}>
+        // The books turn the same way, so they stay in line with each other.
+        <Jiggle style={homeStyles.bookInPile}>
+            <BookBody>
+                <Pressable
+                    accessibilityRole="button"
+                    onPress={jiggling ? undefined : () => router.push('/library_pages/book_details')}
+                    style={homeStyles.bookText}
+                >
+                    <ThemedText numberOfLines={1}>
+                        {book.title}
+                    </ThemedText>
 
-            <View style={dragged && homeStyles.draggedBook}>
-
-                <Line themeColor="textSecondary" bend="none" />
-
-                <View style={homeStyles.bookRow}>
-
-                    <BookSide side="left" />
-
-                    <Pressable
-                        accessibilityRole="button"
-                        onPress={jiggling ? undefined : () => router.push('/library_pages/book_details')}
-                        style={homeStyles.bookText}
+                    <ThemedText
+                        type="small"
+                        themeColor="textSecondary"
+                        numberOfLines={1}
                     >
-                        <ThemedText numberOfLines={1}>
-                            {book.title}
-                        </ThemedText>
+                        {book.author}
+                    </ThemedText>
+                </Pressable>
 
-                        <ThemedText
-                            type="small"
-                            themeColor="textSecondary"
-                            numberOfLines={1}
-                        >
-                            {book.author}
-                        </ThemedText>
-                    </Pressable>
-
-                    <View style={(jiggling || !onStatusChange) && styles.noTouches}>
-                        <BookStatusIndicator
-                            bookId={book.id}
-                            status={book.status ?? 'to-read'}
-                            hidden={hidden}
-                            controller={controller}
-                            onChange={status => onStatusChange?.(book.id, status)}
-                        />
-                    </View>
-
-                    <BookSide side="right" />
-
+                <View style={(jiggling || !onStatusChange) && styles.noTouches}>
+                    <BookStatusIndicator
+                        bookId={book.id}
+                        status={book.status ?? 'to-read'}
+                        hidden={hidden}
+                        controller={controller}
+                        onChange={status => onStatusChange?.(book.id, status)}
+                    />
                 </View>
-
-                {/* In the list, this is the line of the next book, or of the shelf. */}
-                {dragged && <Line themeColor="textSecondary" bend="none" />}
-
-            </View>
-
-            {/* At the bottom, the lines of the next book are enough. */}
-            {uppermost && <DepthLine corner="left" />}
-            <DepthLine corner="right" />
-
+            </BookBody>
         </Jiggle>
     );
 }
@@ -208,6 +183,7 @@ function Shelf({
     children,
 }: ShelfProps) {
     const { jiggling } = use(JiggleContext);
+    const dragged = useIsInPortalOutlet();
     // Without books there is nothing to open, so an empty shelf always looks closed.
     const empty = count === 0;
     const showsBooks = open && !empty;
@@ -255,6 +231,8 @@ function Shelf({
     // Both lines belong to the shelf, so they move along with it and nothing of it stays behind.
     const shelf = (
         <>
+            {dragged && <View style={homeStyles.shelfSurface} />}
+
             <View style={homeStyles.shelfTop}>
                 <Line bend="down" />
             </View>
@@ -371,12 +349,12 @@ export function BookList({
                 data={books}
                 scrollRef={scrollRef}
                 leavable
+                stackingOrder="desc"
                 onDragStart={() => setDrag({ from: shelfId, over: shelfId })}
                 onReorder={editable ? (ordered, moved) => dropBook(shelfId, ordered, moved) : undefined}
-                renderItem={(book, index) => (
+                renderItem={book => (
                     <BookListItem
                         book={book}
-                        uppermost={index === 0}
                         hidden={statusPicker.activeBookId === book.id}
                         controller={statusPicker.controller}
                         onStatusChange={editable ? onStatusChange : undefined}

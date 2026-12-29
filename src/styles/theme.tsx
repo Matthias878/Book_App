@@ -1,6 +1,7 @@
 // path: src/styles/theme.tsx
+import type { ReactNode } from 'react';
 import { PixelRatio, StyleSheet, Text, View, type TextProps } from 'react-native';
-import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
+import Svg, { Defs, LinearGradient, Path, Rect, Stop, type LinearGradientProps } from 'react-native-svg';
 
 // ============================================================
 // COLORS
@@ -263,7 +264,7 @@ export function Line({ themeColor = 'text', bend = 'both' }: LineProps) {
 }
 
 // ============================================================
-// BOOK SIDES
+// BOOK
 // ============================================================
 
 const pagesWidth = 10;
@@ -280,43 +281,154 @@ function bentPage(bend: number) {
 
 /** A thick book as seen from below: its round back on the left, its pages on the right. */
 const bookSides = {
-  left: bentPage(1),
-  right: [0.2, 0.4, 0.6, 0.8, 1].map(bentPage).join(''),
+  left: { d: bentPage(1), fill: Colors.background },
+  right: { d: [0.2, 0.4, 0.6, 0.8, 1].map(bentPage).join(''), fill: 'none' },
 } as const;
 
-/** One side of a book in a list. */
-export function BookSide({ side }: { side: keyof typeof bookSides }) {
+/** One side of the front of a book. */
+function BookSide({ side }: { side: keyof typeof bookSides }) {
   return (
-    <View style={[Appstyles.noTouches, side === 'left' && homeStyles.leftBookSide]}>
+    <View style={[Appstyles.noTouches, side === 'left' && bookStyles.leftSide]}>
       <Svg width={pagesWidth} height={Sizes.bookHeight}>
-        <Path d={bookSides[side]} fill="none" stroke={Colors.textSecondary} strokeWidth={pageLineWidth} />
+        <Path {...bookSides[side]} stroke={Colors.textSecondary} strokeWidth={pageLineWidth} />
       </Svg>
     </View>
   );
 }
 
-/** How far the lines that hint at the depth of a book go to the right and up. */
+/** How far a book goes into the depth: to the right and up. */
 const depth = { x: Spacing.three, y: wholePixels(12) } as const;
 
-/** They start in the middle of the line above the book. */
-const depthStart = depth.y + lineWidth / 2;
+/** The front of a book, together with the lines above and below it. */
+const frontHeight = Sizes.bookHeight + 2 * lineWidth;
 
-/** Goes from an upper corner of a book into the depth, where it fades out. */
-export function DepthLine({ corner }: { corner: 'left' | 'right' }) {
+/** The edges into the depth start in the middle of these lines. */
+const upperEdge = depth.y + lineWidth / 2;
+const lowerEdge = depth.y + frontHeight - lineWidth / 2;
+
+type FadeProps = Pick<LinearGradientProps, 'id' | 'x1' | 'y1' | 'x2' | 'y2'> & { themeColor: ThemeColor };
+
+/** A color that is gone at the second point. */
+function Fade({ themeColor, ...line }: FadeProps) {
   return (
-    <View style={corner === 'left' ? homeStyles.leftDepthLine : homeStyles.rightDepthLine}>
-      <Svg width={depth.x} height={depth.y + lineWidth}>
-        <Defs>
-          <LinearGradient id="depth" gradientUnits="userSpaceOnUse" x1={0} y1={depthStart} x2={depth.x} y2={0}>
-            <Stop offset={0} stopColor={Colors.textSecondary} />
-            <Stop offset={1} stopColor={Colors.textSecondary} stopOpacity={0} />
-          </LinearGradient>
-        </Defs>
-        <Path d={`M0 ${depthStart}L${depth.x} 0`} stroke="url(#depth)" strokeWidth={pageLineWidth} />
-      </Svg>
+    <LinearGradient {...line} gradientUnits="userSpaceOnUse">
+      <Stop offset={0} stopColor={Colors[themeColor]} />
+      <Stop offset={1} stopColor={Colors[themeColor]} stopOpacity={0} />
+    </LinearGradient>
+  );
+}
+
+/**
+ * What lies behind the front of a book: its top, its right side and the three edges that go there from the corners.
+ * They hide what is behind the book, and fade out into the depth.
+ */
+function BookDepth() {
+  const up = { x1: 0, y1: upperEdge, x2: 0, y2: 0 };
+  const right = { x1: 0, y1: 0, x2: depth.x, y2: 0 };
+
+  const fades = (
+    <Defs>
+      <Fade id="top" themeColor="background" {...up} />
+      <Fade id="side" themeColor="background" {...right} />
+      <Fade id="edge" themeColor="textSecondary" {...right} />
+    </Defs>
+  );
+
+  return (
+    <>
+      <View style={bookStyles.top}>
+        <Svg width="100%" height={upperEdge}>
+          {fades}
+          <Path d={`M0 ${upperEdge}L${depth.x} 0V${upperEdge}Z`} fill="url(#top)" />
+          <Rect x={depth.x} width="100%" height={upperEdge} fill="url(#top)" />
+          <Path d={`M0 ${upperEdge}L${depth.x} 0`} stroke="url(#edge)" strokeWidth={pageLineWidth} />
+        </Svg>
+      </View>
+
+      <View style={bookStyles.right}>
+        <Svg width={depth.x} height={depth.y + frontHeight}>
+          {fades}
+          <Path d={`M0 ${upperEdge}V0H${depth.x}Z`} fill="url(#top)" />
+          <Path d={`M0 ${upperEdge}L${depth.x} 0V${lowerEdge - upperEdge}L0 ${lowerEdge}Z`} fill="url(#side)" />
+          <Path
+            d={[upperEdge, lowerEdge].map(y => `M0 ${y}l${depth.x} ${-upperEdge}`).join('')}
+            stroke="url(#edge)"
+            strokeWidth={pageLineWidth}
+          />
+        </Svg>
+      </View>
+    </>
+  );
+}
+
+/**
+ * A lying book, with its content on the front. It is solid: whatever is behind it can't be seen.
+ * So in a pile, it is enough that each book is drawn above the one below it.
+ */
+export function BookBody({ children }: { children: ReactNode }) {
+  return (
+    <View style={bookStyles.body}>
+      <BookDepth />
+
+      <View style={bookStyles.front}>
+        <View style={bookStyles.surface} />
+
+        <Line themeColor="textSecondary" bend="none" />
+
+        <View style={homeStyles.bookRow}>
+          <BookSide side="left" />
+          {children}
+          <BookSide side="right" />
+        </View>
+
+        <Line themeColor="textSecondary" bend="none" />
+      </View>
     </View>
   );
 }
+
+const bookStyles = StyleSheet.create({
+  // The depth is inside, as Android cuts off the rest during the jiggling.
+  body: {
+    paddingTop: depth.y,
+    pointerEvents: 'box-none',
+  },
+
+  front: {
+    height: frontHeight,
+  },
+
+  // As wide as the lines above and below. The round back fills its own part.
+  surface: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    left: Spacing.three,
+    right: Spacing.three,
+    backgroundColor: Colors.background,
+  },
+
+  top: {
+    position: 'absolute',
+    top: 0,
+    left: Spacing.three,
+    right: Spacing.three,
+    pointerEvents: 'none',
+  },
+
+  // Starts at the end of the lines above and below the front.
+  right: {
+    position: 'absolute',
+    top: 0,
+    right: Spacing.three - depth.x,
+    pointerEvents: 'none',
+  },
+
+  // Outside of the lines above and below, but still ends exactly on them.
+  leftSide: {
+    marginLeft: pageLineWidth - pagesWidth,
+  },
+});
 
 // ============================================================
 // GENERAL STYLES FOR THE APP
@@ -477,12 +589,6 @@ export const hugaStyles = StyleSheet.create({
 
 const shelfNamePadding = wholePixels((Sizes.buttonHeight - themedTextStyles.default.lineHeight) / 2);
 
-const depthLine = {
-  position: 'absolute',
-  top: 0,
-  pointerEvents: 'none',
-} as const;
-
 export const homeStyles = StyleSheet.create({
   // Floats above the books, which scroll underneath it.
   libraryContainer: {
@@ -514,27 +620,11 @@ export const homeStyles = StyleSheet.create({
     paddingHorizontal: Spacing.three,
   },
 
-  // Outside of the lines above and below, but still ends exactly on them.
-  leftBookSide: {
-    marginLeft: pageLineWidth - pagesWidth,
-  },
-
-  // The depth lines lie on the book above. They have to be inside, as Android cuts off the rest during the jiggling.
-  book: {
+  // Its depth lies behind the book above, and both share the line between them.
+  bookInPile: {
     marginTop: -depth.y,
-    paddingTop: depth.y,
+    marginBottom: -lineWidth,
     pointerEvents: 'box-none',
-  },
-
-  leftDepthLine: {
-    ...depthLine,
-    left: Spacing.three,
-  },
-
-  // Starts at the end of the line above the book.
-  rightDepthLine: {
-    ...depthLine,
-    right: Spacing.three - depth.x,
   },
 
   // As high as the book, so that it can be tapped everywhere.
@@ -542,11 +632,6 @@ export const homeStyles = StyleSheet.create({
     flex: 1,
     alignSelf: 'stretch',
     justifyContent: 'center',
-  },
-
-  // Hides what is below the book.
-  draggedBook: {
-    backgroundColor: Colors.background,
   },
 
   shelfHeader: {
@@ -586,6 +671,14 @@ export const homeStyles = StyleSheet.create({
 
   nameNotAllowed: {
     color: Colors.textSecondary,
+  },
+
+  // Hides what is below a dragged shelf.
+  shelfSurface: {
+    position: 'absolute',
+    inset: 0,
+    borderRadius: Radius.small,
+    backgroundColor: Colors.background,
   },
 
   // Lies exactly on the last line of the shelf above.

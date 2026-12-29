@@ -1,6 +1,6 @@
 // path: src/components/Reorderable.tsx
 import * as Haptics from 'expo-haptics';
-import { Fragment, use, useDeferredValue, type ReactNode } from 'react';
+import { use, useDeferredValue, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { GestureDetector, useLongPressGesture } from 'react-native-gesture-handler';
 import type Animated from 'react-native-reanimated';
@@ -29,6 +29,8 @@ type ReorderableProps<T> = {
     leavable?: boolean;
     /** Only the part of an item inside `Sortable.Handle` can be held. */
     customHandle?: boolean;
+    /** Which item is drawn on top where neighbours overlap: the next one or, with 'desc', the one before. */
+    stackingOrder?: SortableGridProps<T>['stackingOrder'];
     /** How a new item appears. */
     entering?: SortableGridProps<T>['itemEntering'];
     /** How a removed item disappears. By default, it shrinks and fades out. */
@@ -45,6 +47,7 @@ export function Reorderable<T>({
     rowHeight,
     leavable,
     customHandle,
+    stackingOrder = 'asc',
     entering,
     exiting,
 }: ReorderableProps<T>) {
@@ -68,8 +71,13 @@ export function Reorderable<T>({
 
     if (inDraggedItem || !draggable) {
         const items = (
-            <View>
-                {data.map((item, index) => <Fragment key={index}>{renderItem(item, index)}</Fragment>)}
+            // Isolated, so that the order only counts within the list.
+            <View style={{ isolation: 'isolate' }}>
+                {data.map((item, index) => (
+                    <View key={index} style={{ zIndex: stackingOrder === 'desc' ? data.length - index : index }}>
+                        {renderItem(item, index)}
+                    </View>
+                ))}
             </View>
         );
 
@@ -96,6 +104,7 @@ export function Reorderable<T>({
             dragActivationDelay={jiggling ? PICK_UP_MS : START_JIGGLE_MS}
             scrollableRef={scrollRef}
             customHandle={customHandle}
+            stackingOrder={stackingOrder}
             {...(entering && { itemEntering: entering })}
             {...(exiting !== undefined && { itemExiting: exiting })}
             overDrag={leavable ? 'vertical' : 'none'}
