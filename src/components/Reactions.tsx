@@ -50,6 +50,7 @@ import {
     likeStyles,
     ReactionDesign,
     reactionStyles,
+    SelectedColors,
     Sizes,
     Appstyles as styles,
     ThemedText,
@@ -199,19 +200,23 @@ function Hexagon({ middle, from, finger, ownReactions }: HexagonProps) {
     const markX = useSharedValue(0);
     const markY = useSharedValue(0);
     const markShown = useSharedValue(0);
+    /** Whether the circle is behind the search. */
+    const [searchHeld, setSearchHeld] = useState(false);
 
     useEffect(() => {
         opened.set(withSpring(1, HEXAGON_SPRING));
     }, [opened]);
 
-    function tick() {
-        void Haptics.selectionAsync();
+    function handleHeld(option: number) {
+        setSearchHeld(option === SEARCH);
+        if (option !== -1) void Haptics.selectionAsync();
     }
 
     useAnimatedReaction(
         () => getClosest(OPTIONS, finger.get().x - middle.x, finger.get().y - middle.y, reach),
         (option, before) => {
             if (option === before) return;
+            scheduleOnRN(handleHeld, option);
 
             if (option === -1) {
                 markShown.set(withTiming(0, GLIDE));
@@ -224,7 +229,6 @@ function Hexagon({ middle, from, finger, ownReactions }: HexagonProps) {
             markX.set(glides ? withTiming(x, GLIDE) : x);
             markY.set(glides ? withTiming(y, GLIDE) : y);
             markShown.set(withTiming(1, GLIDE));
-            scheduleOnRN(tick);
         },
     );
 
@@ -269,20 +273,23 @@ function Hexagon({ middle, from, finger, ownReactions }: HexagonProps) {
                 />
 
                 {OPTIONS.map(({ x, y }, index) => ownReactions.includes(REACTIONS[index - 1]) && (
-                    <Circle key={index} cx={x} cy={y} r={optionSize / 2} fill={Colors.selected} />
+                    <Circle key={index} cx={x} cy={y} r={optionSize / 2} fill={SelectedColors.surface} />
                 ))}
             </Svg>
 
             <Animated.View style={[reactionStyles.mark, { left: HALF_WIDTH, top: HALF_HEIGHT }, gliding]}>
                 <Svg width={markSize} height={markSize}>
-                    <Circle cx={markSize / 2} cy={markSize / 2} r={markSize / 2} fill={Colors.selected} />
+                    <Circle cx={markSize / 2} cy={markSize / 2} r={markSize / 2} fill={SelectedColors.surface} />
                 </Svg>
             </Animated.View>
 
             {OPTIONS.map((option, index) => (
                 <Option key={index} {...option} middle={middle} finger={finger}>
                     {index === SEARCH ? (
-                        <Ellipsis size={Sizes.headerIcon} color={Colors.text} />
+                        <Ellipsis
+                            size={Sizes.headerIcon}
+                            color={searchHeld ? SelectedColors.content : Colors.text}
+                        />
                     ) : (
                         <Emoji style={reactionStyles.optionEmoji}>{REACTIONS[index - 1]}</Emoji>
                     )}

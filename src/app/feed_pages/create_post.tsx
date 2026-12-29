@@ -77,7 +77,7 @@ export default function CreatePostScreen() {
                     onPress={() => router.back()}
                     style={({ pressed }) => [styles.button, styles.fill, pressed && styles.buttonPressed]}
                 >
-                    <ThemedText style={styles.buttonText}>
+                    <ThemedText type="smallBold" style={styles.onSelected}>
                         Cancel
                     </ThemedText>
                 </Pressable>
@@ -93,7 +93,7 @@ export default function CreatePostScreen() {
                         disabled && styles.buttonDisabled,
                     ]}
                 >
-                    <ThemedText style={styles.buttonText}>
+                    <ThemedText type="smallBold" style={styles.onSelected}>
                         {sending ? 'Posting...' : 'Post'}
                     </ThemedText>
                 </Pressable>

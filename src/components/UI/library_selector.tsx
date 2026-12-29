@@ -14,6 +14,7 @@ import {
   Appstyles,
   Colors,
   LibrarySelectorDesign,
+  SelectedColors,
   Sizes,
   librarySelectorStyles as styles,
   ThemedText,
@@ -140,14 +141,12 @@ export function LibrarySelector({
                     >
                       <ThemedText
                         type="smallBold"
-                        themeColor={
-                          selected ? 'text' : 'textSecondary'
-                        }
+                        themeColor="textSecondary"
                         numberOfLines={1}
                         ellipsizeMode="tail"
-                        style={styles.libraryName}
+                        style={[styles.libraryName, selected && Appstyles.onSelected]}
                       >
-                        <ThemedText type="small" themeColor="textSecondary">
+                        <ThemedText type="small" themeColor="textSecondary" style={selected && Appstyles.onSelected}>
                           {countBooks(item)}
                         </ThemedText>
                         {` ${item.name}`}
@@ -161,7 +160,10 @@ export function LibrarySelector({
                           onPress={jiggling ? undefined : onKeepVisited}
                           style={({ pressed }) => [styles.keepButton, pressed && Appstyles.buttonPressed]}
                         >
-                          <Plus size={LibrarySelectorDesign.keepIcon} color={Colors.text} />
+                          <Plus
+                            size={LibrarySelectorDesign.keepIcon}
+                            color={selected ? SelectedColors.content : Colors.text}
+                          />
                         </Pressable>
                       )}
                     </Animated.View>

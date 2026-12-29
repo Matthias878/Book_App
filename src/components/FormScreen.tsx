@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Colors, Sizes, Appstyles as styles, ThemedText } from '@/styles/theme';
+import { Colors, SelectedColors, Sizes, Appstyles as styles, ThemedText } from '@/styles/theme';
 
 type FormScreenProps = {
   icon: LucideIcon;
@@ -67,9 +67,9 @@ export function FormScreen({
             ]}
           >
             {loading ? (
-              <ActivityIndicator color={Colors.text} />
+              <ActivityIndicator color={SelectedColors.content} />
             ) : (
-              <ThemedText style={styles.buttonText}>
+              <ThemedText type="smallBold" style={styles.onSelected}>
                 {submitLabel}
               </ThemedText>
             )}

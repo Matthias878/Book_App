@@ -114,6 +114,7 @@ type ProfileViewProps = {
 function ProfileView({ user, onOpenLibrary, own = false }: ProfileViewProps) {
     const [following, setFollowing] = useState(false);
     const books = getAllBooks(user.libraries);
+    const nameColor = !following && styles.onSelected;
 
     return (
         <GestureHandlerRootView style={styles.screen}>
@@ -151,13 +152,13 @@ function ProfileView({ user, onOpenLibrary, own = false }: ProfileViewProps) {
                         ]}
                     >
                         {/* Both sides are equally wide, so the line between them is always in the middle. */}
-                        <ThemedText type="smallBold" numberOfLines={1} style={[styles.fill, styles.centeredText]}>
+                        <ThemedText type="smallBold" numberOfLines={1} style={[styles.fill, styles.centeredText, nameColor]}>
                             {user.name}
                         </ThemedText>
 
-                        <ThemedText type="smallBold">|</ThemedText>
+                        <ThemedText type="smallBold" style={nameColor}>|</ThemedText>
 
-                        <ThemedText type="smallBold" numberOfLines={1} style={[styles.fill, styles.centeredText]}>
+                        <ThemedText type="smallBold" numberOfLines={1} style={[styles.fill, styles.centeredText, nameColor]}>
                             {`@${user.handle}`}
                         </ThemedText>
                     </Pressable>

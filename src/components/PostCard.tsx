@@ -20,6 +20,7 @@ import {
     likeStyles,
     Line,
     ReactionDesign,
+    SelectedColors,
     Sizes,
     Appstyles as styles,
     ThemedText,
@@ -212,7 +213,9 @@ function PostCard({
                         onPress={onAnswer}
                         style={({ pressed }) => [feedStyles.postButton, pressed && feedStyles.sendButton]}
                     >
-                        <QuillIcon size={Sizes.postIcon} color={Colors.text} />
+                        {({ pressed }) => (
+                            <QuillIcon size={Sizes.postIcon} color={pressed ? SelectedColors.content : Colors.text} />
+                        )}
                     </Pressable>
                 )}
             </PostEnd>
@@ -287,7 +290,7 @@ function Draft({ answered, below, onSend }: DraftProps) {
                     <SendHorizontal
                         size={Sizes.postIcon}
                         strokeWidth={1.25}
-                        color={disabled ? Colors.textSecondary : Colors.text}
+                        color={disabled ? Colors.textSecondary : SelectedColors.content}
                     />
                 </Pressable>
             </PostEnd>

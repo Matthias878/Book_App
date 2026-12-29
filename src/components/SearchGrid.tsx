@@ -9,7 +9,7 @@ type SearchGridProps<Item extends string> = {
     search: (text: string) => Item[];
     /** An example of what can be searched for. */
     placeholder: string;
-    renderItem: (item: Item) => ReactElement;
+    renderItem: (item: Item, selected: boolean) => ReactElement;
     selected: string[];
     onSelect: (item: Item) => void;
     /** Shown when nothing fits. */
@@ -48,19 +48,23 @@ export function SearchGrid<Item extends string>({
                 getItemLayout={(_, index) => ({ length: Sizes.tabHeight, offset: Sizes.tabHeight * index, index })}
                 // Prepares fewer items outside of the screen than usual, which would slow down typing.
                 windowSize={5}
-                renderItem={({ item }) => (
-                    <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={item}
-                        accessibilityState={{ selected: selected.includes(item) }}
-                        onPress={() => onSelect(item)}
-                        style={searchGridStyles.item}
-                    >
-                        <View style={[searchGridStyles.mark, selected.includes(item) && searchGridStyles.markSelected]}>
-                            {renderItem(item)}
-                        </View>
-                    </Pressable>
-                )}
+                renderItem={({ item }) => {
+                    const isSelected = selected.includes(item);
+
+                    return (
+                        <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={item}
+                            accessibilityState={{ selected: isSelected }}
+                            onPress={() => onSelect(item)}
+                            style={searchGridStyles.item}
+                        >
+                            <View style={[searchGridStyles.mark, isSelected && searchGridStyles.markSelected]}>
+                                {renderItem(item, isSelected)}
+                            </View>
+                        </Pressable>
+                    );
+                }}
                 ListEmptyComponent={<ThemedText themeColor="textSecondary">{emptyText}</ThemedText>}
                 keyboardShouldPersistTaps="handled"
                 keyboardDismissMode="on-drag"

@@ -267,7 +267,7 @@ function NextShelf({ name, ready }: { name: string; ready: boolean }) {
             <Line themeColor={themeColor} bend="down" />
 
             <View style={homeStyles.shelfHeader}>
-                <ShelfIcon themeColor={themeColor} />
+                <ShelfIcon color={Colors[themeColor]} />
 
                 <ThemedText numberOfLines={1} themeColor={themeColor} style={homeStyles.shelfName}>
                     {name}

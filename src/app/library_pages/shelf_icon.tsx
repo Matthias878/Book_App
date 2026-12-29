@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { SearchGrid } from '@/components/SearchGrid';
 import { ShelfIcon } from '@/components/UI/shelf_icon';
 import { libraries, setShelfIcon } from '@/constants/library';
-import { Appstyles as styles, ThemedText } from '@/styles/theme';
+import { SelectedColors, Appstyles as styles, ThemedText } from '@/styles/theme';
 import { searchIcons, type IconName } from '@/utils/search-icons';
 
 export default function ShelfIconScreen() {
@@ -39,7 +39,9 @@ export default function ShelfIconScreen() {
       <SearchGrid
         search={searchIcons}
         placeholder="Castle"
-        renderItem={icon => <ShelfIcon name={icon} />}
+        renderItem={(icon, selected) => (
+          <ShelfIcon name={icon} color={selected ? SelectedColors.content : undefined} />
+        )}
         selected={[current]}
         onSelect={handleSelect}
         emptyText="No icon found"

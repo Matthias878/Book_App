@@ -161,7 +161,7 @@ function AnswerButton({ label, quiet, disabled, onPress }: AnswerButtonProps) {
                 disabled && styles.buttonDisabled,
             ]}
         >
-            <ThemedText type="smallBold" style={!quiet && styles.buttonText}>
+            <ThemedText type="smallBold" style={!quiet && styles.onSelected}>
                 {label}
             </ThemedText>
         </Pressable>

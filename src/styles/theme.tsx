@@ -16,6 +16,12 @@ export const Colors = {
 
 export type ThemeColor = keyof typeof Colors;
 
+/** Buttons and everything else that is selected, and the text and icons on it. */
+export const SelectedColors = {
+  surface: Colors.text,
+  content: Colors.background,
+} as const;
+
 /** Colors outside the palette, each for one purpose. */
 const ExtraColors = {
   black: '#000000',
@@ -100,12 +106,6 @@ const row = {
 const screen = {
   flex: 1,
   backgroundColor: Colors.background,
-} as const;
-
-/** Buttons and everything that is highlighted. */
-const selectedSurface = {
-  backgroundColor: Colors.selected,
-  borderRadius: Radius.small,
 } as const;
 
 /** What floats above the darkened screen. */
@@ -477,8 +477,9 @@ export const Appstyles = StyleSheet.create({
 
   button: {
     ...centered,
-    ...selectedSurface,
     height: Sizes.buttonHeight,
+    borderRadius: Radius.small,
+    backgroundColor: SelectedColors.surface,
   },
 
   buttonPressed: {
@@ -498,10 +499,8 @@ export const Appstyles = StyleSheet.create({
     marginTop: Spacing.four,
   },
 
-  buttonText: {
-    color: Colors.background,
-    fontSize: FontSizes.small,
-    fontWeight: '700',
+  onSelected: {
+    color: SelectedColors.content,
   },
 
   container: {
@@ -702,7 +701,11 @@ export const homeStyles = StyleSheet.create({
     pointerEvents: 'none',
   },
 
-  dropTarget: selectedSurface,
+  // The names on it stay readable.
+  dropTarget: {
+    borderRadius: Radius.small,
+    backgroundColor: Colors.backgroundShifted,
+  },
 });
 
 // ============================================================
@@ -726,7 +729,7 @@ export const searchGridStyles = StyleSheet.create({
   },
 
   markSelected: {
-    backgroundColor: Colors.selected,
+    backgroundColor: SelectedColors.surface,
   },
 });
 
@@ -790,7 +793,7 @@ export const feedStyles = StyleSheet.create({
   },
 
   sendButton: {
-    backgroundColor: Colors.selected,
+    backgroundColor: SelectedColors.surface,
   },
 
   // Like the sides of a closed shelf, but the lines are half a button away from the edges of the post.
@@ -1196,7 +1199,7 @@ export const librarySelectorStyles = StyleSheet.create({
   },
 
   libraryChipSelected: {
-    backgroundColor: Colors.selected,
+    backgroundColor: SelectedColors.surface,
   },
 
   libraryName: {
@@ -1334,7 +1337,7 @@ export const RadialMenuDesign = {
   // The highlighted sector fades out towards the edge of the menu.
   sectorFadeStart: 85,
   sectorOpacity: 0.3,
-  sectorFillOpacity: 0.9,
+  sectorFillOpacity: 0.5,
 
   separatorWidth: 2,
   separatorStops: [

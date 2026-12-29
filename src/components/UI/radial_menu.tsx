@@ -25,6 +25,7 @@ import {
     Appstyles,
     Colors,
     RadialMenuDesign,
+    SelectedColors,
     Sizes,
     radialMenuStyles as styles,
     ThemedText,
@@ -203,7 +204,7 @@ const FADES = [
     {
         id: 'selectedFade',
         radius: MENU_RADIUS,
-        color: Colors.selected,
+        color: SelectedColors.surface,
         stops: createFadeStops(RadialMenuDesign.sectorFadeStart, MENU_RADIUS),
     },
 ];
