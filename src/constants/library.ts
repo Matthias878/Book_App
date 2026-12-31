@@ -47,7 +47,7 @@ type LibraryState = {
 };
 
 /** What every user starts with. The first one is selected. */
-const FIRST_LIBRARIES = ['Personal', 'Wishes', 'Borrowed', 'Sold'];
+export const FIRST_LIBRARIES = ['Personal', 'Wishes', 'Borrowed', 'Sold'];
 
 export const DEFAULT_SHELF_ICON: IconName = 'library';
 
@@ -117,10 +117,18 @@ export function countBooks(library: Library) {
   return getAllBooks([library]).length;
 }
 
-/** A library of the user, with one empty shelf. This standard shelf has the id of its library. */
-function newLibrary(name: string): Library {
-  const id = createId('library');
-  return { id, name, ownerId: OWN_ID, editorIds: [], shelves: [{ id, name: 'Shelf 1', open: true, books: [] }] };
+/** A library with one shelf. This standard shelf has the id of its library. Without an owner, it is the user's own. */
+export function newLibrary(name: string, owner?: { id: string; name: string }, books: Book[] = []): Library {
+  const id = owner ? `${owner.id}-${name}` : createId('library');
+
+  return {
+    id,
+    name,
+    ownerId: owner?.id ?? OWN_ID,
+    ...(owner && { ownerName: owner.name }),
+    editorIds: [],
+    shelves: [{ id, name: 'Shelf 1', open: true, books }],
+  };
 }
 
 function updateBook(book: Book | OldBook): Book {
@@ -147,7 +155,7 @@ export function restoreLibraries(saved: Library[]) {
 
 /** Creates the libraries that every user starts with. */
 export function createFirstLibraries() {
-  const libraries = FIRST_LIBRARIES.map(newLibrary);
+  const libraries = FIRST_LIBRARIES.map(name => newLibrary(name));
   store.set({ libraries, active: { libraryId: libraries[0].id } });
 }
 
@@ -164,6 +172,8 @@ export function createLibrary(name: string) {
 /** Selects a library of someone else. Unless the user added it before, it is only there for a visit, as the last one. */
 export function visitLibrary(library: Library) {
   if (findLibrary(library.id)) {
+    // It may have changed since the last visit.
+    changeLibrary(library.id, known => (canEdit(known) ? known : library));
     setActiveLibrary(library.id);
     return;
   }

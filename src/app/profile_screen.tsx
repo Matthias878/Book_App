@@ -26,12 +26,17 @@ import {
 import type { Post } from '@/constants/post';
 import { getReadingDays, subscribeReadingDays } from '@/constants/reading-days';
 import { Colors, profileStyles, Sizes, Appstyles as styles, ThemedText } from '@/styles/theme';
+import { loadAuthor } from '@/utils/load-author';
 
 export default function ProfileScreen() {
-  /** Is missing on the user's own profile. */
-  const { handle } = useLocalSearchParams<{ handle?: string }>();
+  const { handle, author } = useLocalSearchParams<{
+    /** Is missing on the user's own profile. */
+    handle?: string;
+    /** The name of the author, if it is the profile of one. */
+    author?: string;
+  }>();
 
-  return handle ? <OtherProfile handle={handle} /> : <OwnProfile />;
+  return handle ? <OtherProfile handle={handle} author={author} /> : <OwnProfile />;
 }
 
 /** The profile of the user. */
@@ -70,16 +75,16 @@ function OwnProfile() {
   );
 }
 
-/** The profile of someone else. */
-function OtherProfile({ handle }: { handle: string }) {
+/** The profile of another user or of an author. */
+function OtherProfile({ handle, author }: { handle: string; author?: string }) {
   const [user, setUser] = useState<User | null>(null);
   const [hasError, setHasError] = useState(false);
 
   useEffect(() => {
-    getUser(handle)
+    (author ? loadAuthor({ name: author, handle }) : getUser(handle))
       .then(setUser)
       .catch(() => setHasError(true));
-  }, [handle]);
+  }, [handle, author]);
 
   function openLibrary(library: Library) {
     visitLibrary(library);
