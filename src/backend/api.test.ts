@@ -3,11 +3,10 @@ import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 
 import { getAccount, getProfile, toHandle } from '../constants/account.ts';
-import { createWork } from '../constants/work.ts';
+import { createExampleLibrary } from '../utils/example-library.ts';
 import {
-  getPosts,
+  getAuthor,
   getUser,
-  getWorksByAuthor,
   logIn,
   saveProfile,
 } from './api.ts';
@@ -34,25 +33,19 @@ test('a wrong password does not log in', async t => {
   assert.equal(getAccount(), null);
 });
 
-test('everyone who wrote a post has a profile, except for the user', async () => {
-  await Promise.all((await getPosts()).map(async ({ authorName, authorHandle, authorReadingNow = false }) => {
-    if (!authorHandle) return;
+test('the profile of someone else shows their libraries and reading days', async t => {
+  const user = { name: 'Anna', handle: 'anna', readingNow: true, recentBookIds: ['Anna-Personal-book'] };
+  const libraries = [createExampleLibrary('Anna', 'Personal')];
+  answerNext(t, 200, { ...user, libraries, readingDays: ['2026-12-31'] });
+  assert.deepEqual(await getUser('anna'), { ...user, libraries, readingDays: [new Date(2026, 11, 31)] });
 
-    const { name, readingNow } = await getUser(authorHandle);
-    assert.deepEqual({ name, readingNow }, { name: authorName, readingNow: authorReadingNow });
-  }));
-
+  answerNext(t, 200, null);
   await assert.rejects(getUser('nobody'), /@nobody/);
 });
 
-test('an author has written the works with their name, also together with others', async t => {
-  const hobbit = createWork('The Hobbit', 'J. R. R. Tolkien');
-  const letters = createWork('Letters', 'Humphrey Carpenter, J.R.R. Tolkien');
-  const other = createWork('The History of Middle-earth', 'Christopher Tolkien, J. R. R. Smith');
-  const request = answerNext(t, 200, [hobbit, letters, other].map(work => ({ work_json: work })));
-
-  assert.deepEqual(await getWorksByAuthor('J. R. R. Tolkien'), [hobbit, letters]);
-  assert.equal(new URL(String(request.calls[0].arguments[0])).searchParams.get('words'), 'fts(simple).J:B & R:B & R:B & Tolkien:B');
+test('an author who is not in the database has no profile', async t => {
+  answerNext(t, 200, null);
+  await assert.rejects(getAuthor('Frank Herbert'), /Frank Herbert has no profile yet/);
 });
 
 test('a handle only has small letters, numbers and underscores', () => {

@@ -1,6 +1,6 @@
 // path: src/backend/api.ts
 // The only file that talks to the backend. Books that it doesn't have are looked up in sources/.
-// Accounts, libraries, reading days and works are in Supabase. Other users and posts are still dummies.
+// Everything is in Supabase, except for the posts, which are still dummies.
 import type { Book } from '@/constants/book';
 import type { Library } from '@/constants/library';
 import type { Post } from '@/constants/post';
@@ -15,14 +15,11 @@ import {
   type Profile,
   type User,
 } from '../constants/account.ts';
-import { isWrittenBy } from '../constants/work.ts';
 import { createId } from '../utils/create-id.ts';
 import { fromDayKey, toDayKey } from '../utils/month.ts';
 import { changeMark, type PostMark } from '../utils/post-marks.ts';
 import { changeReaction } from '../utils/reactions.ts';
-import { splitWords } from '../utils/words.ts';
 import { dummyPosts } from './dummy-posts.ts';
-import { dummyUsers } from './dummy-users.ts';
 import { supabase } from './supabase.ts';
 
 /** Ends the name on everything that is published automatically. */
@@ -130,30 +127,36 @@ export async function saveProfile(profile: Profile): Promise<void> {
 // Libraries and reading days
 // --------------------------------------------------
 
-/** Returns all libraries the user can edit. */
+/** Adds what only the app knows to a library of the database. */
+function toLibrary(library: Library): Library {
+  const toOwnId = (id: string) => (id === getAccount()?.id ? OWN_ID : id);
+  const ownerId = toOwnId(library.ownerId);
+
+  return {
+    ...library,
+    ownerId,
+    ownerName: ownerId === OWN_ID ? undefined : library.ownerName,
+    editorIds: library.editorIds.map(toOwnId),
+    shelves: library.shelves.map(shelf => ({ ...shelf, open: true })),
+  };
+}
+
+/** Returns all libraries the user can edit and those they added, in the order they are shown. */
 export async function loadLibraries(): Promise<Library[]> {
   const { data, error } = await supabase.rpc('get_libraries');
   check(error);
-
-  const toOwnId = (id: string) => (id === getAccount()?.id ? OWN_ID : id);
-
-  return (data as Library[]).map(library => ({
-    ...library,
-    ownerId: toOwnId(library.ownerId),
-    editorIds: library.editorIds.map(toOwnId),
-    shelves: library.shelves.map(shelf => ({ ...shelf, open: true })),
-  }));
+  return (data as Library[]).map(toLibrary);
 }
 
 /** If it fails, a part may be saved already. Saving the same changes again is fine. */
 export async function saveLibraryChanges({ changed, removed }: LibraryChanges): Promise<void> {
   await addToCatalogue(changed);
   // A row needs the one it lies in, and a book may leave a shelf that is about to be removed.
-  for (const table of ['libraries', 'shelves', 'shelf_books'] as const) {
+  for (const table of ['libraries', 'added_libraries', 'shelves', 'shelf_books'] as const) {
     const rows: object[] = changed[table];
     if (rows.length) check((await supabase.from(table).upsert(rows)).error);
   }
-  for (const table of ['libraries', 'shelves', 'shelf_books'] as const) {
+  for (const table of ['libraries', 'added_libraries', 'shelves', 'shelf_books'] as const) {
     if (removed[table].length) check((await supabase.from(table).delete().in('id', removed[table])).error);
   }
 }
@@ -175,12 +178,25 @@ export async function syncReadingDays(days: Date[]): Promise<Date[]> {
 // Other users
 // --------------------------------------------------
 
-export async function getUser(handle: string): Promise<User> {
-  await wait();
-  const user = dummyUsers.find(user => user.handle === handle);
-  if (!user) throw new Error(`There is no @${handle}`);
+/** Turns a profile of the database into what the app keeps. */
+function toUser(data: Omit<User, 'readingDays'> & { readingDays: string[] }): User {
+  return { ...data, libraries: data.libraries.map(toLibrary), readingDays: data.readingDays.map(fromDayKey) };
+}
 
-  return user;
+/** So far, only the example users and authors can be seen by others. */
+export async function getUser(handle: string): Promise<User> {
+  const { data, error } = await supabase.rpc('get_user', { wanted: handle });
+  check(error);
+  if (!data) throw new Error(`There is no @${handle}`);
+  return toUser(data);
+}
+
+/** Returns the profile of an author by their name on a work. The database creates it together with their first work. */
+export async function getAuthor(name: string): Promise<User> {
+  const { data, error } = await supabase.rpc('get_author', { wanted: name });
+  check(error);
+  if (!data) throw new Error(`${name} has no profile yet`);
+  return toUser(data);
 }
 
 // --------------------------------------------------
@@ -202,21 +218,6 @@ export async function searchWorks(text: string): Promise<Work[]> {
   const { data, error } = await supabase.rpc('search_works', { search: text });
   check(error);
   return data;
-}
-
-/** Returns the works of an author, the newest one first. */
-export async function getWorksByAuthor(name: string): Promise<Work[]> {
-  const { data, error } = await supabase
-    .from('works')
-    // Not a column, but the function in the database that returns a work the way the app keeps it.
-    .select('work_json')
-    // B is the weight of the author.
-    .textSearch('words', splitWords(name).map(word => `${word}:B`).join(' & '), { config: 'simple' })
-    .order('first_published', { ascending: false, nullsFirst: false });
-  if (error) throw new Error(error.message);
-
-  // The words could also belong to several authors of the same work.
-  return data.map(row => row.work_json as Work).filter(work => isWrittenBy(work, name));
 }
 
 /** Returns the edition with this ISBN and its work, or null if the catalogue doesn't have it. */

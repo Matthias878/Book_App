@@ -50,7 +50,7 @@ type LibraryState = {
 };
 
 /** What every user starts with. The first one is selected. */
-export const FIRST_LIBRARIES = ['Personal', 'Wishes', 'Borrowed', 'Sold'];
+const FIRST_LIBRARIES = ['Personal', 'Wishes', 'Borrowed', 'Sold'];
 
 export const DEFAULT_SHELF_ICON: IconName = 'library';
 
@@ -111,6 +111,12 @@ export function canEdit(library: Library) {
   return library.ownerId === OWN_ID || library.editorIds.includes(OWN_ID);
 }
 
+/** All libraries except the one that is only being looked at. */
+export function getKeptLibraries() {
+  const { libraries, visitedId } = store.get();
+  return libraries.filter(library => library.id !== visitedId);
+}
+
 /** Follows the name of a library to tell whose it is. Is empty for the user's own. */
 export function getByline({ ownerName }: Library) {
   return ownerName ? ` by ${ownerName}` : '';
@@ -125,18 +131,10 @@ export function countBooks(library: Library) {
   return getAllBooks([library]).length;
 }
 
-/** A library with one shelf. This standard shelf has the id of its library. Without an owner, it is the user's own. */
-export function newLibrary(name: string, owner?: { id: string; name: string }, books: Book[] = []): Library {
-  const id = owner ? `${owner.id}-${name}` : createId('library');
-
-  return {
-    id,
-    name,
-    ownerId: owner?.id ?? OWN_ID,
-    ...(owner && { ownerName: owner.name }),
-    editorIds: [],
-    shelves: [{ id, name: 'Shelf 1', open: true, books }],
-  };
+/** A library of the user, with one empty shelf. This standard shelf has the id of its library. */
+function newLibrary(name: string): Library {
+  const id = createId('library');
+  return { id, name, ownerId: OWN_ID, editorIds: [], shelves: [{ id, name: 'Shelf 1', open: true, books: [] }] };
 }
 
 function updateBook(book: Book | OldBook): Book {
@@ -163,7 +161,7 @@ export function restoreLibraries(saved: Library[]) {
 
 /** Creates the libraries that every user starts with. */
 export function createFirstLibraries() {
-  const libraries = FIRST_LIBRARIES.map(name => newLibrary(name));
+  const libraries = FIRST_LIBRARIES.map(newLibrary);
   store.set({ libraries, active: { libraryId: libraries[0].id } });
 }
 
@@ -223,15 +221,19 @@ export function reorderLibraries(libraries: Library[]) {
   changeState({ libraries });
 }
 
-/** Replaces all libraries with those of an account. The selected one stays selected if it is still there. */
-export function replaceLibraries(libraries: Library[]) {
-  const { active, visitedId } = store.get();
-  const has = (id?: string) => libraries.some(library => library.id === id);
+/**
+ * Replaces all libraries with those of an account, and the visited one, if there is any.
+ * The selected one stays selected if it is still there.
+ */
+export function replaceLibraries(kept: Library[], visited?: Library) {
+  const { active } = store.get();
+  const libraries = visited ? [...kept, visited] : kept;
+  const stays = libraries.some(library => library.id === active.libraryId);
 
   store.set({
     libraries,
-    visitedId: has(visitedId) ? visitedId : undefined,
-    active: has(active.libraryId) ? active : { libraryId: libraries[0]?.id ?? '' },
+    visitedId: visited?.id,
+    active: stays ? active : { libraryId: libraries[0]?.id ?? '' },
   });
 }
 

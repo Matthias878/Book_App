@@ -5,9 +5,9 @@ import type { Library } from '@/constants/library';
 import { loadLibraries, logOut, restoreSession, saveLibraryChanges, syncReadingDays } from '../backend/api.ts';
 import { DEFAULT_GUEST, getAccount, OWN_ID, setGuest } from '../constants/account.ts';
 import {
-  canEdit,
   countBooks,
   createFirstLibraries,
+  getKeptLibraries,
   getLibraryState,
   replaceLibraries,
   subscribeLibraries,
@@ -28,11 +28,6 @@ export const getSynced = store.get;
 export const setSynced = store.set;
 export const subscribeSynced = store.subscribe;
 
-/** The libraries that belong into the account. */
-function getEditable() {
-  return getLibraryState().libraries.filter(canEdit);
-}
-
 // --------------------------------------------------
 // One after another
 // --------------------------------------------------
@@ -52,7 +47,7 @@ function enqueue(task: () => Promise<void>): Promise<void> {
 
 /** Sends what changed on this device. */
 async function push({ accountId, rows }: Synced) {
-  const local = toRows(getEditable());
+  const local = toRows(getKeptLibraries());
   const changes = getChanges(rows, local);
   if (!hasChanges(changes)) return;
 
@@ -66,16 +61,19 @@ async function push({ accountId, rows }: Synced) {
   setSynced({ accountId, rows: local });
 }
 
-/** Shows the libraries of the account, and behind them those that are only on this device. */
-function show(remote: Library[], onlyHere: Library[]) {
-  const shelves = new Map(getLibraryState().libraries.flatMap(library => library.shelves).map(shelf => [shelf.id, shelf]));
-  const merged = remote.map(library => ({
+/** Shows the libraries of the account, and behind them the visited one. */
+function show(kept: Library[]) {
+  const { libraries, visitedId } = getLibraryState();
+  const shelves = new Map(libraries.flatMap(library => library.shelves).map(shelf => [shelf.id, shelf]));
+  const merged = kept.map(library => ({
     ...library,
     // Which shelves are open is up to each device.
     shelves: library.shelves.map(shelf => ({ ...shelf, open: shelves.get(shelf.id)?.open ?? true })),
   }));
 
-  replaceLibraries([...merged, ...onlyHere]);
+  // Another device may have added it in the meantime.
+  const added = kept.some(({ id }) => id === visitedId);
+  replaceLibraries(merged, added ? undefined : libraries.find(({ id }) => id === visitedId));
 }
 
 /** The first time with an account on this device: the libraries that are already here join those of the account. */
@@ -83,14 +81,14 @@ async function join(accountId: string) {
   const remote = await loadLibraries();
 
   // Those of another account stay with it. Empty ones only come from the greeting, so an account that has some needs no more.
-  const added = getSynced() ? [] : getEditable().filter(library => (
+  const added = getSynced() ? [] : getKeptLibraries().filter(library => (
     !remote.some(({ id }) => id === library.id) && (!remote.length || countBooks(library) > 0)
   ));
   if (getSynced()) setReadingDays([]);
 
   setSynced({ accountId, rows: toRows(remote) });
-  show(remote, [...added, ...getLibraryState().libraries.filter(library => !canEdit(library))]);
-  if (!getEditable().some(library => library.ownerId === OWN_ID)) createFirstLibraries();
+  show([...remote, ...added]);
+  if (!getKeptLibraries().some(library => library.ownerId === OWN_ID)) createFirstLibraries();
 }
 
 /** Takes over what other devices changed. */
@@ -98,10 +96,10 @@ async function pull() {
   const remote = await loadLibraries();
   const synced = getSynced();
   // What was changed in the meantime has to be sent first, which happens on its own.
-  if (!synced || hasChanges(getChanges(synced.rows, toRows(getEditable())))) return;
+  if (!synced || hasChanges(getChanges(synced.rows, toRows(getKeptLibraries())))) return;
 
-  show(remote, getLibraryState().libraries.filter(library => !canEdit(library)));
-  setSynced({ ...synced, rows: toRows(getEditable()) });
+  show(remote);
+  setSynced({ ...synced, rows: toRows(getKeptLibraries()) });
 }
 
 // --------------------------------------------------

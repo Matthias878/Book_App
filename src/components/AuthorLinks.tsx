@@ -3,7 +3,6 @@ import { router } from 'expo-router';
 import { Fragment } from 'react';
 import { Text } from 'react-native';
 
-import { toHandle } from '@/constants/account';
 import { getAuthors, UNKNOWN_AUTHOR, type Work } from '@/constants/work';
 import { homeStyles, ThemedText } from '@/styles/theme';
 
@@ -11,11 +10,7 @@ import { homeStyles, ThemedText } from '@/styles/theme';
 export function AuthorLinks({ work, disabled }: { work: Work; disabled: boolean }) {
   function openProfile(name: string) {
     // Unlike push, this opens only one profile after a double tap.
-    router.navigate({
-      pathname: '/profile_screen',
-      // Only names in Latin letters can be turned into a handle.
-      params: { author: name, handle: toHandle(name) || 'author' },
-    });
+    router.navigate({ pathname: '/profile_screen', params: { author: name } });
   }
 
   return (

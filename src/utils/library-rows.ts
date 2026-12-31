@@ -4,7 +4,7 @@ import type { BookStatus } from '@/constants/book';
 import type { Library } from '@/constants/library';
 import type { Edition, Work } from '@/constants/work';
 import { OWN_ID } from '../constants/account.ts';
-import { getAllBooks } from '../constants/library.ts';
+import { canEdit, getAllBooks } from '../constants/library.ts';
 
 export type WorkRow = {
   id: string;
@@ -31,6 +31,8 @@ export type EditionRow = {
   word_count: number | null;
 };
 type LibraryRow = { id: string; name: string; position: number };
+/** A library of someone else. Has the same id as the library itself. */
+type AddedLibraryRow = { id: string; position: number };
 type ShelfRow = { id: string; library_id: string; name: string; icon: string | null; position: number };
 type ShelfBookRow = {
   id: string;
@@ -47,6 +49,7 @@ export type LibraryRows = {
   works: WorkRow[];
   editions: EditionRow[];
   libraries: LibraryRow[];
+  added_libraries: AddedLibraryRow[];
   shelves: ShelfRow[];
   shelf_books: ShelfBookRow[];
 };
@@ -55,7 +58,7 @@ export type LibraryChanges = {
   /** New rows and those that are different. */
   changed: LibraryRows;
   /** Their ids. What lies in a removed row is removed with it and not listed. Works and editions always stay. */
-  removed: Record<'libraries' | 'shelves' | 'shelf_books', string[]>;
+  removed: Record<'libraries' | 'added_libraries' | 'shelves' | 'shelf_books', string[]>;
 };
 
 /** Keeps one row for each id. */
@@ -95,7 +98,9 @@ export function toEditionRow(work: Work, edition: Edition): EditionRow {
 
 /** The rows of the libraries. Their owner and whether a shelf is open are not in them. */
 export function toRows(libraries: Library[]): LibraryRows {
-  const books = getAllBooks(libraries);
+  // What is in the others is up to their owners.
+  const editable = libraries.filter(canEdit);
+  const books = getAllBooks(editable);
 
   return {
     works: toUnique(books.map(({ work }) => toWorkRow(work))),
@@ -104,14 +109,15 @@ export function toRows(libraries: Library[]): LibraryRows {
     libraries: libraries.flatMap(({ id, name, ownerId }, position) => (
       ownerId === OWN_ID ? { id, name, position } : []
     )),
-    shelves: libraries.flatMap(library => library.shelves.map((shelf, position) => ({
+    added_libraries: libraries.flatMap((library, position) => (canEdit(library) ? [] : { id: library.id, position })),
+    shelves: editable.flatMap(library => library.shelves.map((shelf, position) => ({
       id: shelf.id,
       library_id: library.id,
       name: shelf.name,
       icon: shelf.icon ?? null,
       position,
     }))),
-    shelf_books: libraries.flatMap(library => library.shelves).flatMap(shelf => shelf.books.map((book, position) => ({
+    shelf_books: editable.flatMap(library => library.shelves).flatMap(shelf => shelf.books.map((book, position) => ({
       id: book.id,
       shelf_id: shelf.id,
       work_id: book.work.id,
@@ -143,11 +149,13 @@ export function getChanges(before: LibraryRows, after: LibraryRows): LibraryChan
       works: findChanged(before.works, after.works),
       editions: findChanged(before.editions, after.editions),
       libraries: findChanged(before.libraries, after.libraries),
+      added_libraries: findChanged(before.added_libraries, after.added_libraries),
       shelves: findChanged(before.shelves, after.shelves),
       shelf_books: findChanged(before.shelf_books, after.shelf_books),
     },
     removed: {
       libraries,
+      added_libraries: getIds(findRemoved(before.added_libraries, after.added_libraries)),
       shelves: getIds(findRemoved(before.shelves, after.shelves).filter(row => !libraries.includes(row.library_id))),
       shelf_books: getIds(findRemoved(before.shelf_books, after.shelf_books).filter(row => !shelves.includes(row.shelf_id))),
     },
@@ -166,10 +174,11 @@ export function getRepair({ changed }: LibraryChanges, local: LibraryRows, remot
       works: findNeeded(changed.works, local.works, remote.works),
       editions: findNeeded(changed.editions, local.editions, remote.editions),
       libraries: findNeeded(changed.libraries, local.libraries, remote.libraries),
+      added_libraries: findNeeded(changed.added_libraries, local.added_libraries, remote.added_libraries),
       shelves: findNeeded(changed.shelves, local.shelves, remote.shelves),
       shelf_books: findNeeded(changed.shelf_books, local.shelf_books, remote.shelf_books),
     },
-    removed: { libraries: [], shelves: [], shelf_books: [] },
+    removed: { libraries: [], added_libraries: [], shelves: [], shelf_books: [] },
   };
 }
 

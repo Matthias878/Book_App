@@ -2,7 +2,6 @@
 // Not with '@/', because the tests run without the alias.
 import { createId } from '../utils/create-id.ts';
 import { toBothIsbns } from '../utils/isbn-from-text.ts';
-import { isSameText } from '../utils/words.ts';
 
 /** A book, no matter which edition of it. Everyone shares the same ones. */
 export type Work = {
@@ -57,10 +56,6 @@ export function createWork(title: string, author: string): Work {
 /** The names of everyone who wrote the work. */
 export function getAuthors(work: Work) {
   return work.author.split(',').map(name => name.trim());
-}
-
-export function isWrittenBy(work: Work, name: string) {
-  return getAuthors(work).some(author => isSameText(author, name));
 }
 
 /** The ISBN must not contain hyphens. */
