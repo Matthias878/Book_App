@@ -32,6 +32,9 @@ export type Library = {
   shelves: Shelf[];
 };
 
+/** A book that is not in the library yet, with the name of the shelf it goes on. */
+export type ShelvedBook = NewBook & { shelf: string };
+
 /** How a book was saved on the device before there were works and editions. */
 type OldBook = { id: string; title: string; author: string; workId?: string; isbn?: string; status?: BookStatus };
 
@@ -96,6 +99,11 @@ export function findLibrary(id: string) {
   return store.get().libraries.find(library => library.id === id);
 }
 
+/** The library of the user with this name. */
+export function findOwnLibrary(name: string) {
+  return store.get().libraries.find(library => library.ownerId === OWN_ID && library.name === name);
+}
+
 /** Whether the user can change what is in a library. */
 export function canEdit(library: Library) {
   return library.ownerId === OWN_ID || library.editorIds.includes(OWN_ID);
@@ -144,8 +152,9 @@ export function createFirstLibraries() {
   store.set({ libraries, active: { libraryId: libraries[0].id } });
 }
 
-export function createLibrary(name: string) {
-  const library = newLibrary(name);
+/** Without any shelves given, it starts with an empty one. */
+export function createLibrary(name: string, shelves?: Shelf[]) {
+  const library = { ...newLibrary(name), ...(shelves && { shelves }) };
 
   changeState({
     libraries: [...store.get().libraries, library],
@@ -280,6 +289,32 @@ export function addBook(libraryId: string, book: NewBook) {
 
     return changeShelf({ ...library, shelves }, target.id, shelf => ({ ...shelf, books: [...shelf.books, added] }));
   });
+}
+
+/** Puts each book on the shelf with its name. Creates those that are missing, closed, because they can get very long. */
+function shelveBooks(library: Library, books: ShelvedBook[]): Library {
+  const names = [...new Set(books.map(book => book.shelf))];
+
+  return names.reduce((library, name) => {
+    const added = books
+      .filter(book => book.shelf === name)
+      .map(({ work, edition, status }) => ({ id: createId('book'), work, edition, status }));
+    const known = findShelf(library, name);
+
+    return known
+      ? changeShelf(library, known.id, shelf => ({ ...shelf, books: [...shelf.books, ...added] }))
+      : { ...library, shelves: [...library.shelves, { id: createId('shelf'), name, open: false, books: added }] };
+  }, library);
+}
+
+/** Adds many books at once to the user's library with this name, and selects it. Creates it if there is none. */
+export function addBooks(libraryName: string, books: ShelvedBook[]) {
+  const known = findOwnLibrary(libraryName);
+  if (known) setActiveLibrary(known.id);
+  else createLibrary(libraryName, []);
+
+  // Not an activity for each book, because they would flood the feed.
+  editLibrary(store.get().active.libraryId, library => shelveBooks(library, books));
 }
 
 /** Replaces the books of a shelf with the same ones in a new order. */
