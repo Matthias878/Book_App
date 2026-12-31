@@ -29,6 +29,7 @@ const ExtraColors = {
   backdrop: 'rgba(0, 0, 0, 0.6)',
   panelBorder: 'rgba(255, 255, 255, 0.12)',
   error: '#E5484D',
+  readingNow: '#4CAF50',
 } as const;
 
 /** The dot of each book status. */
@@ -800,7 +801,7 @@ export const feedStyles = StyleSheet.create({
     bottom: Radius.small - lineWidth + postButtonHalf,
   },
 
-  quote: {
+  italic: {
     fontStyle: 'italic',
   },
 
@@ -1099,6 +1100,20 @@ export const profileStyles = StyleSheet.create({
     position: 'absolute',
     top: 0,
     left: 0,
+  },
+
+  // As far from the corner as the icons, which don't fill their space either.
+  readingDot: {
+    ...square(12),
+    position: 'absolute',
+    bottom: Spacing.half,
+    left: Spacing.half,
+    borderRadius: Radius.round,
+    backgroundColor: Colors.textSecondary,
+  },
+
+  readingDotActive: {
+    backgroundColor: ExtraColors.readingNow,
   },
 
   // Cuts off the month while it is swiped out. The space around the outer dots lies outside of the layout.

@@ -9,7 +9,13 @@ type DummyBook = { title: string; author: string; status?: BookStatus };
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** The books of each library are given by its name, the reading days by how many days ago they were. */
-function createUser(name: string, handle: string, books: Record<string, DummyBook[]>, daysAgo: number[]): User {
+function createUser(
+  name: string,
+  handle: string,
+  books: Record<string, DummyBook[]>,
+  daysAgo: number[],
+  readingNow = false,
+): User {
   const libraries = Object.entries(books).map(([library, books]) => {
     const id = `${handle}-${library}`;
 
@@ -35,6 +41,7 @@ function createUser(name: string, handle: string, books: Record<string, DummyBoo
   return {
     name,
     handle,
+    readingNow,
     libraries,
     readingDays: daysAgo.map(days => new Date(Date.now() - days * DAY_MS)),
     recentBooks: libraries.map(library => library.shelves[0].books[0]),
@@ -60,7 +67,7 @@ export const dummyUsers: User[] = [
       { title: 'The Martian', author: 'Andy Weir' },
       { title: 'Ready Player One', author: 'Ernest Cline' },
     ],
-  }, [0, 1, 2, 4, 5, 8, 9, 10, 13, 15, 16, 20, 22, 23, 31, 33, 34, 38]),
+  }, [0, 1, 2, 4, 5, 8, 9, 10, 13, 15, 16, 20, 22, 23, 31, 33, 34, 38], true),
 
   createUser('Ben', 'ben_and_coffee', {
     'Personal': [
