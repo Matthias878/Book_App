@@ -2,13 +2,15 @@
 import type { Point } from './honeycomb';
 
 /** The parts of a circle, named after the direction they lie in. */
-export type Sector = 'up' | 'right' | 'down' | 'left';
+export type Sector = 'up' | 'right' | 'downRight' | 'down' | 'downLeft' | 'left';
 
 /** The direction of the middle of each sector in degrees, clockwise from the right. */
 export const SECTOR_ANGLES: Record<Sector, number> = {
   up: -90,
   right: 0,
+  downRight: 45,
   down: 90,
+  downLeft: 135,
   left: 180,
 };
 
