@@ -17,6 +17,7 @@ function createUser(name: string, handle: string, books: Record<string, DummyBoo
       id,
       name: library,
       ownerId: handle,
+      ownerName: name,
       editorIds: [],
       shelves: [{
         id,

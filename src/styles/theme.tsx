@@ -1161,7 +1161,6 @@ export const LibrarySelectorDesign = {
   /** Share of the bar for each library, and for the selected one after a few seconds. */
   itemShare: 1 / 3,
   wideShare: 4 / 5,
-  keepIcon: 14,
   /** Takes as long as the libraries next to it need to move aside. */
   chipTransition: {
     transitionProperty: 'width',
@@ -1189,7 +1188,6 @@ export const librarySelectorStyles = StyleSheet.create({
 
   libraryChip: {
     ...centered,
-    flexDirection: 'row',
     height: Sizes.tabHeight - 2 * libraryItemPadding,
     borderRadius: Radius.round,
     paddingHorizontal: Spacing.one,
@@ -1202,14 +1200,6 @@ export const librarySelectorStyles = StyleSheet.create({
 
   libraryName: {
     textAlign: 'center',
-    flexShrink: 1,
-  },
-
-  // As high as the library, so that it is easy to hit.
-  keepButton: {
-    height: '100%',
-    justifyContent: 'center',
-    paddingHorizontal: Spacing.half,
   },
 });
 
@@ -1383,6 +1373,30 @@ export const radialMenuStyles = StyleSheet.create({
     position: 'absolute',
     borderRadius: Radius.round,
     backgroundColor: Colors.text,
+  },
+});
+
+// ============================================================
+// NOTICE
+// ============================================================
+
+export const NoticeDesign = {
+  shownMs: 2500,
+  fadeInMs: 150,
+  fadeOutMs: 1000,
+} as const;
+
+export const noticeStyles = StyleSheet.create({
+  // Fits below the plus button.
+  notice: {
+    ...floatingSurface,
+    position: 'absolute',
+    left: Spacing.four,
+    right: Spacing.four,
+    marginBottom: Spacing.three,
+    padding: Spacing.three,
+    borderRadius: Radius.small,
+    pointerEvents: 'none',
   },
 });
 
