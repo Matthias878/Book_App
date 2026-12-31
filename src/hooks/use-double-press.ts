@@ -2,35 +2,47 @@
 import { useRef } from 'react';
 import type { GestureResponderEvent } from 'react-native';
 
+/** From the start of the first press to the start of the second. */
 const DOUBLE_PRESS_MS = 250;
 
 /**
  * Tells two quick presses from a single one, which therefore takes effect a moment later.
- * With `undoPress`, it takes effect at once, and the second press takes it back.
+ * What takes long can already be prepared in that time with `onWait`.
  */
 export function useDoublePress(
   onPress: () => void,
   onDoublePress: (event: GestureResponderEvent) => void,
-  undoPress?: () => void,
+  onWait?: () => void,
 ) {
   const waiting = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const startedAt = useRef<number>(undefined);
+  const isSecond = useRef(false);
 
-  return (event: GestureResponderEvent) => {
-    const isSecond = waiting.current !== undefined;
+  function handlePressIn() {
+    startedAt.current = Date.now();
+    isSecond.current = waiting.current !== undefined;
     clearTimeout(waiting.current);
     waiting.current = undefined;
+  }
 
-    if (isSecond) {
-      undoPress?.();
+  function handlePress(event: GestureResponderEvent) {
+    // On web, a text only has `onPress`.
+    if (startedAt.current === undefined) handlePressIn();
+
+    const pressedFor = Date.now() - startedAt.current!;
+    startedAt.current = undefined;
+
+    if (isSecond.current) {
       onDoublePress(event);
       return;
     }
 
-    if (undoPress) onPress();
-
     waiting.current = setTimeout(() => {
       waiting.current = undefined;
-      if (!undoPress) onPress();
-    }, DOUBLE_PRESS_MS);
-  };
+      onPress();
+    }, DOUBLE_PRESS_MS - pressedFor);
+    onWait?.();
+  }
+
+  return { onPressIn: handlePressIn, onPress: handlePress };
 }

@@ -9,7 +9,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { createPost, getPosts, sendMark, sendPost, sendReaction } from '@/backend/api';
 import { CenteredText } from '@/components/CenteredText';
 import { FeedFilters } from '@/components/FeedFilters';
-import { PostList } from '@/components/PostCard';
+import { PostList, type PostListHandle } from '@/components/PostCard';
 import { ProfileGestures } from '@/components/ProfileGestures';
 import { ReactionPicker, type ReactionPickerHandle } from '@/components/Reactions';
 import { Sidebar, SidebarSwipe, useSidebar } from '@/components/Sidebar';
@@ -26,7 +26,6 @@ const MENU_LABELS = {
 };
 
 const MENU_PAGES = {
-  tap: '/feed_pages/create_post',
   left: '/feed_pages/scan_friendcode',
   up: '/feed_pages/create_review',
   right: '/feed_pages/add_friend',
@@ -36,12 +35,13 @@ export default function FeedScreen() {
   /** Is null until the posts were loaded for the first time. */
   const [posts, setPosts] = useState<Post[] | null>(null);
   const [hasError, setHasError] = useState(false);
+  const postList = useRef<PostListHandle>(null);
   const reactionPicker = useRef<ReactionPickerHandle>(null);
   /** The finger that holds a post. */
   const finger = useSharedValue({ x: 0, y: 0 });
   const filters = useSidebar();
 
-  // Runs each time the screen is shown, so a new post appears after creating it.
+  // Runs each time the screen is shown, so that activities from other screens appear.
   useFocusEffect(
     useCallback(() => {
       setHasError(false);
@@ -92,6 +92,7 @@ export default function FeedScreen() {
           {posts ? (
             <SidebarSwipe sidebar={filters}>
               <PostList
+                ref={postList}
                 posts={posts}
                 onWrite={handleWrite}
                 onRefresh={handleRefresh}
@@ -109,7 +110,13 @@ export default function FeedScreen() {
         </SafeAreaView>
       </ProfileGestures>
 
-      <RadialMenu labels={MENU_LABELS} onSelect={selection => router.push(MENU_PAGES[selection])} />
+      <RadialMenu
+        labels={MENU_LABELS}
+        onSelect={selection => {
+          if (selection === 'tap') postList.current?.write();
+          else router.push(MENU_PAGES[selection]);
+        }}
+      />
 
       {/* Above the plus menu, as a post below it can be held, too. */}
       <ReactionPicker ref={reactionPicker} finger={finger} onReact={handleReact} />
