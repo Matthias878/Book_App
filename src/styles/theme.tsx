@@ -474,11 +474,6 @@ export const Appstyles = StyleSheet.create({
     fontSize: FontSizes.small,
   },
 
-  longInput: {
-    height: 3 * Sizes.inputHeight,
-    textAlignVertical: 'top',
-  },
-
   button: {
     ...centered,
     height: Sizes.buttonHeight,
@@ -944,7 +939,8 @@ export const likeStyles = StyleSheet.create({
 // SIDEBAR
 // ============================================================
 
-export const sidebarWidth = 280;
+/** Share of the width of the screen. */
+export const sidebarShare = 2 / 3;
 
 export const sidebarStyles = StyleSheet.create({
   // The panel waits next to the screen.
@@ -957,7 +953,7 @@ export const sidebarStyles = StyleSheet.create({
     top: 0,
     bottom: 0,
     right: 0,
-    width: sidebarWidth,
+    width: `${100 * sidebarShare}%`,
     borderWidth: lineWidth,
     borderRightWidth: 0,
     borderColor: Colors.text,
@@ -967,7 +963,7 @@ export const sidebarStyles = StyleSheet.create({
   },
 
   content: {
-    paddingTop: Spacing.three,
+    paddingVertical: Spacing.three,
     paddingHorizontal: Spacing.four,
   },
 

@@ -1,7 +1,7 @@
 // path: src/components/PostCard.tsx
 import { router } from 'expo-router';
 import SendHorizontal from 'lucide-react-native/icons/send-horizontal';
-import { useRef, useState, type ComponentRef, type RefObject } from 'react';
+import { useImperativeHandle, useRef, useState, type ComponentRef, type Ref, type RefObject } from 'react';
 import {
   FlatList,
   Keyboard,
@@ -42,7 +42,13 @@ import { getFeedRows, type FeedRow } from '@/utils/feed-rows';
 import type { Point } from '@/utils/honeycomb';
 import type { PostMark } from '@/utils/post-marks';
 
+export type PostListHandle = {
+  /** Starts a new post at the top of the list. */
+  write: () => void;
+};
+
 type PostListProps = {
+  ref?: Ref<PostListHandle>;
   /** All posts and answers, newest first. */
   posts: Post[];
   /** Without `answerTo`, it is a new post. */
@@ -322,7 +328,16 @@ function Draft({ answered, below, onSend }: DraftProps) {
 // All posts
 // --------------------------------------------------
 
-export function PostList({ posts, onWrite, onRefresh, onMark, onReact, reactionPicker, finger }: PostListProps) {
+export function PostList({
+  ref,
+  posts,
+  onWrite,
+  onRefresh,
+  onMark,
+  onReact,
+  reactionPicker,
+  finger,
+}: PostListProps) {
   const [openIds, setOpenIds] = useState<string[]>([]);
   /** What is being written: an answer, or a new post at the top. */
   const [draft, setDraft] = useState<{ answerTo?: string } | null>(null);
@@ -337,6 +352,13 @@ export function PostList({ posts, onWrite, onRefresh, onMark, onReact, reactionP
   });
 
   const rows = getFeedRows(posts, openIds);
+
+  function write() {
+    listRef.current?.scrollToOffset({ offset: 0 });
+    setDraft({});
+  }
+
+  useImperativeHandle(ref, () => ({ write }));
 
   /** While writing, a tap on a post only closes the keyboard. */
   function closeKeyboard() {
@@ -426,7 +448,7 @@ export function PostList({ posts, onWrite, onRefresh, onMark, onReact, reactionP
           renderScrollComponent={props => (
             <BouncyScrollView
               {...props}
-              onLongPull={side => (side === 'left' ? setDraft({}) : onRefresh())}
+              onLongPull={side => (side === 'left' ? write() : onRefresh())}
               renderPreview={(ready, side) => <PullPreview {...PULLS[side]} ready={ready} />}
             />
           )}
