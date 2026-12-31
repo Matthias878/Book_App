@@ -15,6 +15,7 @@ import { Animated, Easing, Pressable, StyleSheet, Text, View, type ViewProps } f
 import { LIKE } from '@/constants/post';
 import {
   Appstyles,
+  bigLikeNumber,
   bigLikeStart,
   emojiInLine,
   emojiStyle,
@@ -27,14 +28,16 @@ import type { Point } from '@/utils/honeycomb';
 import { getLikeStep } from '@/utils/likes';
 import { USE_NATIVE_DRIVER } from '@/utils/native-driver';
 
-const { sizes, bigSize, numberHeight, pop, stay, land, turn, numberStays } = LikeDesign;
+const { sizes, bigSize, pop, stay, land } = LikeDesign;
+
+const getSize = (likeCount: number) => sizes[getLikeStep(likeCount)];
 
 // --------------------------------------------------
-// Likes next to the number of answers of a post
+// Likes above the number of answers of a post
 // --------------------------------------------------
 
 export type LikesHandle = {
-  /** Adds the like of the user. If there is one already, it is only shown again. Starts at the tap on the screen. */
+  /** Adds the like of the user, if there is none yet, and shows the number of likes next to the tap on the screen. */
   like: (tap: Point) => void;
 };
 
@@ -46,139 +49,64 @@ type LikesProps = {
   onLike: (liked: boolean) => void;
 };
 
-/** Gets larger with the number of likes, which is only shown below it for a moment. */
+/** Gets larger with the number of likes, and is faded without one from the user. */
 export function Likes({ ref, count, liked, onLike }: LikesProps) {
   /** The big 🥰 while it can be seen. A new `id` starts it again. */
   const [flight, setFlight] = useState<{ id: number; isNew: boolean; tap?: Point } | null>(null);
-  const [number, setNumber] = useState<'hidden' | 'still' | 'turning'>('hidden');
 
   /** A new like is only added to the others once it lands there. */
   const landing = liked && !!flight?.isNew;
-  const landedCount = landing ? count - 1 : count;
+  const size = getSize(landing ? count - 1 : count);
 
   /** Without a tap on the post, it starts right at the likes. */
   function like(tap?: Point) {
     setFlight({ id: (flight?.id ?? 0) + 1, isNew: landing || !liked, tap });
-    setNumber('still');
     if (!liked) onLike(true);
   }
 
   useImperativeHandle(ref, () => ({ like }));
 
-  function handleLanded() {
-    setFlight(null);
-    setNumber(landing ? 'turning' : 'still');
-  }
-
   function handlePress() {
     // Otherwise, the second tap of a double tap would take the new like back.
     if (flight) return;
 
-    if (liked) {
-      setNumber('hidden');
-      onLike(false);
-    } else {
-      like();
-    }
+    if (liked) onLike(false);
+    else like();
   }
-
-  const hidesNumber = !flight && number !== 'hidden';
-
-  useEffect(() => {
-    if (!hidesNumber) return;
-
-    const timer = setTimeout(() => setNumber('hidden'), numberStays);
-    return () => clearTimeout(timer);
-  }, [hidesNumber]);
-
-  const size = sizes[getLikeStep(landedCount)];
 
   return (
     <>
-      {landedCount > 0 && (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Likes: ${landedCount}`}
-          accessibilityState={{ selected: liked }}
-          hitSlop={12}
-          onPress={handlePress}
-          style={likeStyles.likes}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Likes: ${count}`}
+        accessibilityState={{ selected: liked }}
+        // Not below, where the number of answers is.
+        hitSlop={{ top: 12, left: 12, right: 12 }}
+        onPress={handlePress}
+        style={likeStyles.likes}
+      >
+        <Text
+          allowFontScaling={false}
+          style={[
+            likeStyles.emoji,
+            emojiStyle(size),
+            emojiInLine(size),
+            (landing || !liked) && likeStyles.notLiked,
+          ]}
         >
-          <Text
-            allowFontScaling={false}
-            style={[
-              likeStyles.emoji,
-              emojiStyle(size),
-              emojiInLine(size),
-              (landing || !liked) && likeStyles.notLiked,
-            ]}
-          >
-            {LIKE}
-          </Text>
-
-          <View style={likeStyles.numberRoom}>
-            {number === 'still' && <LikeNumber>{landedCount}</LikeNumber>}
-            {number === 'turning' && <TurningNumber to={landedCount} />}
-          </View>
-        </Pressable>
-      )}
+          {LIKE}
+        </Text>
+      </Pressable>
 
       {flight && (
         <BigLike
           key={flight.id}
           tap={flight.tap}
-          endSize={sizes[getLikeStep(count)]}
-          onLanded={handleLanded}
+          count={count}
+          onLanded={() => setFlight(null)}
         />
       )}
     </>
-  );
-}
-
-// --------------------------------------------------
-// Number of likes
-// --------------------------------------------------
-
-function LikeNumber({ children }: { children: string | number }) {
-  return (
-    // As the wheels have a fixed height, it can't be scaled.
-    <ThemedText allowFontScaling={false} type="small" themeColor="textSecondary" style={likeStyles.number}>
-      {children}
-    </ThemedText>
-  );
-}
-
-/** Goes up by one: each digit that changes is a wheel that turns up, like in a slot machine. */
-function TurningNumber({ to }: { to: number }) {
-  const [turned] = useState(() => new Animated.Value(0));
-
-  useEffect(() => {
-    const animation = Animated.timing(turned, {
-      toValue: 1,
-      duration: turn,
-      easing: Easing.inOut(Easing.quad),
-      useNativeDriver: USE_NATIVE_DRIVER,
-    });
-
-    animation.start();
-    return () => animation.stop();
-  }, [turned]);
-
-  const digits = [...String(to)];
-  const digitsBefore = String(to - 1).padStart(digits.length);
-  const translateY = turned.interpolate({ inputRange: [0, 1], outputRange: [0, -numberHeight] });
-
-  return (
-    <View style={likeStyles.wheels}>
-      {digits.map((digit, index) => (digit === digitsBefore[index] ? (
-        <LikeNumber key={index}>{digit}</LikeNumber>
-      ) : (
-        <Animated.View key={index} style={{ transform: [{ translateY }] }}>
-          <LikeNumber>{digitsBefore[index]}</LikeNumber>
-          <LikeNumber>{digit}</LikeNumber>
-        </Animated.View>
-      )))}
-    </View>
   );
 }
 
@@ -206,16 +134,19 @@ export function LikeRow({ style, onLayout, onFocusCapture, children }: ViewProps
 }
 
 type BigLikeProps = {
-  /** The size of the likes it lands on. */
-  endSize: number;
+  tap?: Point;
+  /** The likes it lands on. Their number is shown next to a tap. */
+  count: number;
   onLanded: () => void;
 };
 
+/** Both ends of the way of the big 🥰 on a post that is this wide. */
+type Way = { start: Point; end: Point; width: number };
+
 /** Pops up where the post was tapped, then shrinks and lands exactly on the likes. */
-function BigLike({ tap, ...props }: BigLikeProps & { tap?: Point }) {
+function BigLike({ tap, count, onLanded }: BigLikeProps) {
   const postRef = useRef<ComponentRef<typeof View>>(null);
-  /** Both ends of its way on the post. */
-  const [way, setWay] = useState<{ start: Point; end: Point } | null>(null);
+  const [way, setWay] = useState<Way | null>(null);
   const liftRow = use(LiftRow);
 
   useEffect(() => {
@@ -229,18 +160,25 @@ function BigLike({ tap, ...props }: BigLikeProps & { tap?: Point }) {
       const start = bigLikeStart(tap ? { x: tap.x - left, y: tap.y - top } : end, width);
 
       // The post may change on the way.
-      setWay(way => way ?? { start, end });
+      setWay(way => way ?? { start, end, width });
     });
   }
 
   return (
     <View ref={postRef} onLayout={findWay} style={[StyleSheet.absoluteFill, Appstyles.noTouches]}>
-      {way && <FlyingLike {...props} {...way} />}
+      {way && <FlyingLike {...way} endSize={getSize(count)} number={tap && count} onLanded={onLanded} />}
     </View>
   );
 }
 
-function FlyingLike({ endSize, onLanded, start, end }: BigLikeProps & { start: Point; end: Point }) {
+type FlyingLikeProps = Way & {
+  endSize: number;
+  number?: number;
+  onLanded: () => void;
+};
+
+/** The number stays where it is and fades out once the 🥰 flies away. */
+function FlyingLike({ start, end, width, endSize, number, onLanded }: FlyingLikeProps) {
   const [popped] = useState(() => new Animated.Value(0));
   const [landed] = useState(() => new Animated.Value(0));
   const handleLanded = useEffectEvent(onLanded);
@@ -273,23 +211,39 @@ function FlyingLike({ endSize, onLanded, start, end }: BigLikeProps & { start: P
   const change = (from: number, to: number) => landed.interpolate({ inputRange: [0, 1], outputRange: [from, to] });
 
   return (
-    <Animated.Text
-      allowFontScaling={false}
-      style={[
-        likeStyles.emoji,
-        likeStyles.bigLike,
-        {
-          left: start.x,
-          top: start.y,
-          transform: [
-            { translateX: change(0, end.x - start.x) },
-            { translateY: change(0, end.y - start.y) },
-            { scale: Animated.multiply(popped, change(1, endSize / bigSize)) },
-          ],
-        },
-      ]}
-    >
-      {LIKE}
-    </Animated.Text>
+    <>
+      <Animated.Text
+        allowFontScaling={false}
+        style={[
+          likeStyles.emoji,
+          likeStyles.bigLike,
+          {
+            left: start.x,
+            top: start.y,
+            transform: [
+              { translateX: change(0, end.x - start.x) },
+              { translateY: change(0, end.y - start.y) },
+              { scale: Animated.multiply(popped, change(1, endSize / bigSize)) },
+            ],
+          },
+        ]}
+      >
+        {LIKE}
+      </Animated.Text>
+
+      {number !== undefined && (
+        <Animated.View
+          style={[
+            likeStyles.numberRoom,
+            bigLikeNumber(start, width),
+            { opacity: change(1, 0), transform: [{ scale: popped }] },
+          ]}
+        >
+          <ThemedText allowFontScaling={false} style={likeStyles.number}>
+            {number}
+          </ThemedText>
+        </Animated.View>
+      )}
+    </>
   );
 }

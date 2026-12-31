@@ -6,6 +6,8 @@ export const EXAMPLE_POST = {
   createdAt: '2026-12-24T10:00:00.000Z',
   likeCount: 0,
   liked: false,
+  hiddenCount: 0,
+  hidden: false,
   reactions: {},
   ownReactions: [],
 };

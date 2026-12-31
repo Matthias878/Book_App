@@ -6,25 +6,29 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSharedValue } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { createPost, getPosts, sendLike, sendPost, sendReaction } from '@/backend/api';
+import { createPost, getPosts, sendMark, sendPost, sendReaction } from '@/backend/api';
 import { CenteredText } from '@/components/CenteredText';
+import { FeedFilters } from '@/components/FeedFilters';
 import { PostList } from '@/components/PostCard';
 import { ProfileGestures } from '@/components/ProfileGestures';
 import { ReactionPicker, type ReactionPickerHandle } from '@/components/Reactions';
+import { Sidebar, SidebarSwipe, useSidebar } from '@/components/Sidebar';
 import { RadialMenu } from '@/components/UI/radial_menu';
 import type { Post } from '@/constants/post';
 import { Appstyles as styles } from '@/styles/theme';
-import { changeLike } from '@/utils/likes';
+import { changeMark, type PostMark } from '@/utils/post-marks';
 import { changeReaction } from '@/utils/reactions';
 
 const MENU_LABELS = {
   left: 'Scan\nfriendcode',
+  up: 'Write\nreview',
   right: 'Add friend\nvia handle',
 };
 
 const MENU_PAGES = {
   tap: '/feed_pages/create_post',
   left: '/feed_pages/scan_friendcode',
+  up: '/feed_pages/create_review',
   right: '/feed_pages/add_friend',
 } as const;
 
@@ -35,6 +39,7 @@ export default function FeedScreen() {
   const reactionPicker = useRef<ReactionPickerHandle>(null);
   /** The finger that holds a post. */
   const finger = useSharedValue({ x: 0, y: 0 });
+  const filters = useSidebar();
 
   // Runs each time the screen is shown, so a new post appears after creating it.
   useFocusEffect(
@@ -50,20 +55,26 @@ export default function FeedScreen() {
     setPosts(posts => posts && change(posts));
   }
 
-  function handleAnswer(text: string, answerTo: string) {
-    const answer = createPost(text, answerTo);
+  function handleRefresh() {
+    getPosts()
+      .then(setPosts)
+      .catch(() => Alert.alert('Could not load posts'));
+  }
+
+  function handleWrite(text: string, answerTo?: string) {
+    const post = createPost(text, answerTo);
 
     // Shown at once, because sending takes a moment. If it fails, it is taken back, like everything below.
-    changePosts(posts => [answer, ...posts]);
-    sendPost(answer).catch(() => {
-      changePosts(posts => posts.filter(post => post.id !== answer.id));
-      Alert.alert('Could not send your answer', text);
+    changePosts(posts => [post, ...posts]);
+    sendPost(post).catch(() => {
+      changePosts(posts => posts.filter(({ id }) => id !== post.id));
+      Alert.alert(`Could not send your ${answerTo ? 'answer' : 'post'}`, text);
     });
   }
 
-  function handleLike(id: string, liked: boolean) {
-    changePosts(posts => changeLike(posts, id, liked));
-    sendLike(id, liked).catch(() => changePosts(posts => changeLike(posts, id, !liked)));
+  function handleMark(id: string, mark: PostMark, marked: boolean) {
+    changePosts(posts => changeMark(posts, id, mark, marked));
+    sendMark(id, mark, marked).catch(() => changePosts(posts => changeMark(posts, id, mark, !marked)));
   }
 
   function handleReact(id: string, emoji: string) {
@@ -79,14 +90,17 @@ export default function FeedScreen() {
       <ProfileGestures>
         <SafeAreaView style={styles.fill} edges={['top']}>
           {posts ? (
-            <PostList
-              posts={posts}
-              onAnswer={handleAnswer}
-              onLike={handleLike}
-              onReact={handleReact}
-              reactionPicker={reactionPicker}
-              finger={finger}
-            />
+            <SidebarSwipe sidebar={filters}>
+              <PostList
+                posts={posts}
+                onWrite={handleWrite}
+                onRefresh={handleRefresh}
+                onMark={handleMark}
+                onReact={handleReact}
+                reactionPicker={reactionPicker}
+                finger={finger}
+              />
+            </SidebarSwipe>
           ) : (
             <CenteredText type="small" themeColor="textSecondary">
               {hasError ? 'Could not load posts' : 'Loading...'}
@@ -99,6 +113,10 @@ export default function FeedScreen() {
 
       {/* Above the plus menu, as a post below it can be held, too. */}
       <ReactionPicker ref={reactionPicker} finger={finger} onReact={handleReact} />
+
+      <Sidebar sidebar={filters}>
+        <FeedFilters />
+      </Sidebar>
     </GestureHandlerRootView>
   );
 }

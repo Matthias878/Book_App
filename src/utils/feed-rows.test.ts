@@ -14,8 +14,8 @@ const POSTS = [
 ].map(post => ({ ...EXAMPLE_POST, ...post }));
 
 /** Each row as `id`, or as `id>answered id`. */
-function show(openIds: string[]) {
-  return getFeedRows(POSTS, openIds).map(({ post, answered }) => (
+function show(openIds: string[], posts = POSTS) {
+  return getFeedRows(posts, openIds).map(({ post, answered }) => (
     answered ? `${post.id}>${answered.id}` : post.id
   ));
 }
@@ -35,4 +35,10 @@ test('answers to answers are counted too', () => {
     getFeedRows(POSTS, ['1', '2']).map(row => row.answerCount),
     [0, 2, 1, 0],
   );
+});
+
+test('a hidden post is gone together with its answers', () => {
+  const posts = POSTS.map(post => ({ ...post, hidden: post.id === '2' }));
+  assert.deepEqual(show(['1', '2'], posts), ['4', '1']);
+  assert.deepEqual(getFeedRows(posts, []).map(row => row.answerCount), [0, 0]);
 });

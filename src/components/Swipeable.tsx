@@ -8,15 +8,25 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { ProfileGesture } from '@/components/ProfileGestures';
 
 // How far the finger moves before the content follows it.
-const START = 10;
+export const SWIPE_START = 10;
 // Letting go counts as a swipe after this share of the width, or at this speed in points per second.
 const SWIPE_SHARE = 1 / 3;
 const SWIPE_SPEED = 500;
 // Starts fast, so that the content goes on at about the speed of the finger.
-const SLIDE = { duration: 150, easing: Easing.out(Easing.quad) };
+export const SLIDE = { duration: 150, easing: Easing.out(Easing.quad) };
 
-/** The swipe around this one, which waits for it. */
-const OuterSwipe = createContext<PanGesture | undefined>(undefined);
+/** The swipes around this place. Whatever can be moved sideways in it has to `block` them, so that they wait for it. */
+export const OuterSwipes = createContext<PanGesture[]>([]);
+
+type SwipeEnd = { translationX: number; velocityX: number; canceled: boolean };
+
+/** Whether something this wide was swiped far or fast enough when the finger let go. */
+export function isSwipe({ translationX, velocityX, canceled }: SwipeEnd, width: number) {
+  'worklet';
+  const far = Math.abs(translationX) > width * SWIPE_SHARE;
+  const fast = Math.abs(velocityX) > SWIPE_SPEED && velocityX * translationX > 0;
+  return !canceled && (far || fast);
+}
 
 type SwipeableProps = {
   /** Called once the content was swiped out on this side. Without it, the content can't be moved there. */
@@ -43,25 +53,25 @@ export function Swipeable({ onSwipeLeft, onSwipeRight, ready = false, width: own
     countSwipe();
   }
 
+  const outerSwipes = use(OuterSwipes);
   const canLeft = !!onSwipeLeft;
   const canRight = !!onSwipeRight;
 
   const pan = usePanGesture({
     enabled: canLeft || canRight,
-    block: use(OuterSwipe),
+    block: outerSwipes,
     simultaneousWith: profileGesture,
-    activeOffsetX: canLeft && canRight ? [-START, START] : canLeft ? -START : START,
-    failOffsetX: canLeft && canRight ? undefined : canLeft ? START : -START,
-    failOffsetY: [-START, START],
+    activeOffsetX: canLeft && canRight ? [-SWIPE_START, SWIPE_START] : canLeft ? -SWIPE_START : SWIPE_START,
+    failOffsetX: canLeft && canRight ? undefined : canLeft ? SWIPE_START : -SWIPE_START,
+    failOffsetY: [-SWIPE_START, SWIPE_START],
     onUpdate: ({ changeX }) => {
       x.set(clamp(x.get() + changeX, canLeft ? -width : 0, canRight ? width : 0));
     },
-    onDeactivate: ({ translationX, velocityX, canceled }) => {
-      const far = Math.abs(translationX) > width * SWIPE_SHARE;
-      const fast = Math.abs(velocityX) > SWIPE_SPEED && velocityX * translationX > 0;
+    onDeactivate: event => {
+      const { translationX } = event;
       const onSwipe = translationX > 0 ? onSwipeRight : onSwipeLeft;
 
-      if (canceled || profileOpened?.get() || !(far || fast) || !onSwipe) {
+      if (profileOpened?.get() || !isSwipe(event, width) || !onSwipe) {
         x.set(withTiming(0, SLIDE));
         return;
       }
@@ -84,12 +94,12 @@ export function Swipeable({ onSwipeLeft, onSwipeRight, ready = false, width: own
   const moved = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }] }));
 
   return (
-    <OuterSwipe value={pan}>
+    <OuterSwipes value={[...outerSwipes, pan]}>
       <GestureDetector gesture={pan}>
         <Animated.View style={[style, moved]}>
           {children}
         </Animated.View>
       </GestureDetector>
-    </OuterSwipe>
+    </OuterSwipes>
   );
 }

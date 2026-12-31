@@ -771,11 +771,19 @@ export const feedStyles = StyleSheet.create({
     flexShrink: 1,
   },
 
+  // The room for the button, around the line.
   postEnd: {
-    justifyContent: 'center',
+    ...centered,
+    height: lineWidth + 2 * postButtonHalf,
     marginTop: -postButtonHalf,
-    paddingVertical: postButtonHalf,
     pointerEvents: 'box-none',
+  },
+
+  postLine: {
+    position: 'absolute',
+    bottom: postButtonHalf,
+    left: 0,
+    right: 0,
   },
 
   nestedLine: {
@@ -785,8 +793,6 @@ export const feedStyles = StyleSheet.create({
   postButton: {
     ...centered,
     ...square(postButtonSize),
-    position: 'absolute',
-    alignSelf: 'center',
     borderRadius: Radius.round,
     backgroundColor: Colors.backgroundShifted,
   },
@@ -825,14 +831,11 @@ export const LikeDesign = {
   /** One for each step in src/utils/likes.ts. */
   sizes: [12, 14, 16, 18, 20, 22, 24],
   bigSize: 56,
-  numberHeight: themedTextStyles.small.lineHeight,
 
   // Milliseconds
   pop: 220,
-  stay: 200,
+  stay: 400,
   land: 200,
-  turn: 600,
-  numberStays: 2500,
 } as const;
 
 export function emojiStyle(size: number) {
@@ -840,14 +843,14 @@ export function emojiStyle(size: number) {
   return { ...square(space), fontSize: size, lineHeight: space };
 }
 
-/** The likes are next to the number of answers, in the first line of the post. */
+/** The likes are above the number of answers, in the first line of the post. */
 const likesHeight = themedTextStyles.default.lineHeight;
 const likesRight = Spacing.three;
 
 /** As wide as the largest emoji, so that the likes of all posts are exactly below each other. */
 const likesWidth = emojiStyle(Math.max(...LikeDesign.sizes)).width;
 
-/** Makes an emoji as high as the line for the layout, no matter how large it is. So the number is always in the next one. */
+/** Makes an emoji as high as the line for the layout, no matter how large it is. So its middle is always in the same place. */
 export function emojiInLine(size: number) {
   return { marginVertical: (likesHeight - emojiStyle(size).height) / 2 };
 }
@@ -870,6 +873,16 @@ export function bigLikeStart(tap: { x: number; y: number }, postWidth: number) {
   };
 }
 
+/** The number of likes is next to the big 🥰, on the side with more room. */
+export function bigLikeNumber({ x, y }: { x: number; y: number }, postWidth: number) {
+  const distance = bigLikeHalf + Spacing.one;
+
+  return {
+    top: y - themedTextStyles.subtitle.lineHeight / 2,
+    ...(x < postWidth / 2 ? { left: x + distance } : { right: postWidth - x + distance }),
+  };
+}
+
 export const likeStyles = StyleSheet.create({
   likes: {
     alignItems: 'center',
@@ -880,26 +893,21 @@ export const likeStyles = StyleSheet.create({
   },
 
   // Keeps the room for the likes free.
-  nextToLikes: {
-    marginRight: likesWidth + Spacing.one,
+  belowLikes: {
+    minWidth: likesWidth,
+    marginTop: likesHeight,
+    textAlign: 'center',
   },
 
-  // May be wider than the emoji above it.
+  // Hides the text of the post behind the number, so that it can be read.
   numberRoom: {
-    marginHorizontal: -likesRight,
+    position: 'absolute',
+    paddingHorizontal: Spacing.one,
+    borderRadius: Radius.small,
+    backgroundColor: Colors.background,
   },
 
-  // All digits are equally wide, so nothing moves aside while one of them turns.
-  number: {
-    fontVariant: ['tabular-nums'],
-  },
-
-  // Only one digit of a wheel can be seen.
-  wheels: {
-    flexDirection: 'row',
-    height: LikeDesign.numberHeight,
-    overflow: 'hidden',
-  },
+  number: themedTextStyles.subtitle,
 
   emoji: {
     textAlign: 'center',
@@ -920,6 +928,43 @@ export const likeStyles = StyleSheet.create({
   // Above the rows next to it.
   liftedRow: {
     zIndex: 1,
+  },
+});
+
+// ============================================================
+// SIDEBAR
+// ============================================================
+
+export const sidebarWidth = 280;
+
+export const sidebarStyles = StyleSheet.create({
+  // The panel waits next to the screen.
+  layer: {
+    overflow: 'hidden',
+  },
+
+  panel: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    right: 0,
+    width: sidebarWidth,
+    borderWidth: lineWidth,
+    borderRightWidth: 0,
+    borderColor: Colors.text,
+    borderTopLeftRadius: Radius.large,
+    borderBottomLeftRadius: Radius.large,
+    backgroundColor: Colors.background,
+  },
+
+  content: {
+    paddingTop: Spacing.three,
+    paddingHorizontal: Spacing.four,
+  },
+
+  check: {
+    ...row,
+    minHeight: Sizes.buttonHeight,
   },
 });
 
