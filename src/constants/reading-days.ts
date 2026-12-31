@@ -11,9 +11,11 @@ export function setReadingDays(days: Date[]) {
   store.set(days);
 }
 
-/** Adds the days that are not known yet. */
+/** Adds the days that are not known yet, and returns them. */
 export function addReadingDays(days: Date[]) {
   const known = new Set(store.get().map(day => day.toDateString()));
   const added = days.filter(day => !known.has(day.toDateString()));
   if (added.length) store.set([...store.get(), ...added]);
+
+  return added;
 }

@@ -1,9 +1,9 @@
 // path: src/app/_layout.tsx
 import { useFonts } from 'expo-font';
-import { DarkTheme, router, Stack, ThemeProvider, usePathname } from 'expo-router';
+import { DarkTheme, router, Stack, ThemeProvider, useGlobalSearchParams, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { View } from 'react-native';
 
 import { ReadingMode } from '@/components/ReadingMode';
@@ -20,13 +20,27 @@ export default function RootLayout() {
   const { phase, handleInteraction, start, end } = useReadingMode(pathname);
   const reading = phase === 'on';
 
-  // A quick tilt opens the feed, the next one returns to the screen before it. It also closes the profile.
+  const { handle } = useGlobalSearchParams<{ handle?: string }>();
+  const onProfile = pathname === '/profile_screen';
+  const onOwnProfile = onProfile && !handle;
+
+  /** The own profile is opened from the feed or from the libraries. */
+  const lastWasFeed = useRef(false);
+
+  useEffect(() => {
+    if (pathname === '/feed_screen') lastWasFeed.current = true;
+    if (pathname === '/library_screen') lastWasFeed.current = false;
+  }, [pathname]);
+
+  // A quick tilt opens the feed, the next one returns to the screen before it. It also closes the profile of someone
+  // else. From the own one, it goes on to the side it was not opened from.
   useTilt(() => {
     handleInteraction();
 
-    if (pathname === '/feed_screen' || pathname === '/profile_screen') router.back();
+    if (onOwnProfile && !lastWasFeed.current) router.replace('/feed_screen');
     // These pages are opened from the feed or the profile, so both are closed.
-    else if (pathname.startsWith('/feed_pages/') || pathname.startsWith('/profile_pages/')) router.dismiss(2);
+    else if (onOwnProfile || pathname.startsWith('/feed_pages/') || pathname.startsWith('/profile_pages/')) router.dismiss(2);
+    else if (onProfile || pathname === '/feed_screen') router.back();
     else router.push('/feed_screen');
   }, !reading && pathname !== '/'); // Not during the greeting.
 

@@ -3,6 +3,7 @@ import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { AppState, Keyboard } from 'react-native';
 
+import { publishActivity } from '@/backend/api';
 import { addReadingDays } from '@/constants/reading-days';
 import { useBackButton } from '@/hooks/use-back-button';
 
@@ -77,7 +78,8 @@ export function useReadingMode(pathname: string) {
     /** Once the screen is dark. */
     start: () => {
       setPhase('on');
-      addReadingDays([new Date()]);
+      // The mode also starts whenever the phone is just put down, so it is only published once a day.
+      if (addReadingDays([new Date()]).length) publishActivity('has put the phone down to read');
     },
     end: () => setPhase('off'),
   };
