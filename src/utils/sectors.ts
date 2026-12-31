@@ -30,11 +30,20 @@ export function getClosestSector<S extends Sector>(sectors: S[], { x, y }: Point
   return sectors.reduce((closest, sector) => (distanceTo(sector) < distanceTo(closest) ? sector : closest));
 }
 
-/** The outline of a sector between two radii as an SVG path. It reaches `halfSpan` degrees to both sides. */
-export function getSectorPath(sector: Sector, halfSpan: number, innerRadius: number, outerRadius: number) {
-  const start = SECTOR_ANGLES[sector] - halfSpan;
-  const end = SECTOR_ANGLES[sector] + halfSpan;
+/** The first and the last direction of a sector in degrees. It reaches halfway to the ones next to it. */
+export type Span = { start: number; end: number };
 
+export function getSectorSpan<S extends Sector>(sectors: S[], sector: S): Span {
+  const middle = SECTOR_ANGLES[sector];
+  const others = sectors.filter(other => other !== sector).map(other => SECTOR_ANGLES[other]);
+  const clockwise = Math.min(...others.map(other => (other - middle + 360) % 360));
+  const counterclockwise = Math.min(...others.map(other => (middle - other + 360) % 360));
+
+  return { start: middle - counterclockwise / 2, end: middle + clockwise / 2 };
+}
+
+/** The outline of a sector between two radii as an SVG path. */
+export function getSectorPath({ start, end }: Span, innerRadius: number, outerRadius: number) {
   const outerStart = getPointAt(start, outerRadius);
   const outerEnd = getPointAt(end, outerRadius);
   const innerEnd = getPointAt(end, innerRadius);

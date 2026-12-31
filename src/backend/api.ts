@@ -17,8 +17,8 @@ import {
 } from '../constants/account.ts';
 import { isWrittenBy } from '../constants/work.ts';
 import { createId } from '../utils/create-id.ts';
-import { changeLike } from '../utils/likes.ts';
 import { fromDayKey, toDayKey } from '../utils/month.ts';
+import { changeMark, type PostMark } from '../utils/post-marks.ts';
 import { changeReaction } from '../utils/reactions.ts';
 import { splitWords } from '../utils/words.ts';
 import { dummyPosts } from './dummy-posts.ts';
@@ -239,7 +239,7 @@ export async function findWorks(texts: string[], isbns: string[]): Promise<Catal
 
 let posts = dummyPosts;
 
-/** Returns all posts and answers, newest first. */
+/** Returns all posts and answers, newest first, also those the user has hidden. */
 export async function getPosts(): Promise<Post[]> {
   await wait();
   return posts;
@@ -260,6 +260,8 @@ export function createPost(text: string, answerTo?: string): Post {
     answerTo,
     likeCount: 0,
     liked: false,
+    hiddenCount: 0,
+    hidden: false,
     reactions: {},
     ownReactions: [],
   };
@@ -270,10 +272,10 @@ export async function sendPost(post: Post): Promise<void> {
   posts = [post, ...posts];
 }
 
-/** Likes a post for the user, or takes the like back. */
-export async function sendLike(id: string, liked: boolean): Promise<void> {
+/** Likes or hides a post for the user, or takes it back. */
+export async function sendMark(id: string, mark: PostMark, marked: boolean): Promise<void> {
   await wait();
-  posts = changeLike(posts, id, liked);
+  posts = changeMark(posts, id, mark, marked);
 }
 
 /** Reacts to a post for the user, or takes the reaction with this emoji back. */

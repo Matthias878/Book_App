@@ -4,6 +4,7 @@ import ChevronLeft from 'lucide-react-native/icons/chevron-left';
 import ChevronRight from 'lucide-react-native/icons/chevron-right';
 import Ellipsis from 'lucide-react-native/icons/ellipsis';
 import {
+  use,
   useEffect,
   useImperativeHandle,
   useRef,
@@ -22,6 +23,7 @@ import {
   type StyleProp,
   type TextStyle,
 } from 'react-native';
+import { GestureDetector, useNativeGesture } from 'react-native-gesture-handler';
 import Animated, {
   clamp,
   Easing,
@@ -44,6 +46,7 @@ import Svg, { Circle, Polygon } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { SearchGrid } from '@/components/SearchGrid';
+import { OuterSwipes } from '@/components/Swipeable';
 import { REACTIONS, type Post } from '@/constants/post';
 import { useBackButton } from '@/hooks/use-back-button';
 import {
@@ -105,6 +108,8 @@ export function Reactions({ post, onReact }: ReactionsProps) {
   const scroll = useRef({ x: 0, width: 0, contentWidth: 0 });
   const [moreLeft, setMoreLeft] = useState(false);
   const [moreRight, setMoreRight] = useState(false);
+  // While there are more, moving them sideways doesn't swipe the post.
+  const scrolling = useNativeGesture({ enabled: moreLeft || moreRight, block: use(OuterSwipes) });
 
   function handleScroll(changed: Partial<typeof scroll.current>) {
     const { x, width, contentWidth } = Object.assign(scroll.current, changed);
@@ -115,44 +120,46 @@ export function Reactions({ post, onReact }: ReactionsProps) {
 
   return (
     <View style={reactionStyles.room}>
-      <ScrollView
-        ref={scrollRef}
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-        onLayout={({ nativeEvent }) => handleScroll({ width: nativeEvent.layout.width })}
-        onContentSizeChange={contentWidth => handleScroll({ contentWidth })}
-        onScroll={({ nativeEvent }) => handleScroll({ x: nativeEvent.contentOffset.x })}
-        scrollEventThrottle={16}
-        style={reactionStyles.reactions}
-        contentContainerStyle={reactionStyles.reactionsContent}
-      >
-        {sortReactions(post).map(([emoji, count]) => {
-          const own = post.ownReactions.includes(emoji);
+      <GestureDetector gesture={scrolling}>
+        <ScrollView
+          ref={scrollRef}
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          onLayout={({ nativeEvent }) => handleScroll({ width: nativeEvent.layout.width })}
+          onContentSizeChange={contentWidth => handleScroll({ contentWidth })}
+          onScroll={({ nativeEvent }) => handleScroll({ x: nativeEvent.contentOffset.x })}
+          scrollEventThrottle={16}
+          style={reactionStyles.reactions}
+          contentContainerStyle={reactionStyles.reactionsContent}
+        >
+          {sortReactions(post).map(([emoji, count]) => {
+            const own = post.ownReactions.includes(emoji);
 
-          return (
-            <Animated.View key={emoji} layout={LinearTransition.duration(fade)}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`${emoji}: ${count}`}
-                accessibilityState={{ selected: own }}
-                onPress={() => onReact(emoji)}
-                style={reactionStyles.reaction}
-              >
-                <Emoji style={[reactionStyles.emoji, !own && likeStyles.notLiked]}>{emoji}</Emoji>
-
-                <ThemedText
-                  allowFontScaling={false}
-                  type="small"
-                  themeColor={own ? 'text' : 'textSecondary'}
+            return (
+              <Animated.View key={emoji} layout={LinearTransition.duration(fade)}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`${emoji}: ${count}`}
+                  accessibilityState={{ selected: own }}
+                  onPress={() => onReact(emoji)}
+                  style={reactionStyles.reaction}
                 >
-                  {count}
-                </ThemedText>
-              </Pressable>
-            </Animated.View>
-          );
-        })}
-      </ScrollView>
+                  <Emoji style={[reactionStyles.emoji, !own && likeStyles.notLiked]}>{emoji}</Emoji>
+
+                  <ThemedText
+                    allowFontScaling={false}
+                    type="small"
+                    themeColor={own ? 'text' : 'textSecondary'}
+                  >
+                    {count}
+                  </ThemedText>
+                </Pressable>
+              </Animated.View>
+            );
+          })}
+        </ScrollView>
+      </GestureDetector>
 
       {moreLeft && (
         <Pressable

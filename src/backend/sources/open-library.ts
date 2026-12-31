@@ -3,6 +3,7 @@
 import type { Edition, Work } from '@/constants/work';
 import type { BookSource } from '@/backend/sources';
 import { UNKNOWN_AUTHOR } from '../../constants/work.ts';
+import { toFormat } from '../../utils/book-format.ts';
 import { findTranslatedTitles } from '../../utils/find-translated-titles.ts';
 import { isIsbnShaped, normalizeIsbn, toBothIsbns } from '../../utils/isbn-from-text.ts';
 import { toLanguageCode } from '../../utils/language-code.ts';
@@ -42,13 +43,6 @@ async function load<Answer>(path: string, signal?: AbortSignal): Promise<Answer>
 
 /** Turns "/works/OL27448W" into "OL27448W". */
 const getId = (key: string) => key.slice(key.lastIndexOf('/') + 1);
-
-function toFormat(text = ''): Edition['format'] {
-  if (/audio|\bcd\b/i.test(text)) return 'audiobook';
-  if (/e-?book|kindle|electronic/i.test(text)) return 'ebook';
-  if (/hard/i.test(text)) return 'hardcover';
-  if (/paper|soft/i.test(text)) return 'paperback';
-}
 
 /** Is only known if there is exactly one. */
 function getLanguage(languages: string[] = []) {

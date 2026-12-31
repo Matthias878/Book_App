@@ -21,7 +21,7 @@ export async function searchCatalogue(text: string): Promise<{ books: NewBook[];
 }
 
 /** Finds the entries of the catalogue that could be the same books. */
-function findKnown(entries: CatalogueEntry[]) {
+export function findKnown(entries: CatalogueEntry[]) {
   const texts = entries.flatMap(({ work }) => (
     [work.originalTitle, ...Object.values(work.translatedTitles)].flatMap(title => (
       getLastNames(work).map(name => `${title} ${name}`)

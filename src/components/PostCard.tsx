@@ -1,7 +1,7 @@
 // path: src/components/PostCard.tsx
 import { router } from 'expo-router';
 import SendHorizontal from 'lucide-react-native/icons/send-horizontal';
-import { useRef, useState, type ComponentRef, type ReactNode, type RefObject } from 'react';
+import { useRef, useState, type ComponentRef, type RefObject } from 'react';
 import {
   FlatList,
   Keyboard,
@@ -19,7 +19,9 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { BouncyScrollView } from '@/components/BouncyScrollView';
 import { LikeRow, Likes, type LikesHandle } from '@/components/Likes';
+import { PullPreview } from '@/components/PullPreview';
 import { Reactions, type ReactionPickerHandle } from '@/components/Reactions';
+import { Swipeable } from '@/components/Swipeable';
 import { QuillIcon } from '@/components/UI/quill_icon';
 import { MAX_POST_LENGTH, type Post } from '@/constants/post';
 import { useDoublePress } from '@/hooks/use-double-press';
@@ -38,12 +40,15 @@ import {
 } from '@/styles/theme';
 import { getFeedRows, type FeedRow } from '@/utils/feed-rows';
 import type { Point } from '@/utils/honeycomb';
+import type { PostMark } from '@/utils/post-marks';
 
 type PostListProps = {
   /** All posts and answers, newest first. */
   posts: Post[];
-  onAnswer: (text: string, answerTo: string) => void;
-  onLike: (id: string, liked: boolean) => void;
+  /** Without `answerTo`, it is a new post. */
+  onWrite: (text: string, answerTo?: string) => void;
+  onRefresh: () => void;
+  onMark: (id: string, mark: PostMark, marked: boolean) => void;
   /** Adds a reaction of the user, or takes it back if there already is one with this emoji. */
   onReact: (id: string, emoji: string) => void;
   /** Opens when a post is held. */
@@ -61,16 +66,16 @@ function getKind(answered?: Post): Kind {
   return answered.answerTo ? 'nested' : 'answer';
 }
 
-type PostEndProps = {
-  /** What follows below the line, if anything. */
-  below?: Kind;
-  children?: ReactNode;
-};
+/** What a long pull at the top does, by the side on which it started. */
+const PULLS = {
+  left: { icon: 'feather', name: 'New post', action: 'write' },
+  right: { icon: 'refresh-cw', name: 'Latest posts', action: 'refresh' },
+} as const;
 
-/** The line below a post, with a button on it. */
-function PostEnd({ below, children }: PostEndProps) {
+/** The line below a post. Bends around what follows below, if anything. */
+function PostLine({ below }: { below?: Kind }) {
   return (
-    <View style={feedStyles.postEnd}>
+    <View style={feedStyles.postLine}>
       {below === 'answer' || below === 'nested' ? (
         <View style={below === 'nested' && feedStyles.nestedLine}>
           <Line themeColor="textSecondary" bend="none" />
@@ -78,8 +83,6 @@ function PostEnd({ below, children }: PostEndProps) {
       ) : (
         <Line bend={below === 'post' ? 'both' : 'up'} />
       )}
-
-      {children}
     </View>
   );
 }
@@ -100,13 +103,12 @@ function Quote({ text, style }: { text: string; style?: StyleProp<TextStyle> }) 
 type PostCardProps = FeedRow & {
   /** What follows below. */
   below?: Kind;
-  onToggle: () => void;
-  /** Is missing while the answer is being written. */
-  onAnswer?: () => void;
-  onLike: (liked: boolean) => void;
-  onReact: (emoji: string) => void;
-  onOpenAuthor: () => void;
-} & Pick<PostListProps, 'reactionPicker' | 'finger'>;
+  /** While its answer is being written, the post can't be answered again or hidden. */
+  answering: boolean;
+  onOpenChange: (id: string, open: boolean) => void;
+  onAnswer: (id: string) => void;
+  onOpenAuthor: (handle?: string) => void;
+} & Pick<PostListProps, 'onMark' | 'onReact' | 'reactionPicker' | 'finger'>;
 
 function PostCard({
   post,
@@ -114,18 +116,27 @@ function PostCard({
   answerCount,
   open,
   below,
-  onToggle,
+  answering,
+  onOpenChange,
   onAnswer,
-  onLike,
-  onReact,
   onOpenAuthor,
+  onMark,
+  onReact,
   reactionPicker,
   finger,
 }: PostCardProps) {
   const likesRef = useRef<LikesHandle>(null);
-  const press = useDoublePress(onToggle, ({ nativeEvent: { pageX, pageY } }) => {
-    likesRef.current?.like({ x: pageX, y: pageY });
-  });
+  /** Whether it was open before the last press. */
+  const wasOpen = useRef(open);
+
+  const press = useDoublePress(
+    () => {
+      wasOpen.current = open;
+      onOpenChange(post.id, !open);
+    },
+    ({ nativeEvent: { pageX, pageY } }) => likesRef.current?.like({ x: pageX, y: pageY }),
+    () => onOpenChange(post.id, wasOpen.current),
+  );
 
   function openPicker(x: number, y: number) {
     reactionPicker.current?.open(post, x, y);
@@ -156,86 +167,96 @@ function PostCard({
 
   return (
     <View>
-      {!answered && !open && (
-        <View style={[homeStyles.closedShelfSides, feedStyles.closedPostSides]} />
-      )}
+      {/* Belongs to the next post, too, so it stays while this one is swiped away. */}
+      <PostLine below={below} />
 
-      <GestureDetector gesture={hold}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ expanded: open }}
-          onPress={press}
-          // On web, letting go would otherwise also count as a press.
-          delayLongPress={ReactionDesign.hold}
-          onLongPress={() => {}}
-          style={[feedStyles.post, nested && feedStyles.nested]}
-        >
-          <View style={styles.fill}>
-            <ThemedText>
-              {post.text}
-            </ThemedText>
+      <Swipeable onSwipeRight={answering ? undefined : () => onMark(post.id, 'hidden', true)}>
+        {!answered && !open && (
+          <View style={[homeStyles.closedShelfSides, feedStyles.closedPostSides]} />
+        )}
 
-            <View style={feedStyles.authorLine}>
-              <Pressable
-                accessibilityRole="link"
-                hitSlop={8}
-                onPress={onOpenAuthor}
-                // Holding the name reacts to the post, like everywhere else on it.
-                delayLongPress={ReactionDesign.hold}
-                onLongPress={() => {}}
-                style={({ pressed }) => [feedStyles.author, pressed && styles.buttonPressed]}
-              >
-                <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
-                  {post.authorName}
-                </ThemedText>
-              </Pressable>
-
-              {post.authorReadingNow && (
-                <ThemedText type="small" themeColor="textSecondary" style={feedStyles.italic}>
-                  -reading right now-
-                </ThemedText>
-              )}
-
-              {answered && nested && <Quote text={answered.text} style={styles.fill} />}
-            </View>
-          </View>
-
-          <ThemedText themeColor="textSecondary" style={post.likeCount > 0 && likeStyles.nextToLikes}>
-            {answerCount}{post.likeCount > 0 && ' |'}
-          </ThemedText>
-        </Pressable>
-      </GestureDetector>
-
-      <PostEnd below={below}>
-        {onAnswer && (
+        <GestureDetector gesture={hold}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Answer ${post.authorName}`}
-            hitSlop={8}
-            onPress={onAnswer}
-            style={({ pressed }) => [feedStyles.postButton, pressed && feedStyles.sendButton]}
+            accessibilityState={{ expanded: open }}
+            onPress={press}
+            // On web, letting go would otherwise also count as a press.
+            delayLongPress={ReactionDesign.hold}
+            onLongPress={() => {}}
+            style={[feedStyles.post, nested && feedStyles.nested]}
           >
-            {({ pressed }) => (
-              <QuillIcon size={Sizes.postIcon} color={pressed ? SelectedColors.content : Colors.text} />
-            )}
+            <View style={styles.fill}>
+              <ThemedText>
+                {post.text}
+              </ThemedText>
+
+              <View style={feedStyles.authorLine}>
+                <Pressable
+                  accessibilityRole="link"
+                  hitSlop={8}
+                  onPress={() => onOpenAuthor(post.authorHandle)}
+                  // Holding the name reacts to the post, like everywhere else on it.
+                  delayLongPress={ReactionDesign.hold}
+                  onLongPress={() => {}}
+                  style={({ pressed }) => [feedStyles.author, pressed && styles.buttonPressed]}
+                >
+                  <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
+                    {post.authorName}
+                  </ThemedText>
+                </Pressable>
+
+                {post.authorReadingNow && (
+                  <ThemedText type="small" themeColor="textSecondary" style={feedStyles.italic}>
+                    -reading right now-
+                  </ThemedText>
+                )}
+
+                {answered && nested && <Quote text={answered.text} style={styles.fill} />}
+              </View>
+            </View>
+
+            <ThemedText type="small" themeColor="textSecondary" style={likeStyles.belowLikes}>
+              {answerCount}
+            </ThemedText>
           </Pressable>
-        )}
-      </PostEnd>
+        </GestureDetector>
 
-      <Reactions post={post} onReact={onReact} />
+        <View style={feedStyles.postEnd}>
+          {!answering && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Answer ${post.authorName}`}
+              hitSlop={8}
+              onPress={() => onAnswer(post.id)}
+              style={({ pressed }) => [feedStyles.postButton, pressed && feedStyles.sendButton]}
+            >
+              {({ pressed }) => (
+                <QuillIcon size={Sizes.postIcon} color={pressed ? SelectedColors.content : Colors.text} />
+              )}
+            </Pressable>
+          )}
+        </View>
 
-      <Likes ref={likesRef} count={post.likeCount} liked={post.liked} onLike={onLike} />
+        <Reactions post={post} onReact={emoji => onReact(post.id, emoji)} />
+
+        <Likes
+          ref={likesRef}
+          count={post.likeCount}
+          liked={post.liked}
+          onLike={liked => onMark(post.id, 'liked', liked)}
+        />
+      </Swipeable>
     </View>
   );
 }
 
 // --------------------------------------------------
-// Answer that is being written
+// Post or answer that is being written
 // --------------------------------------------------
 
 type DraftProps = {
-  /** The post that is answered. */
-  answered: Post;
+  /** The post that is answered, if any. */
+  answered?: Post;
   /** What follows below. */
   below?: Kind;
   onSend: (text: string) => void;
@@ -253,29 +274,31 @@ function Draft({ answered, below, onSend }: DraftProps) {
   }
 
   return (
-    <>
+    <View>
+      <PostLine below={below} />
+
       <View style={[feedStyles.post, nested && feedStyles.nested]}>
         <View style={styles.fill}>
           <TextInput
             value={text}
             onChangeText={setText}
-            placeholder="Your answer"
+            placeholder={answered ? 'Your answer' : "What's happening?"}
             placeholderTextColor={Colors.textSecondary}
             maxLength={MAX_POST_LENGTH}
             autoFocus
             multiline
-            // The enter key sends the answer.
+            // The enter key sends the text.
             submitBehavior="submit"
             returnKeyType="send"
             onSubmitEditing={handleSend}
             style={feedStyles.draftInput}
           />
 
-          {nested && <Quote text={answered.text} />}
+          {answered && nested && <Quote text={answered.text} />}
         </View>
       </View>
 
-      <PostEnd below={below}>
+      <View style={feedStyles.postEnd}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Send"
@@ -290,8 +313,8 @@ function Draft({ answered, below, onSend }: DraftProps) {
             color={disabled ? Colors.textSecondary : SelectedColors.content}
           />
         </Pressable>
-      </PostEnd>
-    </>
+      </View>
+    </View>
   );
 }
 
@@ -299,17 +322,18 @@ function Draft({ answered, below, onSend }: DraftProps) {
 // All posts
 // --------------------------------------------------
 
-export function PostList({ posts, onAnswer, onLike, onReact, reactionPicker, finger }: PostListProps) {
+export function PostList({ posts, onWrite, onRefresh, onMark, onReact, reactionPicker, finger }: PostListProps) {
   const [openIds, setOpenIds] = useState<string[]>([]);
-  /** The post that is being answered. */
-  const [answeringId, setAnsweringId] = useState<string | null>(null);
+  /** What is being written: an answer, or a new post at the top. */
+  const [draft, setDraft] = useState<{ answerTo?: string } | null>(null);
+  const writesPost = !!draft && !draft.answerTo;
 
   const listRef = useRef<FlatList<FeedRow>>(null);
   const scrollOffset = useRef(0);
   const { areaRef, inputRef, showInput } = useTypingArea<ComponentRef<typeof View>>({
     scrollBy: distance => listRef.current?.scrollToOffset({ offset: scrollOffset.current + distance }),
     // This discards the draft.
-    onKeyboardHidden: () => setAnsweringId(null),
+    onKeyboardHidden: () => setDraft(null),
   });
 
   const rows = getFeedRows(posts, openIds);
@@ -322,30 +346,52 @@ export function PostList({ posts, onAnswer, onLike, onReact, reactionPicker, fin
     return true;
   }
 
-  function toggle(id: string) {
-    if (closeKeyboard()) return;
-
-    setOpenIds(ids => (ids.includes(id) ? ids.filter(openId => openId !== id) : [...ids, id]));
-    setAnsweringId(null);
+  function setOpen(id: string, open: boolean) {
+    setOpenIds(ids => (ids.includes(id) === open ? ids : open ? [...ids, id] : ids.filter(openId => openId !== id)));
   }
 
-  function openAuthor(handle?: string) {
+  // The posts get the functions below as they are, so that opening one doesn't render the others again.
+
+  function handleOpenChange(id: string, open: boolean) {
+    if (closeKeyboard()) return;
+
+    setOpen(id, open);
+    setDraft(null);
+  }
+
+  function handleOpenAuthor(handle?: string) {
     if (closeKeyboard()) return;
 
     // Unlike push, this opens only one profile after a double tap.
     router.navigate({ pathname: '/profile_screen', params: { handle } });
   }
 
-  function startDraft(id: string) {
-    setOpenIds(ids => (ids.includes(id) ? ids : [...ids, id]));
-    setAnsweringId(id);
+  function handleAnswer(id: string) {
+    setOpen(id, true);
+    setDraft({ answerTo: id });
+  }
+
+  function renderDraft(answered?: Post, below?: Kind) {
+    return (
+      // Its height also changes with every new line of text.
+      <View ref={inputRef} onLayout={showInput}>
+        <Draft
+          answered={answered}
+          below={below}
+          onSend={text => {
+            onWrite(text, answered?.id);
+            setDraft(null);
+          }}
+        />
+      </View>
+    );
   }
 
   function renderRow(row: FeedRow, index: number) {
     const { post } = row;
     const next = rows[index + 1];
     const below = next && getKind(next.answered);
-    const answering = answeringId === post.id;
+    const answering = draft?.answerTo === post.id;
 
     return (
       <View>
@@ -353,28 +399,17 @@ export function PostList({ posts, onAnswer, onLike, onReact, reactionPicker, fin
           {...row}
           open={row.open || answering}
           below={answering ? getKind(post) : below}
-          onToggle={() => toggle(post.id)}
-          onAnswer={answering ? undefined : () => startDraft(post.id)}
-          onLike={liked => onLike(post.id, liked)}
-          onReact={emoji => onReact(post.id, emoji)}
-          onOpenAuthor={() => openAuthor(post.authorHandle)}
+          answering={answering}
+          onOpenChange={handleOpenChange}
+          onAnswer={handleAnswer}
+          onOpenAuthor={handleOpenAuthor}
+          onMark={onMark}
+          onReact={onReact}
           reactionPicker={reactionPicker}
           finger={finger}
         />
 
-        {answering && (
-          // Its height also changes with every new line of text.
-          <View ref={inputRef} onLayout={showInput}>
-            <Draft
-              answered={post}
-              below={below}
-              onSend={text => {
-                onAnswer(text, post.id);
-                setAnsweringId(null);
-              }}
-            />
-          </View>
-        )}
+        {answering && renderDraft(post, below)}
       </View>
     );
   }
@@ -388,17 +423,27 @@ export function PostList({ posts, onAnswer, onLike, onReact, reactionPicker, fin
           keyExtractor={row => row.post.id}
           renderItem={({ item, index }) => renderRow(item, index)}
           CellRendererComponent={LikeRow}
-          renderScrollComponent={props => <BouncyScrollView {...props} />}
+          renderScrollComponent={props => (
+            <BouncyScrollView
+              {...props}
+              onLongPull={side => (side === 'left' ? setDraft({}) : onRefresh())}
+              renderPreview={(ready, side) => <PullPreview {...PULLS[side]} ready={ready} />}
+            />
+          )}
           onScroll={event => {
             scrollOffset.current = event.nativeEvent.contentOffset.y;
           }}
           // Otherwise the first tap on a button would only close the keyboard.
           keyboardShouldPersistTaps="handled"
           // Every post only draws the line below it, so the first one needs one above.
-          ListHeaderComponent={rows.length > 0 ? (
-            <View style={feedStyles.firstLine}>
-              <Line bend="down" />
-            </View>
+          ListHeaderComponent={rows.length > 0 || writesPost ? (
+            <>
+              <View style={feedStyles.firstLine}>
+                <Line bend="down" />
+              </View>
+
+              {writesPost && renderDraft(undefined, rows.length > 0 ? 'post' : undefined)}
+            </>
           ) : undefined}
           style={styles.fill}
           contentContainerStyle={homeStyles.bookList}
