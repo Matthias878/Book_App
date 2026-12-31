@@ -194,7 +194,7 @@ function Shelf({
           {nameInput || (
             <ThemedText
               numberOfLines={1}
-              onPress={jiggling ? undefined : pressName}
+              {...(jiggling ? undefined : pressName)}
               style={homeStyles.shelfName}
             >
               {name}

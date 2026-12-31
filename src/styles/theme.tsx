@@ -765,6 +765,13 @@ export const feedStyles = StyleSheet.create({
     paddingLeft: Spacing.three + nestedIndent,
   },
 
+  // Next to the screen, where it takes no space and no touches, but already has its size.
+  prepared: {
+    position: 'absolute',
+    left: '100%',
+    width: '100%',
+  },
+
   authorLine: {
     flexDirection: 'row',
     gap: Spacing.one,
@@ -835,9 +842,11 @@ export const LikeDesign = {
   /** One for each step in src/utils/likes.ts. */
   sizes: [12, 14, 16, 18, 20, 22, 24],
   bigSize: 56,
+  numberHeight: themedTextStyles.subtitle.lineHeight,
 
   // Milliseconds
   pop: 220,
+  turn: 400,
   stay: 400,
   land: 200,
 } as const;
@@ -864,6 +873,9 @@ export function likesMiddle(postWidth: number) {
   return { x: postWidth - likesRight - likesWidth / 2, y: likesHeight / 2 };
 }
 
+/** Around the number of likes, above and below it. */
+const numberPadding = Spacing.half;
+
 const bigLikeHalf = emojiStyle(LikeDesign.bigSize).width / 2;
 
 /** The top of the list, as seen from the first post. */
@@ -882,7 +894,7 @@ export function bigLikeNumber({ x, y }: { x: number; y: number }, postWidth: num
   const distance = bigLikeHalf + Spacing.one;
 
   return {
-    top: y - themedTextStyles.subtitle.lineHeight / 2,
+    top: y - LikeDesign.numberHeight / 2 - numberPadding,
     ...(x < postWidth / 2 ? { left: x + distance } : { right: postWidth - x + distance }),
   };
 }
@@ -903,15 +915,26 @@ export const likeStyles = StyleSheet.create({
     textAlign: 'center',
   },
 
-  // Hides the text of the post behind the number, so that it can be read.
   numberRoom: {
     position: 'absolute',
-    paddingHorizontal: Spacing.one,
+    paddingHorizontal: Spacing.two,
+    paddingVertical: numberPadding,
     borderRadius: Radius.small,
-    backgroundColor: Colors.background,
+    backgroundColor: Colors.backgroundShifted,
   },
 
-  number: themedTextStyles.subtitle,
+  // Only one digit of a wheel can be seen.
+  wheels: {
+    flexDirection: 'row',
+    height: LikeDesign.numberHeight,
+    overflow: 'hidden',
+  },
+
+  // All of them are equally wide, so nothing moves aside while one of them turns.
+  digit: {
+    ...themedTextStyles.subtitle,
+    fontVariant: ['tabular-nums'],
+  },
 
   emoji: {
     textAlign: 'center',
@@ -1003,7 +1026,7 @@ export const ReactionDesign = {
   markSize,
 
   // Milliseconds
-  hold: 300,
+  hold: 220,
   fade: 150,
   /** The circle on its way from one emoji to the next. */
   glide: 120,

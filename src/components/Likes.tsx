@@ -28,7 +28,7 @@ import type { Point } from '@/utils/honeycomb';
 import { getLikeStep } from '@/utils/likes';
 import { USE_NATIVE_DRIVER } from '@/utils/native-driver';
 
-const { sizes, bigSize, pop, stay, land } = LikeDesign;
+const { sizes, bigSize, numberHeight, pop, turn, stay, land } = LikeDesign;
 
 const getSize = (likeCount: number) => sizes[getLikeStep(likeCount)];
 
@@ -101,7 +101,7 @@ export function Likes({ ref, count, liked, onLike }: LikesProps) {
       {flight && (
         <BigLike
           key={flight.id}
-          tap={flight.tap}
+          {...flight}
           count={count}
           onLanded={() => setFlight(null)}
         />
@@ -134,6 +134,8 @@ export function LikeRow({ style, onLayout, onFocusCapture, children }: ViewProps
 }
 
 type BigLikeProps = {
+  /** Whether it is one more than before. */
+  isNew: boolean;
   tap?: Point;
   /** The likes it lands on. Their number is shown next to a tap. */
   count: number;
@@ -144,7 +146,7 @@ type BigLikeProps = {
 type Way = { start: Point; end: Point; width: number };
 
 /** Pops up where the post was tapped, then shrinks and lands exactly on the likes. */
-function BigLike({ tap, count, onLanded }: BigLikeProps) {
+function BigLike({ isNew, tap, count, onLanded }: BigLikeProps) {
   const postRef = useRef<ComponentRef<typeof View>>(null);
   const [way, setWay] = useState<Way | null>(null);
   const liftRow = use(LiftRow);
@@ -166,7 +168,15 @@ function BigLike({ tap, count, onLanded }: BigLikeProps) {
 
   return (
     <View ref={postRef} onLayout={findWay} style={[StyleSheet.absoluteFill, Appstyles.noTouches]}>
-      {way && <FlyingLike {...way} endSize={getSize(count)} number={tap && count} onLanded={onLanded} />}
+      {way && (
+        <FlyingLike
+          {...way}
+          endSize={getSize(count)}
+          number={tap && count}
+          countsUp={!!tap && isNew}
+          onLanded={onLanded}
+        />
+      )}
     </View>
   );
 }
@@ -174,12 +184,15 @@ function BigLike({ tap, count, onLanded }: BigLikeProps) {
 type FlyingLikeProps = Way & {
   endSize: number;
   number?: number;
+  /** Whether the number first is one less. */
+  countsUp: boolean;
   onLanded: () => void;
 };
 
 /** The number stays where it is and fades out once the 🥰 flies away. */
-function FlyingLike({ start, end, width, endSize, number, onLanded }: FlyingLikeProps) {
+function FlyingLike({ start, end, width, endSize, number, countsUp, onLanded }: FlyingLikeProps) {
   const [popped] = useState(() => new Animated.Value(0));
+  const [turned] = useState(() => new Animated.Value(countsUp ? 0 : 1));
   const [landed] = useState(() => new Animated.Value(0));
   const handleLanded = useEffectEvent(onLanded);
 
@@ -190,6 +203,12 @@ function FlyingLike({ start, end, width, endSize, number, onLanded }: FlyingLike
         toValue: 1,
         duration: pop,
         easing: Easing.out(Easing.back(2.5)),
+        useNativeDriver: USE_NATIVE_DRIVER,
+      }),
+      Animated.timing(turned, {
+        toValue: 1,
+        duration: countsUp ? turn : 0,
+        easing: Easing.inOut(Easing.quad),
         useNativeDriver: USE_NATIVE_DRIVER,
       }),
       Animated.timing(landed, {
@@ -206,7 +225,7 @@ function FlyingLike({ start, end, width, endSize, number, onLanded }: FlyingLike
     });
 
     return () => animation.stop();
-  }, [popped, landed]);
+  }, [popped, turned, landed, countsUp]);
 
   const change = (from: number, to: number) => landed.interpolate({ inputRange: [0, 1], outputRange: [from, to] });
 
@@ -239,11 +258,40 @@ function FlyingLike({ start, end, width, endSize, number, onLanded }: FlyingLike
             { opacity: change(1, 0), transform: [{ scale: popped }] },
           ]}
         >
-          <ThemedText allowFontScaling={false} style={likeStyles.number}>
-            {number}
-          </ThemedText>
+          <TurningNumber to={number} turned={turned} />
         </Animated.View>
       )}
     </>
   );
+}
+
+type TurningNumberProps = {
+  to: number;
+  /** From 0 to 1 while it goes up by one. */
+  turned: Animated.Value;
+};
+
+/** Each digit that changes is a wheel that turns up, like in a slot machine. */
+function TurningNumber({ to, turned }: TurningNumberProps) {
+  const digits = [...String(to)];
+  const digitsBefore = String(to - 1).padStart(digits.length);
+  const translateY = turned.interpolate({ inputRange: [0, 1], outputRange: [0, -numberHeight] });
+
+  return (
+    <View style={likeStyles.wheels}>
+      {digits.map((digit, index) => (digit === digitsBefore[index] ? (
+        <Digit key={index}>{digit}</Digit>
+      ) : (
+        <Animated.View key={index} style={{ transform: [{ translateY }] }}>
+          <Digit>{digitsBefore[index]}</Digit>
+          <Digit>{digit}</Digit>
+        </Animated.View>
+      )))}
+    </View>
+  );
+}
+
+function Digit({ children }: { children: string }) {
+  // As the wheels have a fixed height, it can't be scaled.
+  return <ThemedText allowFontScaling={false} style={likeStyles.digit}>{children}</ThemedText>;
 }

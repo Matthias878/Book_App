@@ -42,3 +42,14 @@ test('a hidden post is gone together with its answers', () => {
   assert.deepEqual(show(['1', '2'], posts), ['4', '1']);
   assert.deepEqual(getFeedRows(posts, []).map(row => row.answerCount), [0, 0]);
 });
+
+test('the answers to a prepared post are there before it opens', () => {
+  const showPrepared = (openIds: string[]) => (
+    getFeedRows(POSTS, openIds, '1').filter(row => row.prepared).map(row => row.post.id)
+  );
+
+  assert.deepEqual(showPrepared([]), ['2']);
+  // Whatever will be shown with it
+  assert.deepEqual(showPrepared(['2']), ['2', '3']);
+  assert.deepEqual(showPrepared(['1', '2']), []);
+});

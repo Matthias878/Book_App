@@ -1,7 +1,7 @@
 // path: src/components/PostCard.tsx
 import { router } from 'expo-router';
 import SendHorizontal from 'lucide-react-native/icons/send-horizontal';
-import { useImperativeHandle, useRef, useState, type ComponentRef, type Ref, type RefObject } from 'react';
+import { memo, useImperativeHandle, useRef, useState, type ComponentRef, type Ref, type RefObject } from 'react';
 import {
   FlatList,
   Keyboard,
@@ -106,23 +106,27 @@ function Quote({ text, style }: { text: string; style?: StyleProp<TextStyle> }) 
 // Post or answer: opens like a shelf
 // --------------------------------------------------
 
-type PostCardProps = FeedRow & {
+type PostCardProps = Omit<FeedRow, 'prepared'> & {
   /** What follows below. */
   below?: Kind;
   /** While its answer is being written, the post can't be answered again or hidden. */
   answering: boolean;
+  /** Called a moment before it opens or closes. */
+  onPrepare: (id: string) => void;
   onOpenChange: (id: string, open: boolean) => void;
   onAnswer: (id: string) => void;
   onOpenAuthor: (handle?: string) => void;
 } & Pick<PostListProps, 'onMark' | 'onReact' | 'reactionPicker' | 'finger'>;
 
-function PostCard({
+/** Without `memo`, opening one post would render all the others again, too. */
+const PostCard = memo(function PostCard({
   post,
   answered,
   answerCount,
   open,
   below,
   answering,
+  onPrepare,
   onOpenChange,
   onAnswer,
   onOpenAuthor,
@@ -132,16 +136,11 @@ function PostCard({
   finger,
 }: PostCardProps) {
   const likesRef = useRef<LikesHandle>(null);
-  /** Whether it was open before the last press. */
-  const wasOpen = useRef(open);
 
   const press = useDoublePress(
-    () => {
-      wasOpen.current = open;
-      onOpenChange(post.id, !open);
-    },
+    () => onOpenChange(post.id, !open),
     ({ nativeEvent: { pageX, pageY } }) => likesRef.current?.like({ x: pageX, y: pageY }),
-    () => onOpenChange(post.id, wasOpen.current),
+    () => onPrepare(post.id),
   );
 
   function openPicker(x: number, y: number) {
@@ -185,11 +184,11 @@ function PostCard({
           <Pressable
             accessibilityRole="button"
             accessibilityState={{ expanded: open }}
-            onPress={press}
+            {...press}
             // On web, letting go would otherwise also count as a press.
             delayLongPress={ReactionDesign.hold}
             onLongPress={() => {}}
-            style={[feedStyles.post, nested && feedStyles.nested]}
+            style={({ pressed }) => [feedStyles.post, nested && feedStyles.nested, pressed && styles.buttonPressed]}
           >
             <View style={styles.fill}>
               <ThemedText>
@@ -254,7 +253,7 @@ function PostCard({
       </Swipeable>
     </View>
   );
-}
+});
 
 // --------------------------------------------------
 // Post or answer that is being written
@@ -339,6 +338,8 @@ export function PostList({
   finger,
 }: PostListProps) {
   const [openIds, setOpenIds] = useState<string[]>([]);
+  /** The post that was tapped last. Its answers stay rendered next to the screen, so that it opens at once. */
+  const [preparedId, setPreparedId] = useState<string>();
   /** What is being written: an answer, or a new post at the top. */
   const [draft, setDraft] = useState<{ answerTo?: string } | null>(null);
   const writesPost = !!draft && !draft.answerTo;
@@ -351,7 +352,7 @@ export function PostList({
     onKeyboardHidden: () => setDraft(null),
   });
 
-  const rows = getFeedRows(posts, openIds);
+  const rows = getFeedRows(posts, openIds, preparedId);
 
   function write() {
     listRef.current?.scrollToOffset({ offset: 0 });
@@ -409,19 +410,21 @@ export function PostList({
     );
   }
 
-  function renderRow(row: FeedRow, index: number) {
+  function renderRow({ prepared, ...row }: FeedRow, index: number) {
     const { post } = row;
-    const next = rows[index + 1];
+    // A prepared row is already rendered as it looks once it can be seen.
+    const next = rows.slice(index + 1).find(next => prepared || !next.prepared);
     const below = next && getKind(next.answered);
     const answering = draft?.answerTo === post.id;
 
     return (
-      <View>
+      <View aria-hidden={prepared} collapsable={false} style={prepared && feedStyles.prepared}>
         <PostCard
           {...row}
           open={row.open || answering}
           below={answering ? getKind(post) : below}
           answering={answering}
+          onPrepare={setPreparedId}
           onOpenChange={handleOpenChange}
           onAnswer={handleAnswer}
           onOpenAuthor={handleOpenAuthor}
