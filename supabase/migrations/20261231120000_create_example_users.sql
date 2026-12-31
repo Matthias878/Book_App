@@ -5,11 +5,27 @@ begin;
 -- Tables
 -- --------------------------------------------------
 
+-- Only a user has an account, which has the same id. All others are just profiles, so nobody can log in as them.
 alter table public.profiles
-  -- Nobody can log in as an example.
-  add column is_example boolean not null default false,
+  drop constraint profiles_id_fkey,
+  alter column id set default gen_random_uuid(),
+  add column kind text not null default 'user' check (kind in ('user', 'example')),
   -- Whether they are in the reading mode. The app doesn't send it yet.
   add column reading_now boolean not null default false;
+
+-- Deletes the profile together with the account, as the foreign key did before.
+create function public.delete_profile() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  delete from public.profiles where id = old.id;
+  return old;
+end;
+$$;
+
+revoke execute on function public.delete_profile() from public, anon, authenticated;
+
+create trigger delete_profile after delete on auth.users
+  for each row execute function public.delete_profile();
 
 -- --------------------------------------------------
 -- Functions
@@ -47,8 +63,8 @@ language sql stable set search_path = '' as $$
   ));
 $$;
 
--- Every library the user can edit, and those they added. Real users don't share what they have yet, so among the
--- libraries of others, only those of the examples can be seen. That is checked here (security definer).
+-- Every library the user can edit, and those they added. Users don't share what they have yet, so among those of
+-- others, only the libraries of other kinds of profiles can be seen. That is checked here (security definer).
 -- One that its owner deleted is left out. A foreign key could remove it from added_libraries, too, but until the app
 -- has noticed, it would make every sync fail that still sends it.
 create or replace function public.get_libraries() returns json
@@ -57,10 +73,10 @@ language sql stable security definer set search_path = '' as $$
   from public.libraries l
   join public.profiles p on p.id = l.owner_id
   left join public.added_libraries a on a.id = l.id and a.user_id = (select auth.uid())
-  where public.can_edit_library(l.id) or (a.id is not null and p.is_example);
+  where public.can_edit_library(l.id) or (a.id is not null and p.kind <> 'user');
 $$;
 
--- Everything a profile shows, or null if there is no example with this handle.
+-- Everything a profile shows, or null if nobody has this handle. What users have stays hidden here, too.
 create function public.get_user(wanted text) returns json
 language sql stable security definer set search_path = '' as $$
   select json_build_object(
@@ -78,7 +94,7 @@ language sql stable security definer set search_path = '' as $$
     )
   )
   from public.profiles p
-  where lower(p.handle) = lower(wanted) and p.is_example;
+  where lower(p.handle) = lower(wanted) and p.kind <> 'user';
 $$;
 
 revoke execute on function public.library_json(public.libraries), public.get_user(text) from public, anon, authenticated;
@@ -88,24 +104,10 @@ grant execute on function public.get_user(text) to anon, authenticated;
 -- The examples
 -- --------------------------------------------------
 
--- Without an email and a password, nobody can log in. Supabase can't read accounts whose tokens are null.
-insert into auth.users (
-  instance_id, id, aud, role, raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
-  confirmation_token, recovery_token, email_change_token_new, email_change
-)
-select
-  '00000000-0000-0000-0000-000000000000', id::uuid, 'authenticated', 'authenticated', '{}',
-  jsonb_build_object('name', name, 'handle', handle), now(), now(), '', '', '', ''
-from (values
-  ('00000000-0000-4000-8000-000000000001', 'Anna', 'anna_reads'),
-  ('00000000-0000-4000-8000-000000000002', 'Ben', 'ben_and_coffee'),
-  ('00000000-0000-4000-8000-000000000003', 'Clara', 'clara_b')
-) as example (id, name, handle);
-
--- Their profiles were created together with the accounts.
-update public.profiles
-set is_example = true, reading_now = handle = 'anna_reads'
-where handle in ('anna_reads', 'ben_and_coffee', 'clara_b');
+insert into public.profiles (name, handle, kind, reading_now) values
+  ('Anna', 'anna_reads', 'example', true),
+  ('Ben', 'ben_and_coffee', 'example', false),
+  ('Clara', 'clara_b', 'example', false);
 
 insert into public.works (id, original_title, author, translated_titles, first_published) values
   ('work-7', 'The Left Hand of Darkness', 'Ursula K. Le Guin', '{"de": "Die linke Hand der Dunkelheit"}', '1969'),
