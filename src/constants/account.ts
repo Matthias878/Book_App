@@ -12,6 +12,8 @@ export type Profile = {
 
 /** Everything a profile shows. */
 export type User = Profile & {
+  /** Whether they are in the reading mode. */
+  readingNow: boolean;
   libraries: Library[];
   readingDays: Date[];
   /** Newest first. */

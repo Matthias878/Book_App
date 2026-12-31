@@ -91,7 +91,7 @@ function PostLine({ below }: { below?: Kind }) {
 function Quote({ text, style }: { text: string; style?: StyleProp<TextStyle> }) {
   return (
     <ThemedText type="small" themeColor="textSecondary" numberOfLines={1} style={style}>
-      → <Text style={feedStyles.quote}>{`"${text}`}</Text>
+      → <Text style={feedStyles.italic}>{`"${text}`}</Text>
     </ThemedText>
   );
 }
@@ -204,6 +204,12 @@ function PostCard({
                     {post.authorName}
                   </ThemedText>
                 </Pressable>
+
+                {post.authorReadingNow && (
+                  <ThemedText type="small" themeColor="textSecondary" style={feedStyles.italic}>
+                    -reading right now-
+                  </ThemedText>
+                )}
 
                 {answered && nested && <Quote text={answered.text} style={styles.fill} />}
               </View>

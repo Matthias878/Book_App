@@ -29,6 +29,7 @@ const ExtraColors = {
   backdrop: 'rgba(0, 0, 0, 0.6)',
   panelBorder: 'rgba(255, 255, 255, 0.12)',
   error: '#E5484D',
+  readingNow: '#4CAF50',
 } as const;
 
 /** The dot of each book status. */
@@ -806,7 +807,7 @@ export const feedStyles = StyleSheet.create({
     bottom: Radius.small - lineWidth + postButtonHalf,
   },
 
-  quote: {
+  italic: {
     fontStyle: 'italic',
   },
 
@@ -1146,6 +1147,20 @@ export const profileStyles = StyleSheet.create({
     left: 0,
   },
 
+  // As far from the corner as the icons, which don't fill their space either.
+  readingDot: {
+    ...square(12),
+    position: 'absolute',
+    bottom: Spacing.half,
+    left: Spacing.half,
+    borderRadius: Radius.round,
+    backgroundColor: Colors.textSecondary,
+  },
+
+  readingDotActive: {
+    backgroundColor: ExtraColors.readingNow,
+  },
+
   // Cuts off the month while it is swiped out. The space around the outer dots lies outside of the layout.
   monthArea: {
     flex: 1,
@@ -1206,7 +1221,6 @@ export const LibrarySelectorDesign = {
   /** Share of the bar for each library, and for the selected one after a few seconds. */
   itemShare: 1 / 3,
   wideShare: 4 / 5,
-  keepIcon: 14,
   /** Takes as long as the libraries next to it need to move aside. */
   chipTransition: {
     transitionProperty: 'width',
@@ -1234,7 +1248,6 @@ export const librarySelectorStyles = StyleSheet.create({
 
   libraryChip: {
     ...centered,
-    flexDirection: 'row',
     height: Sizes.tabHeight - 2 * libraryItemPadding,
     borderRadius: Radius.round,
     paddingHorizontal: Spacing.one,
@@ -1247,14 +1260,6 @@ export const librarySelectorStyles = StyleSheet.create({
 
   libraryName: {
     textAlign: 'center',
-    flexShrink: 1,
-  },
-
-  // As high as the library, so that it is easy to hit.
-  keepButton: {
-    height: '100%',
-    justifyContent: 'center',
-    paddingHorizontal: Spacing.half,
   },
 });
 
@@ -1428,6 +1433,30 @@ export const radialMenuStyles = StyleSheet.create({
     position: 'absolute',
     borderRadius: Radius.round,
     backgroundColor: Colors.text,
+  },
+});
+
+// ============================================================
+// NOTICE
+// ============================================================
+
+export const NoticeDesign = {
+  shownMs: 2500,
+  fadeInMs: 150,
+  fadeOutMs: 1000,
+} as const;
+
+export const noticeStyles = StyleSheet.create({
+  // Fits below the plus button.
+  notice: {
+    ...floatingSurface,
+    position: 'absolute',
+    left: Spacing.four,
+    right: Spacing.four,
+    marginBottom: Spacing.three,
+    padding: Spacing.three,
+    borderRadius: Radius.small,
+    pointerEvents: 'none',
   },
 });
 
