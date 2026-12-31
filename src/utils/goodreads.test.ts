@@ -41,7 +41,7 @@ test('what is missing or can not be saved is left out', () => {
 1381,The Odyssey (Penguin Classics),Homer,"Homer, Homer",,"=""""","=""""",0,3.8,,Kindle Edition,,,-700,,2024/01/05,,,read,,,,1,0
 `);
 
-  assert.deepEqual([book.shelf, book.status], ['Read', undefined]);
+  assert.deepEqual([book.shelf, book.status], ['Read', 'sharable']);
   assert.deepEqual([book.work.originalTitle, book.work.firstPublished], ['The Odyssey (Penguin Classics)', undefined]);
   assert.deepEqual(Object.entries(book.edition).filter(([, value]) => value), [['id', 'goodreads-1381'], ['format', 'ebook']]);
 });

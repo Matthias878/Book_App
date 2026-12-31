@@ -7,10 +7,11 @@ import { toFormat } from './book-format.ts';
 import { isIsbnShaped, normalizeIsbn, toBothIsbns } from './isbn-from-text.ts';
 import { parseCsv } from './parse-csv.ts';
 
-/** Every book is on exactly one of the exclusive shelves. Users can add more of them. */
+/** Every book is on exactly one of the exclusive shelves. Users can add more of them, which have no status. */
 const STATUSES: Record<string, BookStatus> = {
   'to-read': 'to-read',
   'currently-reading': 'reading',
+  'read': 'sharable',
 };
 
 /** Turns "currently-reading" into "Currently reading". */
