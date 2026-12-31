@@ -60,7 +60,14 @@ function OwnProfile() {
     router.dismissTo('/library_screen');
   }
 
-  return <ProfileView user={{ ...profile, libraries, readingDays, recentBooks }} onOpenLibrary={openLibrary} own />;
+  return (
+    <ProfileView
+      // The screen is dark while the user reads, so they never see themselves reading.
+      user={{ ...profile, readingNow: false, libraries, readingDays, recentBooks }}
+      onOpenLibrary={openLibrary}
+      own
+    />
+  );
 }
 
 /** The profile of someone else. */
@@ -111,6 +118,12 @@ function ProfileView({ user, onOpenLibrary, own = false }: ProfileViewProps) {
           <View style={[styles.row, profileStyles.section]}>
             <View style={profileStyles.picture}>
               <UserRound size={Sizes.pictureIcon} color={Colors.text} strokeWidth={1.25} />
+
+              <View
+                accessible
+                accessibilityLabel={user.readingNow ? 'Reading right now' : 'Not reading right now'}
+                style={[profileStyles.readingDot, user.readingNow && profileStyles.readingDotActive]}
+              />
 
               {own && <PictureButtons />}
             </View>

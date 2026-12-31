@@ -1,18 +1,20 @@
 // path: src/app/library_screen.tsx
 import { Redirect, router } from 'expo-router';
-import { useDeferredValue, useSyncExternalStore } from 'react';
+import { useDeferredValue, useState, useSyncExternalStore } from 'react';
 import { KeyboardAvoidingView, View } from 'react-native';
 import { GestureDetector, GestureHandlerRootView, useTapGesture } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BookList } from '@/components/BookListItem';
 import { JiggleContext, STILL, useJiggling } from '@/components/Jiggle';
+import { Notice } from '@/components/Notice';
 import { ProfileGestures } from '@/components/ProfileGestures';
 import { Swipeable } from '@/components/Swipeable';
 import { LibrarySelector } from '@/components/UI/library_selector';
 import { RadialMenu } from '@/components/UI/radial_menu';
 import {
   canEdit,
+  getByline,
   getLibraryState,
   keepVisitedLibrary,
   reorderLibraries,
@@ -53,13 +55,23 @@ export default function LibraryScreen() {
   const shownId = useDeferredValue(activeLibrary?.id);
   const shownLibrary = libraries.find(library => library.id === shownId);
 
+  /** Is empty most of the time. */
+  const [notice, setNotice] = useState('');
+
   // The greeting creates the first library.
   if (!activeLibrary) return <Redirect href="/" />;
+
+  const visiting = activeLibrary.id === visitedId;
 
   // Tapping the library that is already selected opens its details.
   function handleLibrarySelect({ id }: Library) {
     if (id === activeLibrary.id) router.push('/library_pages/library_details');
     else setActiveLibrary(id);
+  }
+
+  function handleKeepVisited() {
+    keepVisitedLibrary();
+    setNotice(`${activeLibrary.name} library${getByline(activeLibrary)} has been added to your libraries`);
   }
 
   return (
@@ -89,8 +101,7 @@ export default function LibraryScreen() {
                     activeIndex={activeIndex}
                     onSelect={handleLibrarySelect}
                     onReorder={reorderLibraries}
-                    visitedId={visitedId}
-                    onKeepVisited={keepVisitedLibrary}
+                    showOwners
                   />
                 </View>
               </KeyboardAvoidingView>
@@ -98,7 +109,9 @@ export default function LibraryScreen() {
           </GestureDetector>
         </ProfileGestures>
 
-        {!jiggling && canEdit(activeLibrary) && (
+        {!jiggling && visiting && <RadialMenu labels={{}} onSelect={handleKeepVisited} />}
+
+        {!jiggling && !visiting && canEdit(activeLibrary) && (
           <RadialMenu
             labels={MENU_LABELS}
             onSelect={selection => {
@@ -107,6 +120,8 @@ export default function LibraryScreen() {
             }}
           />
         )}
+
+        {notice !== '' && <Notice text={notice} onEnd={() => setNotice('')} />}
       </GestureHandlerRootView>
     </JiggleContext>
   );

@@ -35,8 +35,11 @@ test('a wrong password does not log in', async t => {
 });
 
 test('everyone who wrote a post has a profile, except for the user', async () => {
-  await Promise.all((await getPosts()).map(async ({ authorName, authorHandle }) => {
-    if (authorHandle) assert.equal((await getUser(authorHandle)).name, authorName);
+  await Promise.all((await getPosts()).map(async ({ authorName, authorHandle, authorReadingNow = false }) => {
+    if (!authorHandle) return;
+
+    const { name, readingNow } = await getUser(authorHandle);
+    assert.deepEqual({ name, readingNow }, { name: authorName, readingNow: authorReadingNow });
   }));
 
   await assert.rejects(getUser('nobody'), /@nobody/);

@@ -1,17 +1,14 @@
 // path: src/components/UI/library_selector.tsx
-import Plus from 'lucide-react-native/icons/plus';
 import { use, useEffect, useEffectEvent, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import Animated, { clamp, useAnimatedRef } from 'react-native-reanimated';
 
 import { Jiggle, JiggleContext } from '@/components/Jiggle';
 import { Reorderable } from '@/components/Reorderable';
-import { countBooks, type Library } from '@/constants/library';
+import { countBooks, getByline, type Library } from '@/constants/library';
 import {
   Appstyles,
-  Colors,
   LibrarySelectorDesign,
-  SelectedColors,
   Sizes,
   librarySelectorStyles as styles,
   ThemedText,
@@ -27,9 +24,8 @@ type Props = {
   onSelect: (library: Library) => void;
   /** Without it, the libraries can't be moved. */
   onReorder?: (libraries: Library[]) => void;
-  /** The library that has a button to keep it. */
-  visitedId?: string;
-  onKeepVisited?: () => void;
+  /** Whether to tell whose library it is. */
+  showOwners?: boolean;
 };
 
 export function LibrarySelector({
@@ -37,8 +33,7 @@ export function LibrarySelector({
   activeIndex,
   onSelect,
   onReorder,
-  visitedId,
-  onKeepVisited,
+  showOwners = false,
 }: Props) {
   const [width, setWidth] = useState(0);
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
@@ -98,6 +93,7 @@ export function LibrarySelector({
             renderItem={(item, index) => {
               const selected = item.id === activeId;
               const ownWidth = selected ? activeWidth : itemWidth;
+              const byline = showOwners ? getByline(item) : '';
 
               return (
                 <Pressable
@@ -118,30 +114,16 @@ export function LibrarySelector({
                       <ThemedText
                         type="smallBold"
                         themeColor="textSecondary"
-                        numberOfLines={1}
+                        // The owner often only fits below the name.
+                        numberOfLines={byline ? 2 : 1}
                         ellipsizeMode="tail"
                         style={[styles.libraryName, selected && Appstyles.onSelected]}
                       >
                         <ThemedText type="small" themeColor="textSecondary" style={selected && Appstyles.onSelected}>
                           {countBooks(item)}
                         </ThemedText>
-                        {` ${item.name}`}
+                        {` ${item.name}${byline}`}
                       </ThemedText>
-
-                      {item.id === visitedId && (
-                        <Pressable
-                          accessibilityRole="button"
-                          accessibilityLabel={`Add ${item.name} to your libraries`}
-                          hitSlop={12}
-                          onPress={jiggling ? undefined : onKeepVisited}
-                          style={({ pressed }) => [styles.keepButton, pressed && Appstyles.buttonPressed]}
-                        >
-                          <Plus
-                            size={LibrarySelectorDesign.keepIcon}
-                            color={selected ? SelectedColors.content : Colors.text}
-                          />
-                        </Pressable>
-                      )}
                     </Animated.View>
                   </Jiggle>
                 </Pressable>

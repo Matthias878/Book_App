@@ -181,7 +181,7 @@ test('new libraries, new books and new statuses are published as activities', as
   assert.deepEqual(posts.slice(0, 4).map(post => post.text), [
     'Me is ready to share The Hobbit by J. R. R. Tolkien',
     'Me has started to read The Hobbit by J. R. R. Tolkien',
-    'Me has added The Hobbit by J. R. R. Tolkien to Test',
+    'Me has added The Hobbit by J. R. R. Tolkien to Test library',
     'Me has established the library Test',
   ]);
   assert.equal(posts[0].authorName, 'Me-activity');
@@ -216,6 +216,18 @@ test('a visited library is the last one until the next visit, unless it is kept'
   visitLibrary(wishes);
   assert.deepEqual(getLibraryState().libraries, [...own, wishes, borrowed]);
   assert.equal(getLibrary(), wishes);
+});
+
+test('only keeping a visited library is published, once', async () => {
+  const [personal] = (await getUser('ben_and_coffee')).libraries;
+  const getTexts = async () => (await getPosts()).map(post => post.text);
+  const before = await getTexts();
+
+  visitLibrary(personal);
+  keepVisitedLibrary();
+  keepVisitedLibrary();
+
+  assert.deepEqual(await getTexts(), ['Me has added Personal library by Ben to their libraries', ...before]);
 });
 
 test('the library of someone else can only be changed by its editors', async () => {
