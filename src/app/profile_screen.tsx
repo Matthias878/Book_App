@@ -8,7 +8,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { getActivities, getUser } from '@/backend/api';
+import { getActivities, getAuthor, getUser } from '@/backend/api';
 import { Button } from '@/components/Button';
 import { CenteredText } from '@/components/CenteredText';
 import { CoverRow } from '@/components/CoverRow';
@@ -28,10 +28,12 @@ import { getReadingDays, subscribeReadingDays } from '@/constants/reading-days';
 import { Colors, profileStyles, Sizes, Appstyles as styles, ThemedText } from '@/styles/theme';
 
 export default function ProfileScreen() {
-  /** Is missing on the user's own profile. */
-  const { handle } = useLocalSearchParams<{ handle?: string }>();
+  /** Someone else is found by their handle, an author by their name. Without both, it is the user's own profile. */
+  const { handle, author } = useLocalSearchParams<{ handle?: string; author?: string }>();
 
-  return handle ? <OtherProfile handle={handle} /> : <OwnProfile />;
+  if (author) return <OtherProfile name={author} load={getAuthor} />;
+  if (handle) return <OtherProfile name={handle} load={getUser} />;
+  return <OwnProfile />;
 }
 
 /** The profile of the user. */
@@ -49,11 +51,7 @@ function OwnProfile() {
   );
 
   const libraries = all.filter(library => library.ownerId === OWN_ID);
-  const books = getAllBooks(libraries);
-
-  // The books of the newest activities, each one once. Some may have been deleted since.
-  const recentIds = [...new Set(activities.map(activity => activity.bookId))];
-  const recentBooks = recentIds.flatMap(id => books.find(book => book.id === id) ?? []);
+  const recentBookIds = activities.flatMap(activity => activity.bookId ?? []);
 
   function openLibrary(library: Library) {
     setActiveLibrary(library.id);
@@ -63,23 +61,23 @@ function OwnProfile() {
   return (
     <ProfileView
       // The screen is dark while the user reads, so they never see themselves reading.
-      user={{ ...profile, readingNow: false, libraries, readingDays, recentBooks }}
+      user={{ ...profile, readingNow: false, libraries, readingDays, recentBookIds }}
       onOpenLibrary={openLibrary}
       own
     />
   );
 }
 
-/** The profile of someone else. */
-function OtherProfile({ handle }: { handle: string }) {
+/** The profile of another user or of an author, found by their name. */
+function OtherProfile({ name, load }: { name: string; load: (name: string) => Promise<User> }) {
   const [user, setUser] = useState<User | null>(null);
-  const [hasError, setHasError] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    getUser(handle)
+    load(name)
       .then(setUser)
-      .catch(() => setHasError(true));
-  }, [handle]);
+      .catch((error: Error) => setError(error.message));
+  }, [name, load]);
 
   function openLibrary(library: Library) {
     visitLibrary(library);
@@ -90,7 +88,7 @@ function OtherProfile({ handle }: { handle: string }) {
 
   return (
     <CenteredText type="small" themeColor="textSecondary">
-      {hasError ? 'Could not load the profile' : 'Loading...'}
+      {error ?? 'Loading...'}
     </CenteredText>
   );
 }
@@ -105,6 +103,7 @@ type ProfileViewProps = {
 function ProfileView({ user, onOpenLibrary, own = false }: ProfileViewProps) {
   const [following, setFollowing] = useState(false);
   const books = getAllBooks(user.libraries);
+  const recentBooks = [...new Set(user.recentBookIds)].flatMap(id => books.find(book => book.id === id) ?? []);
   const nameColor = !following && styles.onSelected;
 
   return (
@@ -162,7 +161,7 @@ function ProfileView({ user, onOpenLibrary, own = false }: ProfileViewProps) {
           {/* Stays empty until books can be rated. */}
           <CoverRow title="Top-Picks! & 5 star reviews" books={[]} />
           <CoverRow title="¡Reading!" books={books.filter(book => book.status === 'reading')} />
-          <CoverRow title="¡Recents!" books={user.recentBooks} />
+          <CoverRow title="¡Recents!" books={recentBooks} />
           <CoverRow title="¡Will-Reads!" books={books.filter(book => book.status === 'to-read')} />
 
           <Button

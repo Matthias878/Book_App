@@ -53,6 +53,11 @@ export function createWork(title: string, author: string): Work {
   return { id: createId('work'), originalTitle: title, translatedTitles: {}, author, tags: [] };
 }
 
+/** The names of everyone who wrote the work. */
+export function getAuthors(work: Work) {
+  return work.author.split(',').map(name => name.trim());
+}
+
 /** The ISBN must not contain hyphens. */
 export function createEdition(isbn: string): Edition {
   return { id: createId('edition'), ...toBothIsbns(isbn) };

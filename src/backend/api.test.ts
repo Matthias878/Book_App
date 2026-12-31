@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 
 import { getAccount, getProfile, toHandle } from '../constants/account.ts';
+import { createExampleLibrary } from '../utils/example-library.ts';
 import {
-  getPosts,
+  getAuthor,
   getUser,
   logIn,
   saveProfile,
@@ -12,7 +13,7 @@ import {
 
 /** Answers the next request to the backend, and returns what was asked. */
 function answerNext(t: TestContext, status: number, body: unknown) {
-  return t.mock.method(globalThis, 'fetch', async () => Response.json(body, { status }), { times: 1 }).mock.calls;
+  return t.mock.method(globalThis, 'fetch', async () => Response.json(body, { status }), { times: 1 }).mock;
 }
 
 test('without an account, the profile can be changed too, but not to the handle of someone else', async t => {
@@ -32,15 +33,19 @@ test('a wrong password does not log in', async t => {
   assert.equal(getAccount(), null);
 });
 
-test('everyone who wrote a post has a profile, except for the user', async () => {
-  await Promise.all((await getPosts()).map(async ({ authorName, authorHandle, authorReadingNow = false }) => {
-    if (!authorHandle) return;
+test('the profile of someone else shows their libraries and reading days', async t => {
+  const user = { name: 'Anna', handle: 'anna', readingNow: true, recentBookIds: ['Anna-Personal-book'] };
+  const libraries = [createExampleLibrary('Anna', 'Personal')];
+  answerNext(t, 200, { ...user, libraries, readingDays: ['2026-12-31'] });
+  assert.deepEqual(await getUser('anna'), { ...user, libraries, readingDays: [new Date(2026, 11, 31)] });
 
-    const { name, readingNow } = await getUser(authorHandle);
-    assert.deepEqual({ name, readingNow }, { name: authorName, readingNow: authorReadingNow });
-  }));
-
+  answerNext(t, 200, null);
   await assert.rejects(getUser('nobody'), /@nobody/);
+});
+
+test('an author who is not in the database has no profile', async t => {
+  answerNext(t, 200, null);
+  await assert.rejects(getAuthor('Frank Herbert'), /Frank Herbert has no profile yet/);
 });
 
 test('a handle only has small letters, numbers and underscores', () => {

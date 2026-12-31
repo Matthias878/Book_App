@@ -5,7 +5,7 @@ import { File, Paths } from 'expo-file-system';
 import { Platform } from 'react-native';
 
 import { getAccount, getGuest, setAccount, setGuest, subscribeAccount } from '@/constants/account';
-import { getLibraryState, restoreLibraries, subscribeLibraries } from '@/constants/library';
+import { getKeptLibraries, restoreLibraries, subscribeLibraries } from '@/constants/library';
 import { getReadingDays, setReadingDays, subscribeReadingDays } from '@/constants/reading-days';
 import { fromDayKey, toDayKey } from '@/utils/month';
 import { getSynced, setSynced, subscribeSynced } from '@/utils/sync';
@@ -22,7 +22,8 @@ if (Platform.OS !== 'web') {
       restoreLibraries(libraries);
       setAccount(account);
       setReadingDays(readingDays.map(fromDayKey));
-      setSynced(synced);
+      // At first, libraries of others were only on the device.
+      setSynced(synced && { ...synced, rows: { added_libraries: [], ...synced.rows } });
     }
   } catch (error) {
     console.warn('Could not read the saved data', error);
@@ -30,10 +31,9 @@ if (Platform.OS !== 'web') {
 
   const save = () => {
     try {
-      const { libraries, visitedId } = getLibraryState();
       file.writeSync(JSON.stringify({
         guest: getGuest(),
-        libraries: libraries.filter(library => library.id !== visitedId),
+        libraries: getKeptLibraries(),
         account: getAccount(),
         readingDays: getReadingDays().map(toDayKey),
         synced: getSynced(),

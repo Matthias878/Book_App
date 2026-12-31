@@ -20,9 +20,9 @@ export default function RootLayout() {
   const { phase, handleInteraction, start, end } = useReadingMode(pathname);
   const reading = phase === 'on';
 
-  const { handle } = useGlobalSearchParams<{ handle?: string }>();
+  const { handle, author } = useGlobalSearchParams<{ handle?: string; author?: string }>();
   const onProfile = pathname === '/profile_screen';
-  const onOwnProfile = onProfile && !handle;
+  const onOwnProfile = onProfile && !handle && !author;
 
   /** The own profile is opened from the feed or from the libraries. */
   const lastWasFeed = useRef(false);

@@ -11,10 +11,14 @@ import {
   createNextShelf,
   deleteShelf,
   getLibraryState,
+  keepVisitedLibrary,
+  reorderLibraries,
   replaceLibraries,
+  visitLibrary,
 } from '../constants/library.ts';
 import { getReadingDays } from '../constants/reading-days.ts';
 import { createEdition, createWork } from '../constants/work.ts';
+import { createExampleLibrary } from './example-library.ts';
 import { leaveAccount, setSynced, syncAccount } from './sync.ts';
 
 const ACCOUNT = { id: 'anna-id', name: 'Anna', handle: 'anna', email: 'anna@example.com' };
@@ -184,4 +188,53 @@ test('after logging out, nothing of the account is left, and it is not mixed wit
 
   assert.equal(getAccount(), null);
   assert.deepEqual([getLibraries(), getReadingDays()], [[], []]);
+});
+
+test('an added library of someone else belongs to the account, a visited one does not', async () => {
+  remote = [createRemote('Alexandria', ['Emma'])];
+  await syncAccount();
+
+  visitLibrary(createExampleLibrary('Ben', 'Wishes'));
+  await syncAccount();
+  assert.deepEqual(sent, []);
+
+  keepVisitedLibrary();
+  visitLibrary(createExampleLibrary('Clara', 'Wishes'));
+  await syncAccount();
+  // Nothing of what is in it is sent.
+  assert.deepEqual(sent, ['POST added_libraries Ben-Wishes']);
+});
+
+test('added libraries come back at their place, together with the visited one', async () => {
+  const visited = createExampleLibrary('Clara', 'Wishes');
+  remote = [createRemote('Alexandria', ['Emma']), createExampleLibrary('Ben', 'Wishes'), createRemote('Pergamon', [])];
+  visitLibrary(visited);
+  await syncAccount();
+
+  const ids = () => getLibraries().map(library => library.id);
+  assert.deepEqual(ids(), ['Alexandria', 'Ben-Wishes', 'Pergamon', 'Clara-Wishes']);
+  assert.equal(getLibraryState().visitedId, visited.id);
+  assert.deepEqual(sent, []);
+
+  // Another device adds the one that is visited here.
+  remote = [...remote, visited];
+  await syncAccount();
+  assert.deepEqual(ids(), ['Alexandria', 'Ben-Wishes', 'Pergamon', 'Clara-Wishes']);
+  assert.equal(getLibraryState().visitedId, undefined);
+  assert.deepEqual(sent, []);
+
+  const [alexandria, ...others] = getLibraries();
+  reorderLibraries([others[0], alexandria, ...others.slice(1)]);
+  await syncAccount();
+  assert.deepEqual(sent, ['POST libraries Alexandria', 'POST added_libraries Ben-Wishes']);
+});
+
+test('what was added before the login joins the account', async () => {
+  remote = [createRemote('Alexandria', ['Emma'])];
+  createFirstLibraries();
+  visitLibrary(createExampleLibrary('Ben', 'Wishes'));
+  keepVisitedLibrary();
+  await syncAccount();
+
+  assert.deepEqual(sent, ['POST added_libraries Ben-Wishes']);
 });
