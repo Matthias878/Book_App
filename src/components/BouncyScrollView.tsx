@@ -45,13 +45,16 @@ function rubberBand(distance: number, height: number) {
   return Math.sign(distance) * height * (1 - 1 / ((Math.abs(distance) * 0.55) / height + 1));
 }
 
+/** The half of the content on which a pull started. */
+export type PullSide = 'left' | 'right';
+
 type BouncyScrollViewProps = ScrollViewProps & {
   /** Also takes the result of `useAnimatedRef`. */
   ref?: (scrollView: ComponentRef<typeof Animated.ScrollView> | null) => void;
   /** Called when the content is let go while it is pulled far down at the top. */
-  onLongPull?: () => void;
+  onLongPull?: (side: PullSide) => void;
   /** Shows above the content what a long pull does. It is `ready` while letting go would do it. */
-  renderPreview?: (ready: boolean) => ReactNode;
+  renderPreview?: (ready: boolean, side: PullSide) => ReactNode;
 };
 
 /** A scroll view that can be pulled past its top and bottom and snaps back. */
@@ -59,6 +62,7 @@ export function BouncyScrollView({
   ref,
   contentContainerStyle,
   scrollEnabled = true,
+  onTouchStart,
   onScrollBeginDrag,
   onScrollEndDrag,
   onLongPull,
@@ -66,7 +70,7 @@ export function BouncyScrollView({
   children,
   ...props
 }: BouncyScrollViewProps) {
-  const { height } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
   const contentRef = useAnimatedRef<Animated.View>();
   const offset = useScrollOffset(scrollRef);
@@ -151,6 +155,7 @@ export function BouncyScrollView({
   const hasLongPull = !!onLongPull;
   /** Whether letting go now counts as a long pull. */
   const [ready, setReady] = useState(false);
+  const [side, setSide] = useState<PullSide>('left');
 
   /** How far the finger has pulled the content down at the top. */
   const pulledDown = useDerivedValue(() => {
@@ -161,7 +166,7 @@ export function BouncyScrollView({
   function changeReady(isReady: boolean, letGo: boolean) {
     // The preview disappears in the same moment in which the long pull takes effect.
     setReady(isReady);
-    if (letGo) onLongPull?.();
+    if (letGo) onLongPull?.(side);
     if (isReady) void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
   }
 
@@ -188,6 +193,10 @@ export function BouncyScrollView({
         ref?.(scrollView);
       }}
       scrollEnabled={scrollEnabled}
+      onTouchStart={event => {
+        onTouchStart?.(event);
+        setSide(event.nativeEvent.changedTouches[0].pageX < width / 2 ? 'left' : 'right');
+      }}
       onScrollBeginDrag={event => {
         onScrollBeginDrag?.(event);
         if (!IS_ANDROID) held.set(true);
@@ -203,10 +212,10 @@ export function BouncyScrollView({
         {renderPreview && (
           <View aria-hidden style={bouncyStyles.previewAnchor}>
             {ready ? (
-              <View style={bouncyStyles.preview}>{renderPreview(true)}</View>
+              <View style={bouncyStyles.preview}>{renderPreview(true, side)}</View>
             ) : (
               <Animated.View style={[bouncyStyles.preview, fadingPreview]}>
-                {renderPreview(false)}
+                {renderPreview(false, side)}
               </Animated.View>
             )}
           </View>

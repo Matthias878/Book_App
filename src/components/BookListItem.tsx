@@ -9,6 +9,7 @@ import Sortable, { useIsInPortalOutlet } from 'react-native-sortables';
 
 import { BouncyScrollView } from '@/components/BouncyScrollView';
 import { Jiggle, JiggleContext } from '@/components/Jiggle';
+import { PullPreview } from '@/components/PullPreview';
 import { Reorderable } from '@/components/Reorderable';
 import { Swipeable } from '@/components/Swipeable';
 import {
@@ -36,7 +37,7 @@ import {
 } from '@/constants/library';
 import { useDoublePress } from '@/hooks/use-double-press';
 import { useTypingArea } from '@/hooks/use-typing-area';
-import { BookBody, Colors, homeStyles, Line, Appstyles as styles, ThemedText } from '@/styles/theme';
+import { BookBody, homeStyles, Line, Appstyles as styles, ThemedText } from '@/styles/theme';
 import type { IconName } from '@/utils/search-icons';
 
 // A new shelf appears after the shelves below have made room for it.
@@ -236,37 +237,6 @@ function Shelf({
 }
 
 // --------------------------------------------------
-// Preview of the shelf that a long pull adds
-// --------------------------------------------------
-
-/** Turns orange as soon as letting go adds the shelf. */
-function NextShelf({ name, ready }: { name: string; ready: boolean }) {
-  const themeColor = ready ? 'text' : 'textSecondary';
-
-  return (
-    <View>
-      <Line themeColor={themeColor} bend="down" />
-
-      <View style={homeStyles.shelfHeader}>
-        <FontIcon name={DEFAULT_SHELF_ICON} color={Colors[themeColor]} />
-
-        <ThemedText numberOfLines={1} themeColor={themeColor} style={homeStyles.shelfName}>
-          {name}
-        </ThemedText>
-
-        <ThemedText type="small" themeColor={themeColor} style={homeStyles.shelfEnd}>
-          {ready ? 'Let go to add' : 'Keep pulling'}
-        </ThemedText>
-      </View>
-
-      <View style={[homeStyles.closedShelfSides, { borderColor: Colors[themeColor] }]} />
-
-      <Line themeColor={themeColor} bend="up" />
-    </View>
-  );
-}
-
-// --------------------------------------------------
 // All shelves of a library
 // --------------------------------------------------
 
@@ -339,7 +309,9 @@ export function BookList({ library }: { library: Library }) {
           scrollEnabled={!statusPicker.scrollLocked}
           {...(editable && {
             onLongPull: () => createNextShelf(library.id),
-            renderPreview: ready => <NextShelf name={nextShelfName(library)} ready={ready} />,
+            renderPreview: ready => (
+              <PullPreview icon={DEFAULT_SHELF_ICON} name={nextShelfName(library)} action="add" ready={ready} />
+            ),
           })}
         >
           <Reorderable

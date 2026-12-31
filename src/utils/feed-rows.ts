@@ -11,10 +11,10 @@ export type FeedRow = {
   open: boolean;
 };
 
-/** The posts in the order they are shown: below each open post its answers, and below those theirs. */
+/** The posts in the order they are shown: below each open post its answers, and below those theirs. Leaves out hidden ones. */
 export function getFeedRows(posts: Post[], openIds: string[]): FeedRow[] {
   function getAnswers(id?: string) {
-    return posts.filter(post => post.answerTo === id);
+    return posts.filter(post => post.answerTo === id && !post.hidden);
   }
 
   function countAnswers(id: string): number {

@@ -14,6 +14,10 @@ export type Post = {
   likeCount: number;
   /** Whether the user likes the post. */
   liked: boolean;
+  /** How many people swiped the post away, the user included. */
+  hiddenCount: number;
+  /** Whether the user swiped the post away and no longer sees it. */
+  hidden: boolean;
   /** How many people reacted with each emoji, the user included. */
   reactions: Record<string, number>;
   /** The emojis the user reacted with. */

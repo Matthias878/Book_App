@@ -24,7 +24,15 @@ import {
 } from '@/styles/theme';
 import type { Point } from '@/utils/honeycomb';
 import { USE_NATIVE_DRIVER } from '@/utils/native-driver';
-import { getClosestSector, getPointAt, getSectorPath, SECTOR_ANGLES, type Sector } from '@/utils/sectors';
+import {
+  getClosestSector,
+  getPointAt,
+  getSectorPath,
+  getSectorSpan,
+  SECTOR_ANGLES,
+  type Sector,
+  type Span,
+} from '@/utils/sectors';
 
 const { radius, innerRadius, surfaceRadius, labelRadius, labelWidth, labelHeight } = RadialMenuDesign;
 
@@ -35,7 +43,7 @@ const LONG_PRESS_MS = 150;
 const CONFIRM_MS = 700;
 
 type Props<S extends Sector> = {
-  /** The text of each direction. Two opposite ones share the circle in halves, all four in quarters. */
+  /** The text of each direction. They share the whole circle. */
   labels: Record<S, string>;
   /** Not called when the finger is lifted in the middle of the opened menu. */
   onSelect: (selection: 'tap' | S) => void;
@@ -69,14 +77,13 @@ const FADES = [
 ];
 
 type SectorHighlightProps = {
-  sector: Sector;
-  halfSpan: number;
+  span: Span;
   /** Grows from 0 to 1 until the sector is chosen. */
   progress: Animated.Value;
 };
 
 /** The sector below the finger, which fills up from the middle. */
-function SectorHighlight({ sector, halfSpan, progress }: SectorHighlightProps) {
+function SectorHighlight({ span, progress }: SectorHighlightProps) {
   const [value, setValue] = useState(0);
 
   useEffect(() => {
@@ -87,14 +94,14 @@ function SectorHighlight({ sector, halfSpan, progress }: SectorHighlightProps) {
   return (
     <>
       <Path
-        d={getSectorPath(sector, halfSpan, innerRadius, radius)}
+        d={getSectorPath(span, innerRadius, radius)}
         fill="url(#selectedFade)"
         fillOpacity={RadialMenuDesign.sectorOpacity}
       />
 
       {value > 0 && (
         <Path
-          d={getSectorPath(sector, halfSpan, innerRadius, innerRadius + (radius - innerRadius) * value)}
+          d={getSectorPath(span, innerRadius, innerRadius + (radius - innerRadius) * value)}
           fill="url(#selectedFade)"
           fillOpacity={RadialMenuDesign.sectorFillOpacity}
         />
@@ -127,10 +134,9 @@ export function RadialMenu<S extends Sector>({ labels, onSelect }: Props<S>) {
   };
 
   const sectors = Object.keys(labels) as S[];
-  const halfSpan = 180 / sectors.length;
   // One line at the end of each sector.
   const separators = sectors.map(sector => {
-    const angle = SECTOR_ANGLES[sector] + halfSpan;
+    const angle = getSectorSpan(sectors, sector).end;
     return { id: `separatorFade-${sector}`, from: getPointAt(angle, innerRadius), to: getPointAt(angle, radius) };
   });
 
@@ -313,7 +319,7 @@ export function RadialMenu<S extends Sector>({ labels, onSelect }: Props<S>) {
 
             <Circle r={surfaceRadius} fill="url(#surfaceFade)" fillOpacity={RadialMenuDesign.surfaceOpacity} />
 
-            {selected && <SectorHighlight sector={selected} halfSpan={halfSpan} progress={progress} />}
+            {selected && <SectorHighlight span={getSectorSpan(sectors, selected)} progress={progress} />}
 
             {separators.map(({ id, from, to }) => (
               <Line
