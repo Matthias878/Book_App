@@ -1,5 +1,4 @@
 // path: src/constants/account.ts
-import type { Book } from '@/constants/book';
 import type { Library } from '@/constants/library';
 import { createStore } from '../utils/store.ts';
 
@@ -16,8 +15,8 @@ export type User = Profile & {
   readingNow: boolean;
   libraries: Library[];
   readingDays: Date[];
-  /** Newest first. */
-  recentBooks: Book[];
+  /** The books of the newest activities, the newest one first. Some may be there twice or no longer exist. */
+  recentBookIds: string[];
 };
 
 /** Stands for the user of this device, logged in or not. The id of their account is only used by the backend. */

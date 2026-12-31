@@ -1,6 +1,6 @@
 // path: src/backend/api.ts
 // The only file that talks to the backend. Books that it doesn't have are looked up in sources/.
-// Accounts, libraries, reading days and works are in Supabase. Other users and posts are still dummies.
+// Everything is in Supabase, except for the posts, which are still dummies.
 import type { Book } from '@/constants/book';
 import type { Library } from '@/constants/library';
 import type { Post } from '@/constants/post';
@@ -20,7 +20,6 @@ import { fromDayKey, toDayKey } from '../utils/month.ts';
 import { changeMark, type PostMark } from '../utils/post-marks.ts';
 import { changeReaction } from '../utils/reactions.ts';
 import { dummyPosts } from './dummy-posts.ts';
-import { dummyUsers } from './dummy-users.ts';
 import { supabase } from './supabase.ts';
 
 /** Ends the name on everything that is published automatically. */
@@ -128,31 +127,25 @@ export async function saveProfile(profile: Profile): Promise<void> {
 // Libraries and reading days
 // --------------------------------------------------
 
-/** Returns all libraries the user can edit and those they added, in the order they are shown. */
-export async function loadLibraries(): Promise<Library[]> {
-  const [{ data, error }, added] = await Promise.all([
-    supabase.rpc('get_libraries'),
-    supabase.from('added_libraries').select('id, position').order('position'),
-  ]);
-  check(error);
-  if (added.error) throw new Error(added.error.message);
-
+/** Adds what only the app knows to a library of the database. */
+function toLibrary(library: Library): Library {
   const toOwnId = (id: string) => (id === getAccount()?.id ? OWN_ID : id);
+  const ownerId = toOwnId(library.ownerId);
 
-  const libraries: Library[] = (data as Library[]).map(library => ({
+  return {
     ...library,
-    ownerId: toOwnId(library.ownerId),
+    ownerId,
+    ownerName: ownerId === OWN_ID ? undefined : library.ownerName,
     editorIds: library.editorIds.map(toOwnId),
     shelves: library.shelves.map(shelf => ({ ...shelf, open: true })),
-  }));
+  };
+}
 
-  // A position counts all libraries before it, so each one lands in its place.
-  const others = dummyUsers.flatMap(user => user.libraries);
-  for (const { id, position } of added.data) {
-    const library = others.find(library => library.id === id);
-    if (library) libraries.splice(position, 0, library);
-  }
-  return libraries;
+/** Returns all libraries the user can edit and those they added, in the order they are shown. */
+export async function loadLibraries(): Promise<Library[]> {
+  const { data, error } = await supabase.rpc('get_libraries');
+  check(error);
+  return (data as Library[]).map(toLibrary);
 }
 
 /** If it fails, a part may be saved already. Saving the same changes again is fine. */
@@ -185,12 +178,14 @@ export async function syncReadingDays(days: Date[]): Promise<Date[]> {
 // Other users
 // --------------------------------------------------
 
+/** So far, only the example users can be seen by others. */
 export async function getUser(handle: string): Promise<User> {
-  await wait();
-  const user = dummyUsers.find(user => user.handle === handle);
-  if (!user) throw new Error(`There is no @${handle}`);
+  const { data, error } = await supabase.rpc('get_user', { wanted: handle });
+  check(error);
+  if (!data) throw new Error(`There is no @${handle}`);
 
-  return user;
+  const user = data as Omit<User, 'readingDays'> & { readingDays: string[] };
+  return { ...user, libraries: user.libraries.map(toLibrary), readingDays: user.readingDays.map(fromDayKey) };
 }
 
 // --------------------------------------------------

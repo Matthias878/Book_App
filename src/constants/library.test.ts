@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
-import { getPosts, getUser } from '../backend/api.ts';
+import { getPosts } from '../backend/api.ts';
+import { createExampleLibrary } from '../utils/example-library.ts';
 import { getTitle } from './book.ts';
 import {
   addBook,
@@ -188,22 +189,15 @@ test('new libraries, new books and new statuses are published as activities', as
   assert.deepEqual(posts.slice(0, 4).map(post => post.bookId), [id, id, id, undefined]);
 });
 
-test('every user starts with the same four libraries', async () => {
+test('every user starts with the same four libraries', () => {
   createFirstLibraries();
-  const names = getLibraryState().libraries.map(library => library.name);
 
-  assert.deepEqual(names, ['Personal', 'Wishes', 'Borrowed', 'Sold']);
+  assert.deepEqual(getLibraryState().libraries.map(library => library.name), ['Personal', 'Wishes', 'Borrowed', 'Sold']);
   assert.equal(getLibrary().name, 'Personal');
-
-  for (const handle of ['anna_reads', 'ben_and_coffee', 'clara_b']) {
-    const { libraries } = await getUser(handle);
-    assert.deepEqual(libraries.map(library => library.name), names);
-    assert.ok(libraries.every(library => countBooks(library) > 0));
-  }
 });
 
-test('a visited library is the last one until the next visit, unless it is kept', async () => {
-  const [personal, wishes, borrowed] = (await getUser('anna_reads')).libraries;
+test('a visited library is the last one until the next visit, unless it is kept', () => {
+  const [personal, wishes, borrowed] = ['Personal', 'Wishes', 'Borrowed'].map(name => createExampleLibrary('Anna', name));
   const own = getLibraryState().libraries;
 
   visitLibrary(personal);
@@ -219,19 +213,18 @@ test('a visited library is the last one until the next visit, unless it is kept'
 });
 
 test('only keeping a visited library is published, once', async () => {
-  const [personal] = (await getUser('ben_and_coffee')).libraries;
   const getTexts = async () => (await getPosts()).map(post => post.text);
   const before = await getTexts();
 
-  visitLibrary(personal);
+  visitLibrary(createExampleLibrary('Ben', 'Personal'));
   keepVisitedLibrary();
   keepVisitedLibrary();
 
   assert.deepEqual(await getTexts(), ['Me has added Personal library by Ben to their libraries', ...before]);
 });
 
-test('the library of someone else can only be changed by its editors', async () => {
-  const library = (await getUser('ben_and_coffee')).libraries[0];
+test('the library of someone else can only be changed by its editors', () => {
+  const library = createExampleLibrary('Clara', 'Personal');
   visitLibrary(library);
   assert.equal(canEdit(library), false);
 
