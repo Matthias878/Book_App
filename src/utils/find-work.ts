@@ -14,12 +14,18 @@ export function getLastNames(work: Work) {
   return work.author.split(',').map(name => toWords(name).at(-1) ?? '');
 }
 
-/** Different books can have the same title, so they also need to have an author in common. */
-export function isSameWork(a: Work, b: Work) {
-  const lastNames = getLastNames(b);
+/**
+ * Each title together with the last name of each author. Works with one of them in common are the same.
+ * Different books can have the same title, so the title alone is not enough.
+ */
+export function getWorkKeys(work: Work) {
+  return [work.originalTitle, ...Object.values(work.translatedTitles)]
+    .flatMap(title => getLastNames(work).map(name => `${toWords(title).join(' ')} ${name}`));
+}
 
-  return [a.originalTitle, ...Object.values(a.translatedTitles)].some(title => hasTitle(b, title))
-    && getLastNames(a).some(name => lastNames.includes(name));
+export function isSameWork(a: Work, b: Work) {
+  const keys = getWorkKeys(b);
+  return getWorkKeys(a).some(key => keys.includes(key));
 }
 
 /** Finds the work with this title, in any language, so that it is not in the catalogue twice. Without internet, it is a new one. */
