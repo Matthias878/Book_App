@@ -21,7 +21,8 @@ test('the middle of each sector lies in its direction', () => {
 
 test('a movement chooses the closest sector, also where the angles start again', () => {
   assert.equal(getClosestSector(SECTORS, { x: 30, y: -40 }), 'up');
-  assert.equal(getClosestSector(SECTORS, { x: 40, y: 30 }), 'right');
+  assert.equal(getClosestSector(SECTORS, { x: 40, y: 10 }), 'right');
+  assert.equal(getClosestSector(SECTORS, { x: 40, y: 30 }), 'downRight');
   assert.equal(getClosestSector(SECTORS, { x: -40, y: -1 }), 'left');
   assert.equal(getClosestSector(SECTORS, { x: -40, y: 1 }), 'left');
 });
@@ -40,6 +41,9 @@ test('sectors reach halfway to the ones next to them', () => {
     (['left', 'up', 'right'] as const).map((sector, _index, sectors) => getSectorSpan([...sectors], sector)),
     [{ start: 90, end: 225 }, { start: -135, end: -45 }, { start: -45, end: 90 }],
   );
+
+  // Two that share the place below also take a bit from the left and the right one.
+  assert.deepEqual(getSectorSpan(['up', 'right', 'downRight', 'downLeft', 'left'], 'downRight'), { start: 22.5, end: 90 });
 });
 
 test('the outline of a sector goes from its first to its last angle and back', () => {

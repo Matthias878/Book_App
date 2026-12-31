@@ -57,7 +57,7 @@ function toBook(record: Record<string, string>): ImportedBook {
 export function parseGoodreads(text: string): ImportedBook[] {
   const records = parseCsv(text).filter(record => record['Book Id'] && record.Title);
   if (!records.length) {
-    throw new Error('Choose the file that you get at goodreads.com > My Books > Import and export');
+    throw new Error('This is not the library that Goodreads exports');
   }
 
   return records.map(toBook);

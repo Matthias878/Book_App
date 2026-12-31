@@ -47,6 +47,6 @@ test('what is missing or can not be saved is left out', () => {
 });
 
 test('a file that is not from Goodreads is not imported', () => {
-  assert.throws(() => parseGoodreads('Name,Price\nBread,2\n'), /goodreads\.com/);
-  assert.throws(() => parseGoodreads(COLUMNS), /goodreads\.com/);
+  assert.throws(() => parseGoodreads('Name,Price\nBread,2\n'), /not the library/);
+  assert.throws(() => parseGoodreads(COLUMNS), /not the library/);
 });

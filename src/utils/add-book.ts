@@ -6,7 +6,7 @@ const PAGES = {
   tap: '/library_pages/scanner',
   left: '/library_pages/add-by-isbn/[libraryId]',
   right: '/library_pages/create_book',
-  down: '/library_pages/search_books',
+  downLeft: '/library_pages/search_books',
 } as const;
 
 export const ADD_BOOK_LABELS = {

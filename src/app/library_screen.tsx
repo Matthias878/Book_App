@@ -28,7 +28,8 @@ import { ADD_BOOK_LABELS, openAddBook } from '@/utils/add-book';
 
 const MENU_LABELS = {
   up: 'New\nlibrary',
-  down: 'Search\nbooks',
+  downLeft: 'Search\nbooks',
+  downRight: 'Import\nGoodreads',
   ...ADD_BOOK_LABELS,
 };
 
@@ -116,6 +117,7 @@ export default function LibraryScreen() {
             labels={MENU_LABELS}
             onSelect={selection => {
               if (selection === 'up') router.push('/library_pages/create_library');
+              else if (selection === 'downRight') router.push('/library_pages/import_goodreads');
               else openAddBook(selection, activeLibrary.id);
             }}
           />
