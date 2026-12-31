@@ -9,7 +9,7 @@ begin;
 alter table public.profiles
   drop constraint profiles_id_fkey,
   alter column id set default gen_random_uuid(),
-  add column kind text not null default 'user' check (kind in ('user', 'example')),
+  add column kind text not null default 'user' check (kind in ('user', 'example', 'author')),
   -- Whether they are in the reading mode. The app doesn't send it yet.
   add column reading_now boolean not null default false;
 
