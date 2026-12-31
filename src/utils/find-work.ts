@@ -1,7 +1,7 @@
 // path: src/utils/find-work.ts
 import type { Work } from '@/constants/work';
 import { searchWorks } from '../backend/api.ts';
-import { createWork } from '../constants/work.ts';
+import { createWork, getAuthors } from '../constants/work.ts';
 import { isSameText, toWords } from './words.ts';
 
 /** Whether this is a title of the work, in any language. */
@@ -11,7 +11,7 @@ export function hasTitle(work: Work, title: string) {
 
 /** Without the first names, because they are written in many ways, e.g. "J. R. R." or "John Ronald Reuel". */
 export function getLastNames(work: Work) {
-  return work.author.split(',').map(name => toWords(name).at(-1) ?? '');
+  return getAuthors(work).map(name => toWords(name).at(-1) ?? '');
 }
 
 /** Different books can have the same title, so they also need to have an author in common. */

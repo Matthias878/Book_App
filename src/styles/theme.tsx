@@ -593,6 +593,9 @@ export const hugaStyles = StyleSheet.create({
 
 const shelfNamePadding = wholePixels((Sizes.buttonHeight - themedTextStyles.default.lineHeight) / 2);
 
+/** What a book leaves free above its title and below its authors. */
+const bookTextSpace = (Sizes.bookHeight - themedTextStyles.default.lineHeight - themedTextStyles.small.lineHeight) / 2;
+
 export const homeStyles = StyleSheet.create({
   // Floats above the books, which scroll underneath it.
   libraryContainer: {
@@ -636,6 +639,12 @@ export const homeStyles = StyleSheet.create({
     flex: 1,
     alignSelf: 'stretch',
     justifyContent: 'center',
+  },
+
+  // Reach down to the end of the book, so that they are easy to tap.
+  bookAuthors: {
+    paddingBottom: bookTextSpace,
+    marginBottom: -bookTextSpace,
   },
 
   shelfHeader: {

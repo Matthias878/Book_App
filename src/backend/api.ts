@@ -15,10 +15,12 @@ import {
   type Profile,
   type User,
 } from '../constants/account.ts';
+import { isWrittenBy } from '../constants/work.ts';
 import { createId } from '../utils/create-id.ts';
 import { changeLike } from '../utils/likes.ts';
 import { fromDayKey, toDayKey } from '../utils/month.ts';
 import { changeReaction } from '../utils/reactions.ts';
+import { splitWords } from '../utils/words.ts';
 import { dummyPosts } from './dummy-posts.ts';
 import { dummyUsers } from './dummy-users.ts';
 import { supabase } from './supabase.ts';
@@ -200,6 +202,21 @@ export async function searchWorks(text: string): Promise<Work[]> {
   const { data, error } = await supabase.rpc('search_works', { search: text });
   check(error);
   return data;
+}
+
+/** Returns the works of an author, the newest one first. */
+export async function getWorksByAuthor(name: string): Promise<Work[]> {
+  const { data, error } = await supabase
+    .from('works')
+    // Not a column, but the function in the database that returns a work the way the app keeps it.
+    .select('work_json')
+    // B is the weight of the author.
+    .textSearch('words', splitWords(name).map(word => `${word}:B`).join(' & '), { config: 'simple' })
+    .order('first_published', { ascending: false, nullsFirst: false });
+  if (error) throw new Error(error.message);
+
+  // The words could also belong to several authors of the same work.
+  return data.map(row => row.work_json as Work).filter(work => isWrittenBy(work, name));
 }
 
 /** Returns the edition with this ISBN and its work, or null if the catalogue doesn't have it. */

@@ -7,6 +7,7 @@ import type Animated from 'react-native-reanimated';
 import { FadeIn, useAnimatedRef, useScrollOffset } from 'react-native-reanimated';
 import Sortable, { useIsInPortalOutlet } from 'react-native-sortables';
 
+import { AuthorLinks } from '@/components/AuthorLinks';
 import { BouncyScrollView } from '@/components/BouncyScrollView';
 import { Jiggle, JiggleContext } from '@/components/Jiggle';
 import { Reorderable } from '@/components/Reorderable';
@@ -70,9 +71,7 @@ function BookListItem({ book, editable, hidden, controller }: BookListItemProps)
             {getTitle(book)}
           </ThemedText>
 
-          <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
-            {book.work.author}
-          </ThemedText>
+          <AuthorLinks work={book.work} disabled={jiggling} />
         </Pressable>
 
         <View style={(jiggling || !editable) && styles.noTouches}>
