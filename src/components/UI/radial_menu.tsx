@@ -35,7 +35,10 @@ const LONG_PRESS_MS = 150;
 const CONFIRM_MS = 700;
 
 type Props<S extends Sector> = {
-  /** The text of each direction. Two opposite ones share the circle in halves, all four in quarters. */
+  /**
+   * The text of each direction. Two opposite ones share the circle in halves, all four in quarters.
+   * Without any, there is no menu, only the button.
+   */
   labels: Record<S, string>;
   /** Not called when the finger is lifted in the middle of the opened menu. */
   onSelect: (selection: 'tap' | S) => void;
@@ -178,7 +181,7 @@ export function RadialMenu<S extends Sector>({ labels, onSelect }: Props<S>) {
 
   function openMenu() {
     clearTimeout(pressTimer.current);
-    if (menuOpened.current || gestureDone.current) return;
+    if (!sectors.length || menuOpened.current || gestureDone.current) return;
 
     menuOpened.current = true;
     setVisible(true);
@@ -227,7 +230,7 @@ export function RadialMenu<S extends Sector>({ labels, onSelect }: Props<S>) {
   }
 
   function handleMove(event: GestureResponderEvent) {
-    if (gestureDone.current) return;
+    if (!sectors.length || gestureDone.current) return;
 
     const { x, y, distance } = getMovement(event);
 
@@ -249,7 +252,7 @@ export function RadialMenu<S extends Sector>({ labels, onSelect }: Props<S>) {
     const { x, y, distance } = getMovement(event);
 
     if (!menuOpened.current && distance <= MOVE_THRESHOLD) finishGesture('tap');
-    else finishGesture(distance > innerRadius ? getClosestSector(sectors, { x, y }) : null);
+    else finishGesture(sectors.length && distance > innerRadius ? getClosestSector(sectors, { x, y }) : null);
   }
 
   useEffect(() => {

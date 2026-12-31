@@ -26,6 +26,8 @@ export type Library = {
   id: string;
   name: string;
   ownerId: string;
+  /** Is missing on the user's own libraries, because they can still change their name. */
+  ownerName?: string;
   /** Who can change it besides its owner. */
   editorIds: string[];
   /** In the order they are shown. */
@@ -101,6 +103,11 @@ export function canEdit(library: Library) {
   return library.ownerId === OWN_ID || library.editorIds.includes(OWN_ID);
 }
 
+/** Follows the name of a library to tell whose it is. Is empty for the user's own. */
+export function getByline({ ownerName }: Library) {
+  return ownerName ? ` by ${ownerName}` : '';
+}
+
 /** The books of all libraries, in the order they are shown. */
 export function getAllBooks(libraries: Library[]) {
   return libraries.flatMap(library => library.shelves).flatMap(shelf => shelf.books);
@@ -172,7 +179,12 @@ export function visitLibrary(library: Library) {
 
 /** Adds the visited library for good. */
 export function keepVisitedLibrary() {
+  const { visitedId } = store.get();
+  const library = visitedId && findLibrary(visitedId);
+  if (!library) return;
+
   changeState({ visitedId: undefined });
+  publishActivity(`has added ${library.name} library${getByline(library)} to their libraries`);
 }
 
 export function setActiveLibrary(id: string) {
@@ -273,7 +285,7 @@ export function setShelves(libraryId: string, shelves: Shelf[]) {
 export function addBook(libraryId: string, book: NewBook) {
   editLibrary(libraryId, library => {
     const added = { ...book, id: createId('book') };
-    publishActivity(`has added ${getTitle(book)} by ${book.work.author} to ${library.name}`, added.id);
+    publishActivity(`has added ${getTitle(book)} by ${book.work.author} to ${library.name} library`, added.id);
 
     const shelves = library.shelves.length ? library.shelves : [nextShelf(library)];
     const target = shelves.find(shelf => shelf.id === library.id) ?? shelves[0];
