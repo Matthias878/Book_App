@@ -114,7 +114,7 @@ export function Sidebar({ sidebar, children }: SidebarProps) {
           />
         </Animated.View>
 
-        <Animated.View style={[sidebarStyles.panel, { paddingTop: top, paddingBottom: bottom }, sliding]}>
+        <Animated.View style={[sidebarStyles.panel, { top, bottom }, sliding]}>
           <BouncyScrollView
             style={styles.fill}
             contentContainerStyle={sidebarStyles.content}

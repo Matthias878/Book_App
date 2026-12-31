@@ -240,15 +240,16 @@ export async function findWorks(texts: string[], isbns: string[]): Promise<Catal
 
 let posts = dummyPosts;
 
-/** Returns all posts and answers, newest first, also those the user has hidden. */
+/** Returns all posts and answers the user has not hidden, newest first. */
 export async function getPosts(): Promise<Post[]> {
   await wait();
-  return posts;
+  return posts.filter(post => !post.hidden);
 }
 
 /** Returns everything the user did, newest first. The dummy posts have no activities of others. */
 export async function getActivities(): Promise<Post[]> {
-  return (await getPosts()).filter(post => post.authorName.endsWith(ACTIVITY_SUFFIX));
+  await wait();
+  return posts.filter(post => post.authorName.endsWith(ACTIVITY_SUFFIX));
 }
 
 /** Creates a post, or an answer to the post with the id answerTo. It still has to be sent. */

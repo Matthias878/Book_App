@@ -244,19 +244,19 @@ const lineStyles = StyleSheet.create({
 
 type LineProps = {
   themeColor?: ThemeColor;
-  /** Which way the ends bend: around the item above, the one below, both or not at all. */
-  bend?: 'up' | 'down' | 'both' | 'none';
+  /** Which way the ends bend: around the item above, the one below or not at all. */
+  bend: 'up' | 'down' | 'none';
 };
 
-/** A thin line between two items. Its ends can bend up around the item above and down around the one below. */
-export function Line({ themeColor = 'text', bend = 'both' }: LineProps) {
+/** A thin line between two items. Its ends can bend up around the item above or down around the one below. */
+export function Line({ themeColor = 'text', bend }: LineProps) {
   const color = Colors[themeColor];
   const border = { borderColor: color };
 
   return (
     <View style={[lineStyles.line, bend === 'none' && [lineStyles.straight, { backgroundColor: color }]]}>
-      {(bend === 'up' || bend === 'both') && <View style={[lineStyles.bentUp, border]} />}
-      {(bend === 'down' || bend === 'both') && <View style={[lineStyles.bentDown, border]} />}
+      {bend === 'up' && <View style={[lineStyles.bentUp, border]} />}
+      {bend === 'down' && <View style={[lineStyles.bentDown, border]} />}
     </View>
   );
 }
@@ -747,10 +747,18 @@ const postButtonHalf = postButtonSize / 2;
 /** How far answers to answers are moved to the right. */
 const nestedIndent = Spacing.four;
 
+const postLine = {
+  position: 'absolute',
+  left: 0,
+  right: 0,
+  // Behind the buttons of the post and of its answers.
+  zIndex: -10,
+} as const;
+
 export const feedStyles = StyleSheet.create({
-  // Below every other line, the lower half of the button takes this space.
-  firstLine: {
-    paddingBottom: postButtonHalf,
+  // Above every other post, the end of the one before it has the room for the line.
+  list: {
+    paddingTop: homeStyles.bookList.paddingTop + lineWidth + postButtonHalf,
   },
 
   // Reaches down to the line, where the button lies on top of it.
@@ -765,7 +773,18 @@ export const feedStyles = StyleSheet.create({
     paddingLeft: Spacing.three + nestedIndent,
   },
 
-  // Next to the screen, where it takes no space and no touches, but already has its size.
+  // As far away from the line below as from the one above.
+  hidden: {
+    paddingHorizontal: Spacing.three,
+    paddingBottom: lineWidth + 2 * postButtonHalf,
+  },
+
+  // Its button lies above the line of the first post.
+  newPost: {
+    zIndex: 1,
+  },
+
+  // Next to the screen, where they take no space and no touches, but already have their size.
   prepared: {
     position: 'absolute',
     left: '100%',
@@ -790,11 +809,15 @@ export const feedStyles = StyleSheet.create({
     pointerEvents: 'box-none',
   },
 
-  postLine: {
-    position: 'absolute',
+  // In the middle of the end of the post before it.
+  lineAbove: {
+    ...postLine,
+    top: -lineWidth - postButtonHalf,
+  },
+
+  lineBelow: {
+    ...postLine,
     bottom: postButtonHalf,
-    left: 0,
-    right: 0,
   },
 
   nestedLine: {
@@ -879,7 +902,7 @@ const numberPadding = Spacing.half;
 const bigLikeHalf = emojiStyle(LikeDesign.bigSize).width / 2;
 
 /** The top of the list, as seen from the first post. */
-const listTop = -postButtonHalf - homeStyles.bookList.paddingTop;
+const listTop = -feedStyles.list.paddingTop;
 
 /** The big 🥰 starts at the tap, but not so close to the sides or the top of the list that it would be cut off. */
 export function bigLikeStart(tap: { x: number; y: number }, postWidth: number) {
@@ -951,11 +974,6 @@ export const likeStyles = StyleSheet.create({
     position: 'absolute',
     margin: -bigLikeHalf,
   },
-
-  // Above the rows next to it.
-  liftedRow: {
-    zIndex: 1,
-  },
 });
 
 // ============================================================
@@ -973,9 +991,8 @@ export const sidebarStyles = StyleSheet.create({
 
   panel: {
     position: 'absolute',
-    top: 0,
-    bottom: 0,
     right: 0,
+    marginVertical: Spacing.four,
     width: `${100 * sidebarShare}%`,
     borderWidth: lineWidth,
     borderRightWidth: 0,

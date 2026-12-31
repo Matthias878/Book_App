@@ -116,16 +116,30 @@ export function Likes({ ref, count, liked, onLike }: LikesProps) {
 
 const LiftRow = createContext<(lifted: boolean) => void>(() => {});
 
-/** A row of a list with likes. Lies above the next one while a big 🥰 may reach out of it. */
-export function LikeRow({ style, onLayout, onFocusCapture, children }: ViewProps) {
+type LikeRowProps = ViewProps & {
+  /** Its place among the rows next to it. */
+  index: number;
+};
+
+/**
+ * A row with likes, which can have more of them in it. Lies below the row before it, so that its first line is behind
+ * the button there, but above all others while a big 🥰 may reach out of it.
+ */
+export function LikeRow({ index, style, onLayout, onFocusCapture, children }: LikeRowProps) {
   const [lifted, setLifted] = useState(false);
+  const liftOuterRow = use(LiftRow);
+
+  function lift(lifted: boolean) {
+    setLifted(lifted);
+    liftOuterRow(lifted);
+  }
 
   return (
-    <LiftRow value={setLifted}>
+    <LiftRow value={lift}>
       <View
         onLayout={onLayout}
         onFocusCapture={onFocusCapture}
-        style={[style, lifted && likeStyles.liftedRow]}
+        style={[style, { zIndex: lifted ? 1 : -index }]}
       >
         {children}
       </View>
