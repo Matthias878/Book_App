@@ -128,30 +128,42 @@ export async function saveProfile(profile: Profile): Promise<void> {
 // Libraries and reading days
 // --------------------------------------------------
 
-/** Returns all libraries the user can edit. */
+/** Returns all libraries the user can edit and those they added, in the order they are shown. */
 export async function loadLibraries(): Promise<Library[]> {
-  const { data, error } = await supabase.rpc('get_libraries');
+  const [{ data, error }, added] = await Promise.all([
+    supabase.rpc('get_libraries'),
+    supabase.from('added_libraries').select('id, position').order('position'),
+  ]);
   check(error);
+  if (added.error) throw new Error(added.error.message);
 
   const toOwnId = (id: string) => (id === getAccount()?.id ? OWN_ID : id);
 
-  return (data as Library[]).map(library => ({
+  const libraries: Library[] = (data as Library[]).map(library => ({
     ...library,
     ownerId: toOwnId(library.ownerId),
     editorIds: library.editorIds.map(toOwnId),
     shelves: library.shelves.map(shelf => ({ ...shelf, open: true })),
   }));
+
+  // A position counts all libraries before it, so each one lands in its place.
+  const others = dummyUsers.flatMap(user => user.libraries);
+  for (const { id, position } of added.data) {
+    const library = others.find(library => library.id === id);
+    if (library) libraries.splice(position, 0, library);
+  }
+  return libraries;
 }
 
 /** If it fails, a part may be saved already. Saving the same changes again is fine. */
 export async function saveLibraryChanges({ changed, removed }: LibraryChanges): Promise<void> {
   await addToCatalogue(changed);
   // A row needs the one it lies in, and a book may leave a shelf that is about to be removed.
-  for (const table of ['libraries', 'shelves', 'shelf_books'] as const) {
+  for (const table of ['libraries', 'added_libraries', 'shelves', 'shelf_books'] as const) {
     const rows: object[] = changed[table];
     if (rows.length) check((await supabase.from(table).upsert(rows)).error);
   }
-  for (const table of ['libraries', 'shelves', 'shelf_books'] as const) {
+  for (const table of ['libraries', 'added_libraries', 'shelves', 'shelf_books'] as const) {
     if (removed[table].length) check((await supabase.from(table).delete().in('id', removed[table])).error);
   }
 }

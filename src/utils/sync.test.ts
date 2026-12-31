@@ -4,6 +4,7 @@ import { beforeEach, test } from 'node:test';
 
 import type { Library } from '@/constants/library';
 import type { Work } from '@/constants/work';
+import { getUser } from '../backend/api.ts';
 import { getAccount, setAccount } from '../constants/account.ts';
 import {
   addBook,
@@ -11,7 +12,10 @@ import {
   createNextShelf,
   deleteShelf,
   getLibraryState,
+  keepVisitedLibrary,
+  reorderLibraries,
   replaceLibraries,
+  visitLibrary,
 } from '../constants/library.ts';
 import { getReadingDays } from '../constants/reading-days.ts';
 import { createEdition, createWork } from '../constants/work.ts';
@@ -22,6 +26,8 @@ const DUNE = { work: createNamedWork('Dune'), edition: { ...createEdition('97804
 
 /** What the account has. The fake backend returns it, but doesn't change it. */
 let remote: Library[];
+/** The libraries of others that the account has. */
+let remoteAdded: { id: string; position: number }[];
 /** What was sent, e.g. "POST works Dune" or "DELETE shelves". */
 let sent: string[];
 /** Is called before each answer. */
@@ -33,6 +39,7 @@ globalThis.fetch = async (input, init) => {
     onRequest('load');
     return Response.json(remote);
   }
+  if (init?.method === 'GET' && table === 'added_libraries') return Response.json(remoteAdded);
   if (init?.method === 'GET' || table === 'logout') return Response.json([]);
 
   const rows = init?.body ? JSON.parse(String(init.body)) : [];
@@ -63,6 +70,7 @@ function show() {
 
 beforeEach(() => {
   remote = [];
+  remoteAdded = [];
   sent = [];
   onRequest = () => {};
   setSynced(null);
@@ -184,4 +192,58 @@ test('after logging out, nothing of the account is left, and it is not mixed wit
 
   assert.equal(getAccount(), null);
   assert.deepEqual([getLibraries(), getReadingDays()], [[], []]);
+});
+
+/** The library "Wishes" of a user of the examples. */
+async function getWishes(handle: string) {
+  return (await getUser(handle)).libraries[1];
+}
+
+test('an added library of someone else belongs to the account, a visited one does not', async () => {
+  remote = [createRemote('Alexandria', ['Emma'])];
+  await syncAccount();
+
+  visitLibrary(await getWishes('anna_reads'));
+  await syncAccount();
+  assert.deepEqual(sent, []);
+
+  keepVisitedLibrary();
+  visitLibrary(await getWishes('clara_b'));
+  await syncAccount();
+  // Nothing of what is in it is sent.
+  assert.deepEqual(sent, ['POST added_libraries anna_reads-Wishes']);
+});
+
+test('added libraries come back at their place, together with the visited one', async () => {
+  remote = [createRemote('Alexandria', ['Emma']), createRemote('Pergamon', [])];
+  remoteAdded = [{ id: 'anna_reads-Wishes', position: 1 }, { id: 'nobody-Wishes', position: 2 }];
+  visitLibrary(await getWishes('clara_b'));
+  await syncAccount();
+
+  const ids = () => getLibraries().map(library => library.id);
+  assert.deepEqual(ids(), ['Alexandria', 'anna_reads-Wishes', 'Pergamon', 'clara_b-Wishes']);
+  assert.equal(getLibraryState().visitedId, 'clara_b-Wishes');
+  assert.deepEqual(sent, []);
+
+  // Another device adds the one that is visited here.
+  remoteAdded = [...remoteAdded, { id: 'clara_b-Wishes', position: 3 }];
+  await syncAccount();
+  assert.deepEqual(ids(), ['Alexandria', 'anna_reads-Wishes', 'Pergamon', 'clara_b-Wishes']);
+  assert.equal(getLibraryState().visitedId, undefined);
+  assert.deepEqual(sent, []);
+
+  const [alexandria, ...others] = getLibraries();
+  reorderLibraries([others[0], alexandria, ...others.slice(1)]);
+  await syncAccount();
+  assert.deepEqual(sent, ['POST libraries Alexandria', 'POST added_libraries anna_reads-Wishes']);
+});
+
+test('what was added before the login joins the account', async () => {
+  remote = [createRemote('Alexandria', ['Emma'])];
+  createFirstLibraries();
+  visitLibrary(await getWishes('anna_reads'));
+  keepVisitedLibrary();
+  await syncAccount();
+
+  assert.deepEqual(sent, ['POST added_libraries anna_reads-Wishes']);
 });

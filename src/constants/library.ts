@@ -111,6 +111,12 @@ export function canEdit(library: Library) {
   return library.ownerId === OWN_ID || library.editorIds.includes(OWN_ID);
 }
 
+/** All libraries except the one that is only being looked at. */
+export function getKeptLibraries() {
+  const { libraries, visitedId } = store.get();
+  return libraries.filter(library => library.id !== visitedId);
+}
+
 /** Follows the name of a library to tell whose it is. Is empty for the user's own. */
 export function getByline({ ownerName }: Library) {
   return ownerName ? ` by ${ownerName}` : '';
@@ -213,15 +219,19 @@ export function reorderLibraries(libraries: Library[]) {
   changeState({ libraries });
 }
 
-/** Replaces all libraries with those of an account. The selected one stays selected if it is still there. */
-export function replaceLibraries(libraries: Library[]) {
-  const { active, visitedId } = store.get();
-  const has = (id?: string) => libraries.some(library => library.id === id);
+/**
+ * Replaces all libraries with those of an account, and the visited one, if there is any.
+ * The selected one stays selected if it is still there.
+ */
+export function replaceLibraries(kept: Library[], visited?: Library) {
+  const { active } = store.get();
+  const libraries = visited ? [...kept, visited] : kept;
+  const stays = libraries.some(library => library.id === active.libraryId);
 
   store.set({
     libraries,
-    visitedId: has(visitedId) ? visitedId : undefined,
-    active: has(active.libraryId) ? active : { libraryId: libraries[0]?.id ?? '' },
+    visitedId: visited?.id,
+    active: stays ? active : { libraryId: libraries[0]?.id ?? '' },
   });
 }
 
