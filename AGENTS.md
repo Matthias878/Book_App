@@ -43,6 +43,8 @@ Run lint, typecheck and tests before declaring any task done.
 Use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. Run EAS CLI as `bunx eas-cli <command>` in Bun projects, or `npx eas-cli@latest <command>` otherwise; substitute that for bare `eas` in docs examples.
 Docs: https://docs.expo.dev/eas/index.md
 
+- `npm run update:preview` only reaches installed apps with the same native fingerprint. If `npx expo-updates fingerprint:generate --platform android` prints another hash than on `main`, say in the pull request that a new APK is needed (`npm run build:preview`).
+
 ## Rules
 
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.

@@ -1,0 +1,2 @@
+# Its line endings differ between Windows and Linux, and it does not change the app.
+.gitignore
