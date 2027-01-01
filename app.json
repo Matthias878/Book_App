@@ -6,6 +6,12 @@
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "meineapp",
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/2f4cc680-583d-40ae-ab36-306f6d41b70a"
+    },
     "userInterfaceStyle": "dark",
     "ios": {
       "icon": "./assets/expo.icon"
