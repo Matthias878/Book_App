@@ -12,7 +12,9 @@ import {
   createFirstLibraries,
   createLibrary,
   createNextShelf,
+  deleteBook,
   deleteShelf,
+  findBookPlace,
   getLibraryState,
   keepVisitedLibrary,
   moveBook,
@@ -26,6 +28,7 @@ import {
   stepActiveLibrary,
   toggleShelf,
   visitLibrary,
+  withBookAt,
   type Library,
 } from './library.ts';
 import { createWork } from './work.ts';
@@ -125,12 +128,40 @@ test('a book moves to the end of another shelf', () => {
   addBook(id, OTHER_BOOK);
   createNextShelf(id);
   const [top, standard] = getLibrary().shelves;
-  moveBook(id, standard.books[0], top.id);
+  moveBook(standard.books[0].id, { libraryId: id, shelfId: top.id });
   addBook(id, BOOK);
   assert.deepEqual(getTitles(), [['Dune'], ['The Hobbit']]);
 
-  moveBook(id, getLibrary().shelves[1].books[0], top.id);
+  moveBook(getLibrary().shelves[1].books[0].id, { libraryId: id, shelfId: top.id });
   assert.deepEqual(getTitles(), [['Dune', 'The Hobbit'], []]);
+});
+
+test('a book moves to another library and back to its old place', () => {
+  const from = getLibrary();
+  addBook(from.id, OTHER_BOOK);
+  addBook(from.id, BOOK);
+  const { id } = getLibrary().shelves[0].books[0];
+  const place = findBookPlace(getLibraryState().libraries, id);
+  assert.deepEqual(place, { libraryId: from.id, shelfId: from.id, index: 0 });
+
+  createLibrary('Without shelves', []);
+  const { libraryId } = getLibraryState().active;
+  moveBook(id, { libraryId });
+  assert.deepEqual([getShelfNames(), getTitles()], [['Shelf 1'], [['Dune']]]);
+
+  moveBook(id, place);
+  assert.deepEqual(getTitles(), [[]]);
+  setActiveLibrary(from.id);
+  assert.deepEqual(getTitles(), [['Dune', 'The Hobbit']]);
+});
+
+test('a deleted book leaves the others where they are', () => {
+  const { id } = getLibrary();
+  addBook(id, OTHER_BOOK);
+  addBook(id, BOOK);
+
+  deleteBook(id, getLibrary().shelves[0].books[0].id);
+  assert.deepEqual(getTitles(), [['The Hobbit']]);
 });
 
 test('books, shelf icons and libraries can be arranged', () => {
@@ -234,14 +265,26 @@ test('only keeping a visited library is published, once', async () => {
 });
 
 test('the library of someone else can only be changed by its editors', () => {
+  addBook(getLibrary().id, BOOK);
+  const own = getLibrary();
   const library = createExampleLibrary('Clara', 'Personal');
   visitLibrary(library);
   assert.equal(canEdit(library), false);
 
   addBook(library.id, BOOK);
   createNextShelf(library.id);
-  setBookStatus(library.shelves[0].books[0].id, 'sharable');
+  const { id: bookId } = library.shelves[0].books[0];
+  setBookStatus(bookId, 'sharable');
+  deleteBook(library.id, bookId);
+  moveBook(bookId, { libraryId: own.id });
   assert.equal(getLibrary(), library);
+
+  // A book can be shown there, but not moved.
+  const { libraries } = getLibraryState();
+  const ownBook = own.shelves[0].books[0].id;
+  moveBook(ownBook, { libraryId: library.id });
+  assert.equal(getLibraryState().libraries, libraries);
+  assert.deepEqual(withBookAt(libraries, ownBook, { libraryId: library.id }).slice(-2).map(countBooks), [0, 2]);
 
   // This only changes how it is shown.
   toggleShelf(library.id, library.shelves[0].id);

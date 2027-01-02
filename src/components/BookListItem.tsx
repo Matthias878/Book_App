@@ -9,7 +9,7 @@ import Sortable, { useIsInPortalOutlet } from 'react-native-sortables';
 
 import { AuthorLinks } from '@/components/AuthorLinks';
 import { BouncyScrollView } from '@/components/BouncyScrollView';
-import { Jiggle, JiggleContext } from '@/components/Jiggle';
+import { Jiggle, JiggleContext, StillContext } from '@/components/Jiggle';
 import { PullPreview } from '@/components/PullPreview';
 import { Reorderable } from '@/components/Reorderable';
 import { Swipeable } from '@/components/Swipeable';
@@ -26,16 +26,17 @@ import {
   canRenameShelf,
   createNextShelf,
   DEFAULT_SHELF_ICON,
+  deleteBook,
   deleteShelf,
-  moveBook,
+  findStandardShelf,
   nextShelfName,
   renameShelf,
-  reorderBooks,
   setBookStatus,
   setShelves,
   toggleShelf,
   type Library,
 } from '@/constants/library';
+import type { BookMoves } from '@/hooks/use-book-moves';
 import { useDoublePress } from '@/hooks/use-double-press';
 import { useTypingArea } from '@/hooks/use-typing-area';
 import { BookBody, homeStyles, Line, Appstyles as styles, ThemedText } from '@/styles/theme';
@@ -54,12 +55,14 @@ type BookListItemProps = {
   /** Whether its status is currently shown by the picker. */
   hidden: boolean;
   controller: StatusPickerController;
+  /** Called after it was swiped to the right. Without it, it can't be swiped. */
+  onDelete?: () => void;
 };
 
-function BookListItem({ book, editable, hidden, controller }: BookListItemProps) {
+function BookListItem({ book, editable, hidden, controller, onDelete }: BookListItemProps) {
   const { jiggling } = use(JiggleContext);
 
-  return (
+  const item = (
     // The books turn the same way, so they stay in line with each other.
     <Jiggle style={homeStyles.bookInPile}>
       <BookBody>
@@ -87,6 +90,8 @@ function BookListItem({ book, editable, hidden, controller }: BookListItemProps)
       </BookBody>
     </Jiggle>
   );
+
+  return <Swipeable onSwipeRight={jiggling ? undefined : onDelete}>{item}</Swipeable>;
 }
 
 // --------------------------------------------------
@@ -239,13 +244,16 @@ function Shelf({
 // All shelves of a library
 // --------------------------------------------------
 
-export function BookList({ library }: { library: Library }) {
+type BookListProps = {
+  library: Library;
+  /** Moves books within this library and to others. */
+  moves: BookMoves;
+};
+
+export function BookList({ library, moves }: BookListProps) {
   const editable = canEdit(library);
   const statusPicker = useBookStatusPicker();
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
-
-  // While a book is dragged: the shelf it comes from and the shelf it is over.
-  const [drag, setDrag] = useState<{ from: string; over: string | null } | null>(null);
 
   /** The shelf whose name is being edited. */
   const [editedId, setEditedId] = useState<string | null>(null);
@@ -255,105 +263,120 @@ export function BookList({ library }: { library: Library }) {
     onKeyboardHidden: () => setEditedId(null),
   });
 
-  function dropBook(from: string, ordered: Book[], moved: Book) {
-    const to = drag?.over ?? from;
-    setDrag(null);
-
-    if (to === from) reorderBooks(library.id, from, ordered);
-    else moveBook(library.id, moved, to);
-  }
+  const { drag, strayId } = moves;
+  const overShelf = library.shelves.find(({ id }) => id === drag?.overId)
+    // A book from another library is put there if it is next to all shelves.
+    ?? (drag?.from.libraryId === library.id ? undefined : findStandardShelf(library));
 
   /** Wraps a shelf so that books can be dropped on it. */
   function renderDropZone(shelfId: string, children: ReactNode) {
     return (
       <Sortable.BaseZone
-        onItemEnter={() => setDrag(drag => drag && { ...drag, over: shelfId })}
-        onItemLeave={() => setDrag(drag => (drag?.over === shelfId ? { ...drag, over: null } : drag))}
-        style={drag?.over === shelfId && drag.from !== shelfId && homeStyles.dropTarget}
+        onItemEnter={() => moves.enterShelf(shelfId)}
+        onItemLeave={() => moves.leaveShelf(shelfId)}
+        style={drag && overShelf?.id === shelfId && drag.from.shelfId !== shelfId && homeStyles.dropTarget}
       >
         {children}
       </Sortable.BaseZone>
     );
   }
 
-  function renderBooks(shelfId: string, books: Book[]) {
+  function renderBooks(books: Book[], movable: boolean) {
     return (
       <Reorderable
         data={books}
         scrollRef={scrollRef}
         leavable
         stackingOrder="desc"
-        onDragStart={() => setDrag({ from: shelfId, over: shelfId })}
-        onReorder={editable ? (ordered, moved) => dropBook(shelfId, ordered, moved) : undefined}
+        onDragStart={moves.startDrag}
+        onDragMove={moves.moveDrag}
+        onReorder={movable ? moves.endDrag : undefined}
         renderItem={book => (
           <BookListItem
             book={book}
             editable={editable}
             hidden={statusPicker.activeBookId === book.id}
             controller={statusPicker.controller}
+            onDelete={editable ? () => deleteBook(library.id, book.id) : undefined}
           />
         )}
       />
     );
   }
 
+  /** In a library that the user can't edit, only the book that has to return can be moved. */
+  function renderShelfBooks(books: Book[]) {
+    const strays = editable ? [] : books.filter(book => book.id === strayId);
+    if (!strays.length) return renderBooks(books, editable);
+
+    return (
+      <>
+        <View style={homeStyles.pileAbove}>
+          {renderBooks(books.filter(book => book.id !== strayId), false)}
+        </View>
+
+        <StillContext value={false}>
+          {renderBooks(strays, true)}
+        </StillContext>
+      </>
+    );
+  }
+
   return (
     <View ref={areaRef} onLayout={showInput} style={styles.fill}>
-      <Sortable.MultiZoneProvider>
-        <BouncyScrollView
-          ref={scrollRef}
-          style={styles.fill}
-          contentContainerStyle={[homeStyles.bookList, homeStyles.belowLibraryBar]}
-          showsVerticalScrollIndicator={false}
-          scrollEnabled={!statusPicker.scrollLocked}
-          {...(editable && {
-            onLongPull: () => createNextShelf(library.id),
-            renderPreview: ready => (
-              <PullPreview icon={DEFAULT_SHELF_ICON} name={nextShelfName(library)} action="add" ready={ready} />
-            ),
-          })}
-        >
-          <Reorderable
-            data={library.shelves}
-            scrollRef={scrollRef}
-            customHandle
-            entering={NEW_SHELF}
-            // A deleted shelf was already swiped out of the screen.
-            exiting={null}
-            onReorder={editable ? shelves => setShelves(library.id, shelves) : undefined}
-            renderItem={(shelf, index) => renderDropZone(shelf.id, (
-              <Shelf
-                name={shelf.name}
-                icon={shelf.icon ?? DEFAULT_SHELF_ICON}
-                count={shelf.books.length}
-                open={shelf.open}
-                index={index}
-                onToggle={() => toggleShelf(library.id, shelf.id)}
-                {...(editable && {
-                  onEditName: () => setEditedId(shelf.id),
-                  onEditIcon: () => router.push({
-                    pathname: '/library_pages/shelf_icon',
-                    params: { libraryId: library.id, shelfId: shelf.id },
-                  }),
-                  onDelete: () => deleteShelf(library.id, shelf.id),
-                })}
-                nameInput={editedId === shelf.id && (
-                  <ShelfNameInput
-                    ref={inputRef}
-                    name={shelf.name}
-                    canRename={name => canRenameShelf(library, shelf.id, name)}
-                    onRename={name => renameShelf(library.id, shelf.id, name)}
-                    onLayout={showInput}
-                    onBlur={() => setEditedId(null)}
-                  />
-                )}
-              >
-                {renderBooks(shelf.id, shelf.books)}
-              </Shelf>
-            ))}
-          />
-        </BouncyScrollView>
-      </Sortable.MultiZoneProvider>
+      <BouncyScrollView
+        ref={scrollRef}
+        style={styles.fill}
+        contentContainerStyle={[homeStyles.bookList, homeStyles.belowLibraryBar]}
+        showsVerticalScrollIndicator={false}
+        scrollEnabled={!statusPicker.scrollLocked}
+        {...(editable && {
+          onLongPull: () => createNextShelf(library.id),
+          renderPreview: ready => (
+            <PullPreview icon={DEFAULT_SHELF_ICON} name={nextShelfName(library)} action="add" ready={ready} />
+          ),
+        })}
+      >
+        <Reorderable
+          data={library.shelves}
+          scrollRef={scrollRef}
+          customHandle
+          entering={NEW_SHELF}
+          // A deleted shelf was already swiped out of the screen.
+          exiting={null}
+          onReorder={editable ? shelves => setShelves(library.id, shelves) : undefined}
+          renderItem={(shelf, index) => renderDropZone(shelf.id, (
+            <Shelf
+              name={shelf.name}
+              icon={shelf.icon ?? DEFAULT_SHELF_ICON}
+              count={shelf.books.length}
+              open={shelf.open}
+              index={index}
+              onToggle={() => toggleShelf(library.id, shelf.id)}
+              {...(editable && {
+                onEditName: () => setEditedId(shelf.id),
+                onEditIcon: () => router.push({
+                  pathname: '/library_pages/shelf_icon',
+                  params: { libraryId: library.id, shelfId: shelf.id },
+                }),
+                onDelete: () => deleteShelf(library.id, shelf.id),
+              })}
+              nameInput={editedId === shelf.id && (
+                <ShelfNameInput
+                  ref={inputRef}
+                  name={shelf.name}
+                  canRename={name => canRenameShelf(library, shelf.id, name)}
+                  onRename={name => renameShelf(library.id, shelf.id, name)}
+                  onLayout={showInput}
+                  onBlur={() => setEditedId(null)}
+                />
+              )}
+            >
+              {renderShelfBooks(shelf.books)}
+            </Shelf>
+          ))}
+        />
+      </BouncyScrollView>
 
       <BookStatusPickerOverlay statusPicker={statusPicker} />
     </View>

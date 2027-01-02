@@ -34,6 +34,9 @@ export type Library = {
   shelves: Shelf[];
 };
 
+/** Where a book stands. By default, this is the end of the standard shelf. */
+export type BookPlace = { libraryId: string; shelfId?: string; index?: number };
+
 /** A book that is not in the library yet, with the name of the shelf it goes on. */
 export type ShelvedBook = NewBook & { shelf: string };
 
@@ -302,16 +305,36 @@ export function setShelves(libraryId: string, shelves: Shelf[]) {
 // Books
 // --------------------------------------------------
 
-/** Adds a book to the standard shelf. If that was deleted, the first one replaces it. */
+/** The shelf for books that were not put on another one. If the standard shelf was deleted, the first one replaces it. */
+export function findStandardShelf({ id, shelves }: Library): Shelf | undefined {
+  return shelves.find(shelf => shelf.id === id) ?? shelves[0];
+}
+
+/** Creates a shelf if the library has none. */
+function shelveBook(library: Library, book: Book, { shelfId, index = Infinity }: Partial<BookPlace> = {}): Library {
+  const filled = library.shelves.length ? library : { ...library, shelves: [nextShelf(library)] };
+  const target = filled.shelves.find(shelf => shelf.id === shelfId) ?? findStandardShelf(filled)!;
+
+  return changeShelf(filled, target.id, shelf => ({
+    ...shelf,
+    books: [...shelf.books.slice(0, index), book, ...shelf.books.slice(index)],
+  }));
+}
+
+function unshelveBook(library: Library, bookId: string): Library {
+  return {
+    ...library,
+    shelves: library.shelves.map(shelf => ({ ...shelf, books: shelf.books.filter(({ id }) => id !== bookId) })),
+  };
+}
+
+/** Adds a book to the standard shelf. */
 export function addBook(libraryId: string, book: NewBook) {
   editLibrary(libraryId, library => {
     const added = { ...book, id: createId('book') };
     publishActivity(`has added ${getTitle(book)} by ${book.work.author} to ${library.name} library`, added.id);
 
-    const shelves = library.shelves.length ? library.shelves : [nextShelf(library)];
-    const target = shelves.find(shelf => shelf.id === library.id) ?? shelves[0];
-
-    return changeShelf({ ...library, shelves }, target.id, shelf => ({ ...shelf, books: [...shelf.books, added] }));
+    return shelveBook(library, added);
   });
 }
 
@@ -346,15 +369,38 @@ export function reorderBooks(libraryId: string, shelfId: string, books: Book[]) 
   editLibrary(libraryId, library => changeShelf(library, shelfId, shelf => ({ ...shelf, books })));
 }
 
-/** Moves a book to the end of another shelf of its library. */
-export function moveBook(libraryId: string, book: Book, shelfId: string) {
-  editLibrary(libraryId, library => ({
-    ...library,
-    shelves: library.shelves.map(shelf => {
-      const others = shelf.books.filter(({ id }) => id !== book.id);
-      return { ...shelf, books: shelf.id === shelfId ? [...others, book] : others };
-    }),
-  }));
+export function findBookPlace(libraries: Library[], bookId: string): BookPlace | undefined {
+  for (const library of libraries) {
+    for (const shelf of library.shelves) {
+      const index = shelf.books.findIndex(book => book.id === bookId);
+      if (index !== -1) return { libraryId: library.id, shelfId: shelf.id, index };
+    }
+  }
+}
+
+/** The same libraries, but with one of their books in another place. */
+export function withBookAt(libraries: Library[], bookId: string, place: BookPlace) {
+  const from = findBookPlace(libraries, bookId);
+  const book = getAllBooks(libraries).find(({ id }) => id === bookId);
+  if (!from || !book || !libraries.some(({ id }) => id === place.libraryId)) return libraries;
+
+  return libraries.map(library => {
+    const others = library.id === from.libraryId ? unshelveBook(library, bookId) : library;
+    return library.id === place.libraryId ? shelveBook(others, book, place) : others;
+  });
+}
+
+/** Moves a book to another place. Does nothing if the user can't edit the library there or the one it comes from. */
+export function moveBook(bookId: string, place: BookPlace) {
+  const { libraries } = store.get();
+  const from = findBookPlace(libraries, bookId);
+  const involved = libraries.filter(({ id }) => id === from?.libraryId || id === place.libraryId);
+
+  if (involved.every(canEdit)) changeState({ libraries: withBookAt(libraries, bookId, place) });
+}
+
+export function deleteBook(libraryId: string, bookId: string) {
+  editLibrary(libraryId, library => unshelveBook(library, bookId));
 }
 
 /** Sets the reading status of a book. Does nothing if the user can't edit the book or it already has the status. */

@@ -4,9 +4,10 @@ import { useDeferredValue, useState, useSyncExternalStore } from 'react';
 import { KeyboardAvoidingView, View } from 'react-native';
 import { GestureDetector, GestureHandlerRootView, useTapGesture } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import Sortable from 'react-native-sortables';
 
 import { BookList } from '@/components/BookListItem';
-import { JiggleContext, STILL, useJiggling } from '@/components/Jiggle';
+import { JiggleContext, StillContext, useJiggling } from '@/components/Jiggle';
 import { Notice } from '@/components/Notice';
 import { ProfileGestures } from '@/components/ProfileGestures';
 import { Swipeable } from '@/components/Swipeable';
@@ -23,8 +24,10 @@ import {
   subscribeLibraries,
   type Library,
 } from '@/constants/library';
+import { useBookMoves } from '@/hooks/use-book-moves';
 import { homeStyles, Appstyles as styles } from '@/styles/theme';
 import { ADD_BOOK_LABELS, openAddBook } from '@/utils/add-book';
+import { requestEditing } from '@/utils/editors';
 
 const MENU_LABELS = {
   up: 'New\nlibrary',
@@ -46,7 +49,12 @@ export default function LibraryScreen() {
     runOnJS: true,
   });
 
-  const { libraries, active, visitedId } = useSyncExternalStore(subscribeLibraries, getLibraryState);
+  /** Is empty most of the time. */
+  const [notice, setNotice] = useState('');
+
+  const { active, visitedId } = useSyncExternalStore(subscribeLibraries, getLibraryState);
+  const moves = useBookMoves({ jiggling, onRefused: handleRefused });
+  const { libraries, drag } = moves;
   const activeIndex = Math.max(0, libraries.findIndex(library => library.id === active.libraryId));
   const activeLibrary = libraries[activeIndex];
   const isFirst = activeIndex === 0;
@@ -56,18 +64,24 @@ export default function LibraryScreen() {
   const shownId = useDeferredValue(activeLibrary?.id);
   const shownLibrary = libraries.find(library => library.id === shownId);
 
-  /** Is empty most of the time. */
-  const [notice, setNotice] = useState('');
-
   // The greeting creates the first library.
   if (!activeLibrary) return <Redirect href="/" />;
 
   const visiting = activeLibrary.id === visitedId;
 
+  // A dragged book stays in the list it comes from until it is dropped, so that list has to stay, too.
+  const listedLibraries = libraries.filter(({ id }) => id === shownId || id === drag?.from.libraryId);
+
   // Tapping the library that is already selected opens its details.
   function handleLibrarySelect({ id }: Library) {
     if (id === activeLibrary.id) router.push('/library_pages/library_details');
     else setActiveLibrary(id);
+  }
+
+  async function handleRefused(library: Library) {
+    const refusal = `Cannot edit the contents of ${library.name} library${getByline(library)}`;
+    setNotice(refusal);
+    setNotice(`${refusal}. ${await requestEditing(library.id)}`);
   }
 
   function handleKeepVisited() {
@@ -83,18 +97,23 @@ export default function LibraryScreen() {
             <SafeAreaView style={styles.fill} edges={['top']}>
               {/* The selector is placed inside this view, because it would ignore the padding of the safe area. */}
               <KeyboardAvoidingView behavior="padding" style={styles.fill}>
-                {shownLibrary && (
+                {/* Around all lists, so that books can be dragged from one to another. */}
+                <Sortable.MultiZoneProvider>
                   <Swipeable
-                    onSwipeLeft={!jiggling && !isLast ? () => stepActiveLibrary(1) : undefined}
-                    onSwipeRight={!jiggling && !isFirst ? () => stepActiveLibrary(-1) : undefined}
+                    onSwipeLeft={!drag && !isLast ? () => stepActiveLibrary(1) : undefined}
+                    onSwipeRight={!drag && !isFirst ? () => stepActiveLibrary(-1) : undefined}
                     ready={shownLibrary === activeLibrary}
-                    style={[styles.fill, jiggling && !canEdit(shownLibrary) && styles.noTouches]}
+                    style={styles.fill}
                   >
-                    <JiggleContext value={canEdit(shownLibrary) ? jiggle : STILL}>
-                      <BookList key={shownLibrary.id} library={shownLibrary} />
-                    </JiggleContext>
+                    {listedLibraries.map(library => (
+                      <View key={library.id} style={library.id === shownId ? styles.fill : homeStyles.listBeside}>
+                        <StillContext value={!canEdit(library)}>
+                          <BookList library={library} moves={moves} />
+                        </StillContext>
+                      </View>
+                    ))}
                   </Swipeable>
-                )}
+                </Sortable.MultiZoneProvider>
 
                 <View style={homeStyles.libraryContainer}>
                   <LibrarySelector
