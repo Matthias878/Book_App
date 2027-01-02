@@ -5,7 +5,7 @@ import { toUniqueWorks, type NewBook } from '@/constants/book';
 import { searchCatalogue, searchSources } from '@/utils/search-books';
 
 /** How long the typing has to pause before the search starts. */
-const TYPING_PAUSE_MS = 300;
+export const TYPING_PAUSE_MS = 300;
 
 /** How long it has to pause after that before other sources are asked, because all they find is added to the catalogue. */
 const SOURCES_PAUSE_MS = 500;

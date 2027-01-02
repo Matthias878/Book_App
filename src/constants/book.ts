@@ -1,4 +1,5 @@
 // path: src/constants/book.ts
+import type { MentionedWork } from '@/constants/post';
 import type { Edition, Work } from '@/constants/work';
 
 export type BookStatus = 'to-read' | 'reading' | 'sharable';
@@ -33,4 +34,9 @@ export function toUniqueWorks<Item extends NewBook>(books: Item[]) {
 /** The title in the language of the edition, or else in that of the app. If it isn't known, the original one. */
 export function getTitle({ work, edition }: Pick<Book, 'work' | 'edition'>) {
   return work.translatedTitles[edition?.language ?? LANGUAGE] ?? work.originalTitle;
+}
+
+/** What a post needs to link this book after an @ and its title. */
+export function toMention(book: Pick<Book, 'work' | 'edition'>): MentionedWork {
+  return { id: book.work.id, title: getTitle(book) };
 }

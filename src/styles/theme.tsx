@@ -30,6 +30,7 @@ const ExtraColors = {
   panelBorder: 'rgba(255, 255, 255, 0.12)',
   error: '#E5484D',
   readingNow: '#4CAF50',
+  link: '#5AA9FF',
 } as const;
 
 /** The dot of each book status. */
@@ -867,6 +868,21 @@ export const feedStyles = StyleSheet.create({
 
   italic: {
     fontStyle: 'italic',
+  },
+
+  link: {
+    color: ExtraColors.link,
+  },
+
+  suggestion: {
+    ...row,
+    gap: Spacing.two,
+    minHeight: 40,
+  },
+
+  // A long title leaves some room for the author.
+  suggestionText: {
+    maxWidth: '70%',
   },
 
   // Looks like the text of a post.

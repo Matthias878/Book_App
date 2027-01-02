@@ -19,12 +19,12 @@ const MENU_PAGES = {
 } as const;
 
 export default function FeedScreen() {
-  // Route: /feed_screen?draft=<text of a post that the user can finish, optional>&workIds=<what it is about, with commas>
-  const { draft, workIds } = useLocalSearchParams<{ draft?: string; workIds?: string }>();
+  // Route: /feed_screen?draft=<text of a post that the user can finish, optional>&mentions=<those of the draft as JSON>
+  const { draft, mentions } = useLocalSearchParams<{ draft?: string; mentions?: string }>();
   const postList = useRef<PostListHandle>(null);
 
   const startPost = useEffectEvent((text: string) => {
-    postList.current?.write({ text, mentions: { workIds: workIds?.split(',') } });
+    postList.current?.write({ text, mentions: mentions && JSON.parse(mentions) });
   });
 
   useEffect(() => {

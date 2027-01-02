@@ -6,7 +6,7 @@ import { createId } from '../utils/create-id.ts';
 import { isSameWork } from '../utils/find-work.ts';
 import { createStore } from '../utils/store.ts';
 import { OWN_ID, type Profile } from './account.ts';
-import { getTitle, toUniqueWorks, type Book, type BookStatus, type NewBook } from './book.ts';
+import { getTitle, toMention, toUniqueWorks, type Book, type BookStatus, type NewBook } from './book.ts';
 import { createEdition, createWork, type Work } from './work.ts';
 
 // --------------------------------------------------
@@ -423,8 +423,8 @@ export function addBook(libraryId: string, book: NewBook) {
   editLibrary(libraryId, library => {
     const added = { ...book, id: createId('book') };
     publishActivity(
-      `has added ${getTitle(book)} by ${book.work.author} to ${library.name} library`,
-      { libraryIds: [library.id], workIds: [book.work.id] },
+      `has added @${getTitle(book)} by ${book.work.author} to ${library.name} library`,
+      { libraryIds: [library.id], works: [toMention(book)] },
       added.id,
     );
 
@@ -513,8 +513,8 @@ export function setBookStatus(bookId: string, status: BookStatus) {
     })),
   });
   publishActivity(
-    `${STATUS_ACTIVITIES[status]} ${getTitle(changed)} by ${changed.work.author}`,
-    { workIds: [changed.work.id] },
+    `${STATUS_ACTIVITIES[status]} @${getTitle(changed)} by ${changed.work.author}`,
+    { works: [toMention(changed)] },
     bookId,
   );
 }

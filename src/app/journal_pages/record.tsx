@@ -8,9 +8,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/Button';
 import { JournalBook } from '@/components/JournalBook';
 import { RadialMenu } from '@/components/UI/radial_menu';
-import { getTitle, toUniqueWorks } from '@/constants/book';
+import { getTitle, toMention, toUniqueWorks } from '@/constants/book';
 import { getJournal, openEntry, removeEntry, subscribeJournal, type JournalEntry } from '@/constants/journal';
 import { getLibraryState, getReadingBooks, subscribeLibraries } from '@/constants/library';
+import type { Mentions } from '@/constants/post';
 import { useTypingArea } from '@/hooks/use-typing-area';
 import { journalStyles, Appstyles as styles, ThemedText } from '@/styles/theme';
 import { formatDay, toDayKey } from '@/utils/month';
@@ -72,8 +73,8 @@ export default function RecordScreen() {
     router.dismissTo({
       pathname: '/feed_screen',
       params: {
-        draft: `I just finished ${finished.map(getTitle).join(' and ')} and I rate it `,
-        workIds: finished.map(({ work }) => work.id).join(','),
+        draft: `I just finished ${finished.map(book => `@${getTitle(book)}`).join(' and ')} and I rate it `,
+        mentions: JSON.stringify({ works: finished.map(toMention) } satisfies Mentions),
       },
     });
   }

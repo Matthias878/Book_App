@@ -15,6 +15,7 @@ import { Sidebar, SidebarSwipe, useSidebar } from '@/components/Sidebar';
 import type { Mentions, Post } from '@/constants/post';
 import { Appstyles as styles } from '@/styles/theme';
 import type { FeedFilter } from '@/utils/feed-filters';
+import { mergeMentions } from '@/utils/mentions';
 import { changeMark, type PostMark } from '@/utils/post-marks';
 import { changeReaction } from '@/utils/reactions';
 
@@ -58,15 +59,18 @@ export function Feed({ ref, filter, header, children }: FeedProps) {
       .catch(() => Alert.alert('Could not load posts'));
   }
 
-  function handleWrite(text: string, answerTo?: string, mentions?: Mentions) {
-    const post = createPost(text, answerTo, answerTo ? undefined : { ...filter?.mentions, ...mentions });
+  function handleWrite(text: string, mentions: Mentions, answerTo?: string) {
+    // An answer already appears together with its post.
+    const post = createPost(text, answerTo, answerTo ? mentions : mergeMentions(filter?.mentions, mentions));
 
     // Shown at once, because sending takes a moment. If it fails, it is taken back, like everything below.
     changePosts(posts => [post, ...posts]);
-    sendPost(post).catch(() => {
-      changePosts(posts => posts.filter(({ id }) => id !== post.id));
-      Alert.alert(`Could not send your ${answerTo ? 'answer' : 'post'}`, text);
-    });
+    sendPost(post)
+      .then(({ mentions }) => changePosts(posts => posts.map(other => (other.id === post.id ? { ...other, mentions } : other))))
+      .catch(() => {
+        changePosts(posts => posts.filter(({ id }) => id !== post.id));
+        Alert.alert(`Could not send your ${answerTo ? 'answer' : 'post'}`, text);
+      });
   }
 
   function handleMark(id: string, mark: PostMark, marked: boolean) {

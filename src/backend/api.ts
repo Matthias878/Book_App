@@ -8,16 +8,17 @@ import type { Mentions, Post } from '@/constants/post';
 import type { CatalogueEntry, Work } from '@/constants/work';
 import type { EditionRow, LibraryChanges, WorkRow } from '@/utils/library-rows';
 import {
-  findHandles,
   getAccount,
   getProfile,
   OWN_ID,
   setAccount,
   setGuest,
+  toHandle,
   type Profile,
   type User,
 } from '../constants/account.ts';
 import { createId } from '../utils/create-id.ts';
+import { findUnknownHandles, keepLinked, mergeMentions } from '../utils/mentions.ts';
 import { fromDayKey, toDayKey } from '../utils/month.ts';
 import { changeMark, type PostMark } from '../utils/post-marks.ts';
 import { changeReaction } from '../utils/reactions.ts';
@@ -244,6 +245,31 @@ export async function getAuthor(name: string): Promise<User> {
   return toUser(data);
 }
 
+/** Returns the first people whose handles start with the text, in alphabetical order. */
+export async function searchPeople(text: string, limit: number): Promise<Profile[]> {
+  const start = toHandle(text);
+  if (!start) return [];
+
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('name, handle')
+    // Alone, an underscore would stand for any letter.
+    .like('handle', `${start.replaceAll('_', '\\_')}%`)
+    .order('handle')
+    .limit(limit);
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+/** Returns everyone who has one of the handles. */
+async function findPeople(handles: string[]): Promise<Profile[]> {
+  if (!handles.length) return [];
+
+  const { data, error } = await supabase.from('profiles').select('name, handle').in('handle', handles);
+  if (error) throw new Error(error.message);
+  return data;
+}
+
 /** Adds someone as a friend or removes them. The libraries they marked join those of the user, or leave them. */
 export async function sendFriend(handle: string, friend: boolean): Promise<void> {
   const { error } = await supabase.rpc(friend ? 'add_friend' : 'remove_friend', { wanted: handle });
@@ -311,7 +337,7 @@ export function createPost(text: string, answerTo?: string, mentions?: Mentions)
     text,
     createdAt: new Date().toISOString(),
     answerTo,
-    mentions: { ...mentions, handles: findHandles(text) },
+    mentions: keepLinked({ text, mentions }),
     likeCount: 0,
     liked: false,
     hiddenCount: 0,
@@ -321,9 +347,13 @@ export function createPost(text: string, answerTo?: string, mentions?: Mentions)
   };
 }
 
-export async function sendPost(post: Post): Promise<void> {
+/** Returns the post as others see it. Only now, it mentions those whose handles were typed without a suggestion. */
+export async function sendPost(post: Post): Promise<Post> {
   await wait();
-  posts = [post, ...posts];
+  const people = await findPeople(findUnknownHandles(post));
+  const sent = { ...post, mentions: mergeMentions(post.mentions, { people }) };
+  posts = [sent, ...posts];
+  return sent;
 }
 
 /** Likes or hides a post for the user, or takes it back. */
@@ -338,7 +368,7 @@ export async function sendReaction(id: string, emoji: string, reacted: boolean):
   posts = changeReaction(posts, id, emoji, reacted);
 }
 
-/** Publishes a post about something the user did, e.g. "has started to read Dune by Frank Herbert". */
+/** Publishes a post about something the user did, e.g. "has started to read @Dune by Frank Herbert". */
 export function publishActivity(action: string, mentions?: Mentions, bookId?: string) {
   const { name } = getProfile();
   const activity = {

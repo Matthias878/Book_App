@@ -12,12 +12,13 @@ export type FeedFilter = {
 };
 
 /** Whether a post mentions at least one of these. */
-function mentionsAny({ mentions }: Post, { handles, libraryIds, workIds }: Required<Mentions>) {
-  const hasAny = (ids: string[], mentioned: string[] = []) => mentioned.some(id => ids.includes(id));
-
-  return hasAny(handles, mentions?.handles)
-    || hasAny(libraryIds, mentions?.libraryIds)
-    || hasAny(workIds, mentions?.workIds);
+function mentionsAny(
+  { mentions: { people = [], libraryIds = [], works = [] } = {} }: Post,
+  about: { handles: string[]; libraryIds: string[]; workIds: string[] },
+) {
+  return people.some(({ handle }) => about.handles.includes(handle))
+    || libraryIds.some(id => about.libraryIds.includes(id))
+    || works.some(({ id }) => about.workIds.includes(id));
 }
 
 /** Posts about a library, those who can edit it, or its books. */
