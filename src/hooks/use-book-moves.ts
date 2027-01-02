@@ -36,7 +36,7 @@ export function useBookMoves({ jiggling, onRefused }: Options) {
   const { libraries: savedLibraries, active } = useSyncExternalStore(subscribeLibraries, getLibraryState);
 
   /** The dragged book, where it comes from and the shelf it is over. */
-  const [drag, setDrag] = useState<{ bookId: string; from: BookPlace; overId?: string } | null>(null);
+  const [drag, setDrag] = useState<{ bookId: string; from: Required<BookPlace>; overId?: string } | null>(null);
   /** The book in a library that the user can't edit. */
   const [stray, setStray] = useState<{ bookId: string; place: BookPlace } | null>(null);
   const librariesAtStart = useRef<Library[]>([]);
@@ -108,7 +108,7 @@ export function useBookMoves({ jiggling, onRefused }: Options) {
     const place = { libraryId: library.id, shelfId };
 
     if (library.id === from.libraryId && (!shelfId || shelfId === from.shelfId)) {
-      reorderBooks(library.id, from.shelfId!, ordered);
+      reorderBooks(library.id, from.shelfId, ordered);
     } else if (canEdit(library)) {
       moveBook(bookId, place);
       setStray(null);

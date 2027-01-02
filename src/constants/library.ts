@@ -439,7 +439,7 @@ export function reorderBooks(libraryId: string, shelfId: string, books: Book[]) 
   editLibrary(libraryId, library => changeShelf(library, shelfId, shelf => ({ ...shelf, books })));
 }
 
-export function findBookPlace(libraries: Library[], bookId: string): BookPlace | undefined {
+export function findBookPlace(libraries: Library[], bookId: string): Required<BookPlace> | undefined {
   for (const library of libraries) {
     for (const shelf of library.shelves) {
       const index = shelf.books.findIndex(book => book.id === bookId);
