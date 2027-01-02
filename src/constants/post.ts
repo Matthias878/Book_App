@@ -1,9 +1,14 @@
 // path: src/constants/post.ts
-/** What a post points to with an @, or what an activity is about. */
+import type { Profile } from '@/constants/account';
+
+/** A work with the title that follows the @ in the text, as it can have several ones. */
+export type MentionedWork = { id: string; title: string };
+
+/** What a post is about. People and works are linked in its text, each after an @. */
 export type Mentions = {
-  handles?: string[];
+  people?: Profile[];
   libraryIds?: string[];
-  workIds?: string[];
+  works?: MentionedWork[];
 };
 
 export type Post = {
@@ -13,6 +18,7 @@ export type Post = {
   authorHandle?: string;
   /** Whether the author is in the reading mode. Is missing on the user's own posts, as they never see them in it. */
   authorReadingNow?: boolean;
+  /** With the handles of people, see src/utils/mentions.ts. */
   text: string;
   createdAt: string; // ISO date, e.g. "2026-12-24T14:00:00.000Z"
   /** The id of the post this one answers. Without it, the post stands in the feed by itself. */

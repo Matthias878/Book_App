@@ -2,13 +2,16 @@
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 
-import { findHandles, getAccount, getProfile, toHandle } from '../constants/account.ts';
+import { getAccount, getProfile, toHandle } from '../constants/account.ts';
 import { createExampleLibrary } from '../utils/example-library.ts';
 import {
+  createPost,
   getAuthor,
   getUser,
   logIn,
   saveProfile,
+  searchPeople,
+  sendPost,
 } from './api.ts';
 
 /** Answers the next request to the backend, and returns what was asked. */
@@ -53,6 +56,26 @@ test('a handle only has small letters, numbers and underscores', () => {
   assert.equal(toHandle('Zoë Weiß'), 'zoeweiss');
 });
 
-test('a text mentions the handles after each @', () => {
-  assert.deepEqual(findHandles('@ben_and_coffee, ask @Anna! Not me@home.'), ['ben_and_coffee', 'anna']);
+test('people are searched by the start of their handle', async t => {
+  const anna = { name: 'Anna', handle: 'anna_reads' };
+  const request = answerNext(t, 200, [anna]);
+
+  assert.deepEqual(await searchPeople('Anna_R', 3), [anna]);
+  const { searchParams } = new URL(String(request.calls[0].arguments[0]));
+  assert.equal(searchParams.get('handle'), 'like.anna\\_r%');
+  assert.equal(searchParams.get('limit'), '3');
+
+  // Nothing of it can be in a handle, so nobody is asked for.
+  assert.deepEqual(await searchPeople('!', 3), []);
+});
+
+test('a post mentions everyone whose handle was typed, if someone has it', async t => {
+  const anna = { name: 'Anna', handle: 'anna' };
+  const ben = { name: 'Ben', handle: 'ben' };
+  const request = answerNext(t, 200, [ben]);
+
+  const post = createPost('@anna, ask @Ben or @nobody!', undefined, { people: [anna] });
+  assert.deepEqual(post.mentions?.people, [anna]);
+  assert.deepEqual((await sendPost(post)).mentions?.people, [anna, ben]);
+  assert.equal(new URL(String(request.calls[0].arguments[0])).searchParams.get('handle'), 'in.(ben,nobody)');
 });

@@ -35,8 +35,20 @@ test('the feed of a library has the posts that mention its editors', () => {
   const library = { ...createExampleLibrary('Anna', 'Personal'), editors: [{ id: 'ben-id', handle: 'ben' }] };
   const { fits } = aboutLibrary(library, ME);
 
-  assert.equal(fits(createPost('Thanks, @Ben!')), true);
-  assert.equal(fits(createPost('Thanks, Ben and @benjamin!')), false);
+  const people = [{ name: 'Ben', handle: 'ben' }, { name: 'Benjamin', handle: 'benjamin' }];
+
+  assert.equal(fits(createPost('Thanks, @Ben!', undefined, { people })), true);
+  assert.equal(fits(createPost('Thanks, Ben and @benjamin!', undefined, { people })), false);
+});
+
+test('the feed of a library has the posts and answers that link one of its books', () => {
+  const { fits } = aboutLibrary(createDatabaseLibrary('anna_reads', 'Wishes', 'work-8'), ME);
+  const works = [{ id: 'work-8', title: 'Hyperion' }];
+
+  assert.equal(fits(createPost('I love @Hyperion', undefined, { works })), true);
+  assert.equal(fits(createPost('Then read @Hyperion', '1', { works })), true);
+  // The link was deleted again before the post was sent.
+  assert.equal(fits(createPost('I love Hyperion', undefined, { works })), false);
 });
 
 test('a post that is written in a feed appears there', () => {

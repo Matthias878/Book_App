@@ -29,10 +29,12 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { BouncyScrollView } from '@/components/BouncyScrollView';
 import { LikeRow, Likes, type LikesHandle } from '@/components/Likes';
+import { MentionSuggestions } from '@/components/MentionSuggestions';
 import { PullPreview } from '@/components/PullPreview';
 import { Reactions, type ReactionPickerHandle } from '@/components/Reactions';
 import { Swipeable } from '@/components/Swipeable';
 import { QuillIcon } from '@/components/UI/quill_icon';
+import { getProfile } from '@/constants/account';
 import { MAX_POST_LENGTH, type Mentions, type Post } from '@/constants/post';
 import { useDoublePress } from '@/hooks/use-double-press';
 import { useTypingArea } from '@/hooks/use-typing-area';
@@ -50,7 +52,9 @@ import {
 } from '@/styles/theme';
 import { getThreads, threadFits, type FeedThread } from '@/utils/feed-threads';
 import type { Point } from '@/utils/honeycomb';
+import { findTyped, mergeMentions, splitPost } from '@/utils/mentions';
 import type { PostMark } from '@/utils/post-marks';
+import type { Suggestion } from '@/utils/search-mentions';
 
 /** What a new post can start with. The user can still change the text. */
 export type PostStart = { text: string; mentions?: Mentions };
@@ -71,7 +75,7 @@ type PostListProps = {
   /** Takes the place of the posts while there are none. */
   emptyText: string;
   /** Without `answerTo`, it is a new post. */
-  onWrite: (text: string, answerTo?: string, mentions?: Mentions) => void;
+  onWrite: (text: string, mentions: Mentions, answerTo?: string) => void;
   onRefresh: () => void;
   onMark: (id: string, mark: PostMark, marked: boolean) => void;
   /** Adds a reaction of the user, or takes it back if there already is one with this emoji. */
@@ -123,8 +127,10 @@ function PostLines({ kind }: { kind: Kind }) {
   );
 }
 
-/** The beginning of the text that a nested answer answers. */
-function Quote({ text, style }: { text: string; style?: StyleProp<TextStyle> }) {
+/** The beginning of the post that a nested answer answers. */
+function Quote({ post, style }: { post: Post; style?: StyleProp<TextStyle> }) {
+  const text = splitPost(post).map(({ text }) => text).join('');
+
   return (
     <ThemedText type="small" themeColor="textSecondary" numberOfLines={1} style={style}>
       → <Text style={feedStyles.italic}>{`"${text}`}</Text>
@@ -144,7 +150,9 @@ type PostCardProps = Omit<FeedThread, 'answers'> & {
   onPrepare: (id: string) => void;
   onOpenChange: (id: string, open: boolean) => void;
   onAnswer: (id: string) => void;
-  onOpenAuthor: (handle?: string) => void;
+  /** Without a handle, it is the user's own profile. */
+  onOpenProfile: (handle?: string) => void;
+  onOpenBook: (workId: string) => void;
 } & Pick<PostListProps, 'onMark' | 'onReact' | 'reactionPicker' | 'finger'>;
 
 function PostCard({
@@ -156,7 +164,8 @@ function PostCard({
   onPrepare,
   onOpenChange,
   onAnswer,
-  onOpenAuthor,
+  onOpenProfile,
+  onOpenBook,
   onMark,
   onReact,
   reactionPicker,
@@ -211,14 +220,20 @@ function PostCard({
         >
           <View style={styles.fill}>
             <ThemedText>
-              {post.text}
+              {splitPost(post).map(({ text, handle, workId }, index) => {
+                const open = handle ? () => onOpenProfile(handle) : workId ? () => onOpenBook(workId) : undefined;
+
+                return open
+                  ? <Text key={index} accessibilityRole="link" onPress={open} style={feedStyles.link}>{text}</Text>
+                  : text;
+              })}
             </ThemedText>
 
             <View style={feedStyles.authorLine}>
               <Pressable
                 accessibilityRole="link"
                 hitSlop={8}
-                onPress={() => onOpenAuthor(post.authorHandle)}
+                onPress={() => onOpenProfile(post.authorHandle)}
                 // Holding the name reacts to the post, like everywhere else on it.
                 delayLongPress={ReactionDesign.hold}
                 onLongPress={() => {}}
@@ -235,7 +250,7 @@ function PostCard({
                 </ThemedText>
               )}
 
-              {answered && nested && <Quote text={answered.text} style={styles.fill} />}
+              {answered && nested && <Quote post={answered} style={styles.fill} />}
             </View>
           </View>
 
@@ -280,22 +295,40 @@ function PostCard({
 type DraftProps = {
   /** The post that is answered, if any. */
   answered?: Post;
-  startText?: string;
-  onSend: (text: string) => void;
+  start?: PostStart;
+  onSend: (text: string, mentions: Mentions) => void;
 };
 
-function Draft({ answered, startText = '', onSend }: DraftProps) {
-  const [text, setText] = useState(startText);
-  /** Puts the cursor behind the given text. From then on, the input moves it on its own. */
-  const [cursor, setCursor] = useState(startText ? { start: startText.length, end: startText.length } : undefined);
+const cursorAt = (position: number) => ({ start: position, end: position });
+
+function Draft({ answered, start = { text: '' }, onSend }: DraftProps) {
+  const [text, setText] = useState(start.text);
+  /** Also has what was deleted from the text again. */
+  const [mentions, setMentions] = useState(start.mentions);
+  const [position, setPosition] = useState(start.text.length);
+  /** Puts the cursor behind text that was not typed. From then on, the input moves it on its own. */
+  const [cursor, setCursor] = useState(start.text ? cursorAt(start.text.length) : undefined);
 
   const kind = getKind(answered);
   const nested = kind === 'nested';
   const trimmedText = text.trim();
   const disabled = trimmedText === '';
 
+  /** What the cursor is behind, if it follows an @. */
+  const typed = findTyped({ text: text.slice(0, position), mentions });
+
   function handleSend() {
-    if (!disabled) onSend(trimmedText);
+    if (!disabled) onSend(trimmedText, mentions ?? {});
+  }
+
+  function complete(suggestion: Suggestion) {
+    const before = `${text.slice(0, position - typed.length)}${suggestion.text} `;
+
+    setText(before + text.slice(position).replace(/^ /, ''));
+    setPosition(before.length);
+    setCursor(cursorAt(before.length));
+    // Of two books with the same title, the one that was chosen last is meant.
+    setMentions(mentions => mergeMentions(suggestion.mentions, mentions));
   }
 
   return (
@@ -309,6 +342,7 @@ function Draft({ answered, startText = '', onSend }: DraftProps) {
             onChangeText={setText}
             selection={cursor}
             onSelectionChange={({ nativeEvent: { selection } }) => {
+              setPosition(selection.end);
               if (cursor && selection.end >= cursor.end) setCursor(undefined);
             }}
             placeholder={answered ? 'Your answer' : "What's happening?"}
@@ -323,7 +357,14 @@ function Draft({ answered, startText = '', onSend }: DraftProps) {
             style={feedStyles.draftInput}
           />
 
-          {answered && nested && <Quote text={answered.text} />}
+          <MentionSuggestions
+            typed={typed}
+            // With a space behind it, the whole text still has to fit.
+            maxLength={MAX_POST_LENGTH - 1 - (text.length - typed.length)}
+            onSelect={complete}
+          />
+
+          {answered && nested && <Quote post={answered} />}
         </View>
       </View>
 
@@ -373,7 +414,8 @@ function PostThread({ thread: { post, answered, answers, answerCount } }: { thre
     onPrepare,
     onOpenChange,
     onAnswer,
-    onOpenAuthor,
+    onOpenProfile,
+    onOpenBook,
     onMark,
     onReact,
     reactionPicker,
@@ -416,7 +458,8 @@ function PostThread({ thread: { post, answered, answers, answerCount } }: { thre
           onPrepare={onPrepare}
           onOpenChange={onOpenChange}
           onAnswer={onAnswer}
-          onOpenAuthor={onOpenAuthor}
+          onOpenProfile={onOpenProfile}
+          onOpenBook={onOpenBook}
           onMark={onMark}
           onReact={onReact}
           reactionPicker={reactionPicker}
@@ -503,11 +546,19 @@ export function PostList({
     setDraft(null);
   }
 
-  function handleOpenAuthor(handle?: string) {
+  // Unlike push, navigate opens only one page after a double tap.
+
+  function handleOpenProfile(handle?: string) {
     if (closeKeyboard()) return;
 
-    // Unlike push, this opens only one profile after a double tap.
-    router.navigate({ pathname: '/profile_screen', params: { handle } });
+    const own = handle === getProfile().handle;
+    router.navigate({ pathname: '/profile_screen', params: { handle: own ? undefined : handle } });
+  }
+
+  function handleOpenBook(workId: string) {
+    if (closeKeyboard()) return;
+
+    router.navigate({ pathname: '/library_pages/book_details', params: { workId } });
   }
 
   function handleAnswer(id: string) {
@@ -521,9 +572,9 @@ export function PostList({
       <View ref={inputRef} onLayout={showInput}>
         <Draft
           answered={answered}
-          startText={draft?.start?.text}
-          onSend={text => {
-            onWrite(text, answered?.id, draft?.start?.mentions);
+          start={draft?.start}
+          onSend={(text, mentions) => {
+            onWrite(text, mentions, answered?.id);
             setDraft(null);
           }}
         />
@@ -543,7 +594,8 @@ export function PostList({
             onPrepare: setPreparedId,
             onOpenChange: handleOpenChange,
             onAnswer: handleAnswer,
-            onOpenAuthor: handleOpenAuthor,
+            onOpenProfile: handleOpenProfile,
+            onOpenBook: handleOpenBook,
             onMark,
             onReact,
             reactionPicker,

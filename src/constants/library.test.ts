@@ -215,9 +215,9 @@ test('new libraries, new books and new statuses are published as activities', as
 
   const posts = await getPosts();
   assert.deepEqual(posts.slice(0, 4).map(post => post.text), [
-    'Me is ready to share The Hobbit by J. R. R. Tolkien',
-    'Me has started to read The Hobbit by J. R. R. Tolkien',
-    'Me has added The Hobbit by J. R. R. Tolkien to Test library',
+    'Me is ready to share @The Hobbit by J. R. R. Tolkien',
+    'Me has started to read @The Hobbit by J. R. R. Tolkien',
+    'Me has added @The Hobbit by J. R. R. Tolkien to Test library',
     'Me has established the library Test',
   ]);
   assert.equal(posts[0].authorName, 'Me-activity');
