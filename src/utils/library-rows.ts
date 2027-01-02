@@ -1,10 +1,9 @@
 // path: src/utils/library-rows.ts
 // Turns libraries into the rows of the database, to find out what has to be saved.
 import type { BookStatus } from '@/constants/book';
-import type { Library } from '@/constants/library';
+import type { Library, LibraryPurpose } from '@/constants/library';
 import type { Edition, Work } from '@/constants/work';
-import { OWN_ID } from '../constants/account.ts';
-import { canEdit, getAllBooks } from '../constants/library.ts';
+import { canEdit, getAllBooks, isOwn } from '../constants/library.ts';
 
 export type WorkRow = {
   id: string;
@@ -30,9 +29,9 @@ export type EditionRow = {
   page_count: number | null;
   word_count: number | null;
 };
-type LibraryRow = { id: string; name: string; position: number };
+type LibraryRow = { id: string; name: string; position: number; purpose: LibraryPurpose | null };
 /** A library of someone else. Has the same id as the library itself. */
-type AddedLibraryRow = { id: string; position: number };
+type AddedLibraryRow = Omit<LibraryRow, 'name'>;
 type ShelfRow = { id: string; library_id: string; name: string; icon: string | null; position: number };
 type ShelfBookRow = {
   id: string;
@@ -102,14 +101,17 @@ export function toRows(libraries: Library[]): LibraryRows {
   const editable = libraries.filter(canEdit);
   const books = getAllBooks(editable);
 
+  const places = libraries.map((library, position) => ({
+    library,
+    row: { id: library.id, position, purpose: library.purpose ?? null },
+  }));
+
   return {
     works: toUnique(books.map(({ work }) => toWorkRow(work))),
     editions: toUnique(books.flatMap(({ work, edition }) => (edition ? toEditionRow(work, edition) : []))),
     // Only the owner can change the library itself.
-    libraries: libraries.flatMap(({ id, name, ownerId }, position) => (
-      ownerId === OWN_ID ? { id, name, position } : []
-    )),
-    added_libraries: libraries.flatMap((library, position) => (canEdit(library) ? [] : { id: library.id, position })),
+    libraries: places.flatMap(({ library, row }) => (isOwn(library) ? { ...row, name: library.name } : [])),
+    added_libraries: places.flatMap(({ library, row }) => (isOwn(library) ? [] : row)),
     shelves: editable.flatMap(library => library.shelves.map((shelf, position) => ({
       id: shelf.id,
       library_id: library.id,
@@ -142,6 +144,7 @@ const getIds = (rows: { id: string }[]) => rows.map(row => row.id);
 
 export function getChanges(before: LibraryRows, after: LibraryRows): LibraryChanges {
   const libraries = getIds(findRemoved(before.libraries, after.libraries));
+  const addedLibraries = getIds(findRemoved(before.added_libraries, after.added_libraries));
   const shelves = getIds(findRemoved(before.shelves, after.shelves));
 
   return {
@@ -155,8 +158,11 @@ export function getChanges(before: LibraryRows, after: LibraryRows): LibraryChan
     },
     removed: {
       libraries,
-      added_libraries: getIds(findRemoved(before.added_libraries, after.added_libraries)),
-      shelves: getIds(findRemoved(before.shelves, after.shelves).filter(row => !libraries.includes(row.library_id))),
+      added_libraries: addedLibraries,
+      // An editor who takes a library out of theirs doesn't empty it for everyone else.
+      shelves: getIds(findRemoved(before.shelves, after.shelves).filter(({ library_id: library }) => (
+        !libraries.includes(library) && !addedLibraries.includes(library)
+      ))),
       shelf_books: getIds(findRemoved(before.shelf_books, after.shelf_books).filter(row => !shelves.includes(row.shelf_id))),
     },
   };

@@ -2,7 +2,7 @@
 // The only file that talks to the backend. Books that it doesn't have are looked up in sources/.
 // Everything is in Supabase, except for the posts, which are still dummies.
 import type { Book } from '@/constants/book';
-import type { Library } from '@/constants/library';
+import type { Editor, Library, LibraryRights } from '@/constants/library';
 import type { Post } from '@/constants/post';
 import type { CatalogueEntry, Work } from '@/constants/work';
 import type { EditionRow, LibraryChanges, WorkRow } from '@/utils/library-rows';
@@ -127,21 +127,29 @@ export async function saveProfile(profile: Profile): Promise<void> {
 // Libraries and reading days
 // --------------------------------------------------
 
+const toOwnId = (id: string) => (id === getAccount()?.id ? OWN_ID : id);
+
+function toRights({ editors, requests }: LibraryRights): LibraryRights {
+  const toEditor = ({ id, handle }: Editor) => ({ id: toOwnId(id), handle });
+  return { editors: editors.map(toEditor), requests: requests.map(toEditor) };
+}
+
 /** Adds what only the app knows to a library of the database. */
 function toLibrary(library: Library): Library {
-  const toOwnId = (id: string) => (id === getAccount()?.id ? OWN_ID : id);
   const ownerId = toOwnId(library.ownerId);
+  const own = ownerId === OWN_ID;
 
   return {
     ...library,
+    ...toRights(library),
     ownerId,
-    ownerName: ownerId === OWN_ID ? undefined : library.ownerName,
-    editorIds: library.editorIds.map(toOwnId),
+    ownerName: own ? undefined : library.ownerName,
+    ownerHandle: own ? undefined : library.ownerHandle,
     shelves: library.shelves.map(shelf => ({ ...shelf, open: true })),
   };
 }
 
-/** Returns all libraries the user can edit and those they added, in the order they are shown. */
+/** Returns the libraries of the user and those they added, in the order they are shown. */
 export async function loadLibraries(): Promise<Library[]> {
   const { data, error } = await supabase.rpc('get_libraries');
   check(error);
@@ -172,6 +180,31 @@ export async function syncReadingDays(days: Date[]): Promise<Date[]> {
   if (error) throw new Error(error.message);
 
   return data.map(({ day }) => fromDayKey(day));
+}
+
+// --------------------------------------------------
+// Who can edit a library
+// --------------------------------------------------
+
+/** Calls one of the functions that return the new rights. */
+async function changeRights(change: string, library: string, args?: object): Promise<LibraryRights> {
+  const { data, error } = await supabase.rpc(change, { library, ...args });
+  check(error);
+  return toRights(data);
+}
+
+/** Asking again changes nothing. */
+export function sendEditingRequest(libraryId: string) {
+  return changeRights('request_editing', libraryId);
+}
+
+/** Fails if nobody has the handle. If they asked to edit the library, this also answers their request. */
+export function sendEditor(libraryId: string, handle: string) {
+  return changeRights('add_editor', libraryId, { wanted: handle });
+}
+
+export function sendDecline(libraryId: string, userId: string) {
+  return changeRights('decline_request', libraryId, { asker: userId });
 }
 
 // --------------------------------------------------

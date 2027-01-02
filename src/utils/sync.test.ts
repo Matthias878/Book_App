@@ -53,7 +53,7 @@ function createNamedWork(title: string): Work {
 
 function createRemote(name: string, titles: string[]): Library {
   const books = titles.map(title => ({ id: `${name}-${title}`, work: createNamedWork(title) }));
-  return { id: name, name, ownerId: ACCOUNT.id, editorIds: [], shelves: [{ id: name, name: 'Shelf 1', open: true, books }] };
+  return { id: name, name, ownerId: ACCOUNT.id, editors: [], requests: [], shelves: [{ id: name, name: 'Shelf 1', open: true, books }] };
 }
 
 function getLibraries() {

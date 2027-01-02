@@ -7,5 +7,5 @@ export function createExampleLibrary(ownerName: string, name: string): Library {
   const id = `${ownerName}-${name}`;
   const books = [{ id: `${id}-book`, work: createWork('Dune', 'Frank Herbert') }];
 
-  return { id, name, ownerId: `${ownerName}-id`, ownerName, editorIds: [], shelves: [{ id, name: 'Shelf 1', open: true, books }] };
+  return { id, name, ownerId: `${ownerName}-id`, ownerName, ownerHandle: ownerName.toLowerCase(), editors: [], requests: [], shelves: [{ id, name: 'Shelf 1', open: true, books }] };
 }
