@@ -81,6 +81,7 @@ export const ICON_FONT = 'lucide';
 
 const FontSizes = {
   label: 10,
+  number: 11,
   small: 14,
   default: 16,
   subtitle: 32,
@@ -167,6 +168,9 @@ const themedTextStyles = StyleSheet.create({
   },
 });
 
+/** Text follows the font size of the phone up to this factor, as more would not fit. */
+export const MAX_FONT_SCALE = 1.3;
+
 type ThemedTextProps = TextProps & {
   type?: keyof typeof themedTextStyles;
   themeColor?: ThemeColor;
@@ -182,7 +186,7 @@ export function ThemedText({
 
   return (
     <Text
-      maxFontSizeMultiplier={1.3}
+      maxFontSizeMultiplier={MAX_FONT_SCALE}
       adjustsFontSizeToFit={isHeading}
       numberOfLines={isHeading ? 1 : undefined}
       minimumFontScale={isHeading ? 0.6 : undefined}
@@ -1301,6 +1305,7 @@ export const sliderStyles = StyleSheet.create({
   slider: {
     ...row,
     flex: 1,
+    gap: Spacing.two,
   },
 
   // High enough for a finger.
@@ -1345,14 +1350,17 @@ export const JournalDesign = {
 const bookTextLeft = homeStyles.bookList.paddingHorizontal + homeStyles.bookRow.paddingHorizontal + pageLineWidth + row.gap;
 
 /** What stays in sight of a book that has slid to the left: a part of its text and its pages. */
-const slidBook = { textLeft: Spacing.twoAndHalf, textWidth: 72 } as const;
+const slidBook = { textLeft: Spacing.two, textWidth: 56 } as const;
 const slidBookWidth = slidBook.textLeft + slidBook.textWidth + row.gap + pagesWidth + homeStyles.bookRow.paddingHorizontal;
 
 /** As wide as the depth of a book, so that the slider is gone behind the book when the notes lie next to it. */
 const activityGap = depth.x;
 
+/** Has room for four digits. */
+const numberWidth = 30;
+
 /** As much of the notes can be seen next to the slider, so that one knows they are there. */
-const notesPeek = Spacing.twoAndHalf;
+const notesPeek = Spacing.two;
 
 /** Where everything lies in a line of the journal on a screen this wide. */
 export function getJournalLine(width: number) {
@@ -1415,6 +1423,12 @@ export const journalStyles = StyleSheet.create({
     height: Sizes.bookHeight,
   },
 
+  // The slider gets all the room that the numbers leave.
+  progress: {
+    ...row,
+    gap: Spacing.two,
+  },
+
   numbers: {
     gap: Spacing.half,
   },
@@ -1427,7 +1441,8 @@ export const journalStyles = StyleSheet.create({
 
   number: {
     ...themedTextStyles.small,
-    width: 38,
+    fontSize: FontSizes.number,
+    width: numberWidth,
     padding: 0,
     borderRadius: Spacing.one,
     color: Colors.text,
@@ -1435,9 +1450,10 @@ export const journalStyles = StyleSheet.create({
     textAlign: 'center',
   },
 
-  // As wide as the numbers that can be changed.
+  // At least as wide as the numbers that can be changed.
   fixedNumber: {
-    width: 38,
+    fontSize: FontSizes.number,
+    minWidth: numberWidth,
     textAlign: 'center',
   },
 

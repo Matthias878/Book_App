@@ -22,6 +22,7 @@ import {
   getJournalLine,
   JournalDesign,
   journalStyles,
+  MAX_FONT_SCALE,
   Appstyles as styles,
   ThemedText,
 } from '@/styles/theme';
@@ -62,6 +63,8 @@ export function JournalBook({ entry, selected, onToggle, onChange, onFocus }: Jo
   const areaRef = useRef<ComponentRef<typeof View>>(null);
   const { page, pageCount, note } = entry;
   const handleFocus = () => onFocus(areaRef.current);
+  // Larger numbers would not fit, and take the room of the slider.
+  const numberInput = { allowFontScaling: false, onFocus: handleFocus, style: journalStyles.number };
 
   const { width } = useWindowDimensions();
   const { bookSlide, textSlide, slider, notes, activity, stops } = getJournalLine(width);
@@ -111,7 +114,7 @@ export function JournalBook({ entry, selected, onToggle, onChange, onFocus }: Jo
       <GestureDetector gesture={pan}>
         <View ref={areaRef} collapsable={false} style={journalStyles.line}>
           <Animated.View aria-hidden={!selected} style={[journalStyles.activity, activity, moved]}>
-            <View style={[styles.row, slider]}>
+            <View style={[journalStyles.progress, slider]}>
               <Slider label="page" value={page} max={pageCount} onChange={next => onChange({ page: next })} />
 
               <View style={journalStyles.numbers}>
@@ -121,17 +124,15 @@ export function JournalBook({ entry, selected, onToggle, onChange, onFocus }: Jo
                     value={page}
                     onChange={next => onChange({ page: next })}
                     maxLength={JournalDesign.digits}
-                    onFocus={handleFocus}
-                    style={journalStyles.number}
+                    {...numberInput}
                   />
-                  <ThemedText type="small">/</ThemedText>
+                  <ThemedText type="small" allowFontScaling={false}>/</ThemedText>
                   <NumberInput
                     label="Number of pages"
                     value={pageCount}
                     onChange={next => onChange({ pageCount: Math.min(Math.max(next, 1), MAX_PAGE_COUNT) })}
                     maxLength={JournalDesign.digits}
-                    onFocus={handleFocus}
-                    style={journalStyles.number}
+                    {...numberInput}
                   />
                 </View>
 
@@ -141,11 +142,16 @@ export function JournalBook({ entry, selected, onToggle, onChange, onFocus }: Jo
                     value={getPercent(entry)}
                     onChange={next => onChange({ page: getPageAt(next, pageCount) })}
                     maxLength={3}
-                    onFocus={handleFocus}
-                    style={journalStyles.number}
+                    {...numberInput}
                   />
-                  <ThemedText type="small">/</ThemedText>
-                  <ThemedText type="small" themeColor="textSecondary" style={journalStyles.fixedNumber}>
+                  <ThemedText type="small" allowFontScaling={false}>/</ThemedText>
+                  <ThemedText
+                    type="small"
+                    themeColor="textSecondary"
+                    allowFontScaling={false}
+                    numberOfLines={1}
+                    style={journalStyles.fixedNumber}
+                  >
                     100%
                   </ThemedText>
                 </View>
@@ -159,6 +165,7 @@ export function JournalBook({ entry, selected, onToggle, onChange, onFocus }: Jo
               placeholder="key lessons, quotes, notes, impressions, critiques, To-thinks,..."
               placeholderTextColor={Colors.textSecondary}
               maxLength={MAX_NOTE_LENGTH}
+              maxFontSizeMultiplier={MAX_FONT_SCALE}
               multiline
               onFocus={() => {
                 // A tap on the part next to the slider is enough.
