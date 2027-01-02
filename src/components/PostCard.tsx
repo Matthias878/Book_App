@@ -549,7 +549,11 @@ export function PostList({
               <BouncyScrollView
                 {...props}
                 onLongPull={side => (side === 'left' ? write() : onRefresh())}
-                renderPreview={(ready, side) => <PullPreview {...PULLS[side]} ready={ready} />}
+                renderPreview={(ready, side) => (
+                  <View style={feedStyles.pullPreview}>
+                    <PullPreview {...PULLS[side]} ready={ready} />
+                  </View>
+                )}
               />
             )}
             onScroll={event => {

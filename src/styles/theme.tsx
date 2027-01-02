@@ -775,6 +775,11 @@ export const feedStyles = StyleSheet.create({
     paddingTop: homeStyles.bookList.paddingTop + lineWidth + postButtonHalf,
   },
 
+  // Ends on the line above the first post, not on the post itself.
+  pullPreview: {
+    paddingBottom: postButtonHalf,
+  },
+
   // Reaches down to the line, where the button lies on top of it.
   post: {
     ...row,
