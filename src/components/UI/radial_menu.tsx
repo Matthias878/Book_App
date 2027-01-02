@@ -134,8 +134,8 @@ export function RadialMenu<S extends Sector>({ labels, onSelect }: Props<S>) {
   };
 
   const sectors = Object.keys(labels) as S[];
-  // One line at the end of each sector.
-  const separators = sectors.map(sector => {
+  // One line at the end of each sector. A single one has nothing to be separated from.
+  const separators = (sectors.length > 1 ? sectors : []).map(sector => {
     const angle = getSectorSpan(sectors, sector).end;
     return { id: `separatorFade-${sector}`, from: getPointAt(angle, innerRadius), to: getPointAt(angle, radius) };
   });

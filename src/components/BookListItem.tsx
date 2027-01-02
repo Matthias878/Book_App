@@ -1,8 +1,8 @@
 // path: src/components/BookListItem.tsx
 import { router } from 'expo-router';
-import type { ComponentRef, ReactNode, Ref } from 'react';
-import { use, useEffectEvent, useLayoutEffect, useState } from 'react';
-import { Pressable, TextInput, View } from 'react-native';
+import type { ComponentRef, ReactNode } from 'react';
+import { use, useState } from 'react';
+import { Pressable, View, type TextInput } from 'react-native';
 import type Animated from 'react-native-reanimated';
 import { FadeIn, useAnimatedRef, useScrollOffset } from 'react-native-reanimated';
 import Sortable, { useIsInPortalOutlet } from 'react-native-sortables';
@@ -10,6 +10,7 @@ import Sortable, { useIsInPortalOutlet } from 'react-native-sortables';
 import { AuthorLinks } from '@/components/AuthorLinks';
 import { BouncyScrollView } from '@/components/BouncyScrollView';
 import { Jiggle, JiggleContext } from '@/components/Jiggle';
+import { NameInput } from '@/components/NameInput';
 import { PullPreview } from '@/components/PullPreview';
 import { Reorderable } from '@/components/Reorderable';
 import { Swipeable } from '@/components/Swipeable';
@@ -86,46 +87,6 @@ function BookListItem({ book, editable, hidden, controller }: BookListItemProps)
         </View>
       </BookBody>
     </Jiggle>
-  );
-}
-
-// --------------------------------------------------
-// Name of a shelf, while it is edited
-// --------------------------------------------------
-
-type ShelfNameInputProps = {
-  ref: Ref<ComponentRef<typeof TextInput>>;
-  name: string;
-  canRename: (name: string) => boolean;
-  onRename: (name: string) => void;
-  onLayout: () => void;
-  onBlur: () => void;
-};
-
-/** Only here, a long name takes up several lines. It turns grey while it can't be used. */
-function ShelfNameInput({ ref, name, canRename, onRename, onLayout, onBlur }: ShelfNameInputProps) {
-  const [text, setText] = useState(name);
-
-  // Saved when the input disappears, no matter if the keyboard was closed or another library selected.
-  const save = useEffectEvent(() => onRename(text));
-  useLayoutEffect(() => () => save(), []);
-
-  return (
-    <TextInput
-      ref={ref}
-      accessibilityLabel="Shelf name"
-      value={text}
-      onChangeText={setText}
-      onLayout={onLayout}
-      onBlur={onBlur}
-      autoFocus
-      autoCapitalize="words"
-      multiline
-      // The enter key closes the keyboard.
-      submitBehavior="blurAndSubmit"
-      returnKeyType="done"
-      style={[homeStyles.shelfNameInput, !canRename(text) && homeStyles.nameNotAllowed]}
-    />
   );
 }
 
@@ -338,13 +299,15 @@ export function BookList({ library }: { library: Library }) {
                   onDelete: () => deleteShelf(library.id, shelf.id),
                 })}
                 nameInput={editedId === shelf.id && (
-                  <ShelfNameInput
+                  <NameInput
                     ref={inputRef}
+                    label="Shelf name"
                     name={shelf.name}
                     canRename={name => canRenameShelf(library, shelf.id, name)}
                     onRename={name => renameShelf(library.id, shelf.id, name)}
                     onLayout={showInput}
                     onBlur={() => setEditedId(null)}
+                    style={homeStyles.shelfNameInput}
                   />
                 )}
               >

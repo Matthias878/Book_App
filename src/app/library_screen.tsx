@@ -25,6 +25,10 @@ import {
 } from '@/constants/library';
 import { homeStyles, Appstyles as styles } from '@/styles/theme';
 import { ADD_BOOK_LABELS, openAddBook } from '@/utils/add-book';
+import { requestEditing } from '@/utils/editors';
+
+/** For a library the user can't edit. */
+const ASK_LABELS = { up: 'Ask\nto edit' };
 
 const MENU_LABELS = {
   up: 'New\nlibrary',
@@ -66,13 +70,17 @@ export default function LibraryScreen() {
 
   // Tapping the library that is already selected opens its details.
   function handleLibrarySelect({ id }: Library) {
-    if (id === activeLibrary.id) router.push('/library_pages/library_details');
+    if (id === activeLibrary.id) router.push({ pathname: '/library_pages/library_details', params: { libraryId: id } });
     else setActiveLibrary(id);
   }
 
   function handleKeepVisited() {
     keepVisitedLibrary();
     setNotice(`${activeLibrary.name} library${getByline(activeLibrary)} has been added to your libraries`);
+  }
+
+  async function handleAsk() {
+    setNotice(await requestEditing(activeLibrary.id));
   }
 
   return (
@@ -110,9 +118,17 @@ export default function LibraryScreen() {
           </GestureDetector>
         </ProfileGestures>
 
-        {!jiggling && visiting && <RadialMenu labels={{}} onSelect={handleKeepVisited} />}
+        {!jiggling && !canEdit(activeLibrary) && (
+          <RadialMenu
+            labels={ASK_LABELS}
+            onSelect={selection => {
+              if (visiting && selection === 'tap') handleKeepVisited();
+              else handleAsk();
+            }}
+          />
+        )}
 
-        {!jiggling && !visiting && canEdit(activeLibrary) && (
+        {!jiggling && canEdit(activeLibrary) && (
           <RadialMenu
             labels={MENU_LABELS}
             onSelect={selection => {

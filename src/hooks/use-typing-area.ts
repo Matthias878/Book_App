@@ -1,6 +1,8 @@
 // path: src/hooks/use-typing-area.ts
-import { useEffect, useEffectEvent, useRef } from 'react';
-import { Keyboard, type HostInstance } from 'react-native';
+import { useRef } from 'react';
+import type { HostInstance } from 'react-native';
+
+import { useKeyboardHidden } from '@/hooks/use-keyboard-hidden';
 
 type TypingAreaOptions = {
   /** Scrolls the content of the area further down. */
@@ -13,12 +15,7 @@ export function useTypingArea<Input extends HostInstance>({ scrollBy, onKeyboard
   const areaRef = useRef<HostInstance>(null);
   const inputRef = useRef<Input>(null);
 
-  // On Android, an input stays active when the keyboard is closed.
-  const handleHidden = useEffectEvent(onKeyboardHidden);
-  useEffect(() => {
-    const subscription = Keyboard.addListener('keyboardDidHide', () => handleHidden());
-    return () => subscription.remove();
-  }, []);
+  useKeyboardHidden(onKeyboardHidden);
 
   /** Scrolls as far as needed to see the whole input above the keyboard. */
   function showInput() {

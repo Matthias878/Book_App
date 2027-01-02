@@ -68,3 +68,8 @@ export function setGuest(guest: Profile) {
 export function toHandle(text: string) {
   return text.normalize('NFD').toLowerCase().replace(/ß/g, 'ss').replace(/[^a-z0-9_]/g, '');
 }
+
+/** The handles in a text, each after an @. An email address has none. */
+export function findHandles(text: string) {
+  return [...text.matchAll(/(?<!\w)@(\w+)/g)].map(([, handle]) => handle.toLowerCase());
+}
