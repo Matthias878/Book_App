@@ -4,7 +4,7 @@ import type { IconName } from '@/utils/search-icons';
 import { publishActivity } from '../backend/api.ts';
 import { createId } from '../utils/create-id.ts';
 import { createStore } from '../utils/store.ts';
-import { OWN_ID } from './account.ts';
+import { getProfile, OWN_ID } from './account.ts';
 import { getTitle, type Book, type BookStatus, type NewBook } from './book.ts';
 import { createEdition, createWork } from './work.ts';
 
@@ -22,14 +22,27 @@ type Shelf = {
   books: Book[];
 };
 
-export type Library = {
+export type Editor = { id: string; handle: string };
+
+/** Only the database changes them, as they are up to several people. See src/utils/editors.ts. */
+export type LibraryRights = {
+  /** Who can change the library besides its owner. */
+  editors: Editor[];
+  /** Who asked to become one of them. */
+  requests: Editor[];
+};
+
+/** What the user has a library for. There is at most one library for each purpose. */
+export type LibraryPurpose = 'personal' | 'wishlist';
+
+export type Library = LibraryRights & {
   id: string;
   name: string;
   ownerId: string;
-  /** Is missing on the user's own libraries, because they can still change their name. */
+  /** Both are missing on the user's own libraries, because they can still change them. */
   ownerName?: string;
-  /** Who can change it besides its owner. */
-  editorIds: string[];
+  ownerHandle?: string;
+  purpose?: LibraryPurpose;
   /** In the order they are shown. */
   shelves: Shelf[];
 };
@@ -50,7 +63,12 @@ type LibraryState = {
 };
 
 /** What every user starts with. The first one is selected. */
-const FIRST_LIBRARIES = ['Personal', 'Wishes', 'Borrowed', 'Sold'];
+const FIRST_LIBRARIES: { name: string; purpose?: LibraryPurpose }[] = [
+  { name: 'Personal', purpose: 'personal' },
+  { name: 'Wishes', purpose: 'wishlist' },
+  { name: 'Borrowed' },
+  { name: 'Sold' },
+];
 
 export const DEFAULT_SHELF_ICON: IconName = 'library';
 
@@ -103,12 +121,24 @@ export function findLibrary(id: string) {
 
 /** The library of the user with this name. */
 export function findOwnLibrary(name: string) {
-  return store.get().libraries.find(library => library.ownerId === OWN_ID && library.name === name);
+  return store.get().libraries.find(library => isOwn(library) && library.name === name);
+}
+
+export function isOwn(library: Library) {
+  return library.ownerId === OWN_ID;
 }
 
 /** Whether the user can change what is in a library. */
 export function canEdit(library: Library) {
-  return library.ownerId === OWN_ID || library.editorIds.includes(OWN_ID);
+  return isOwn(library) || library.editors.some(({ id }) => id === OWN_ID);
+}
+
+/** Everyone who can change what is in a library, its owner first. */
+export function getEditors({ ownerId, ownerHandle = '', editors }: Library): Editor[] {
+  return [{ id: ownerId, handle: ownerHandle }, ...editors]
+    .map(editor => (editor.id === OWN_ID ? { ...editor, handle: getProfile().handle } : editor))
+    // A library that was saved before it had the handle of its owner doesn't know it.
+    .filter(({ handle }) => handle);
 }
 
 /** All libraries except the one that is only being looked at. */
@@ -134,7 +164,14 @@ export function countBooks(library: Library) {
 /** A library of the user, with one empty shelf. This standard shelf has the id of its library. */
 function newLibrary(name: string): Library {
   const id = createId('library');
-  return { id, name, ownerId: OWN_ID, editorIds: [], shelves: [{ id, name: 'Shelf 1', open: true, books: [] }] };
+  return {
+    id,
+    name,
+    ownerId: OWN_ID,
+    editors: [],
+    requests: [],
+    shelves: [{ id, name: 'Shelf 1', open: true, books: [] }],
+  };
 }
 
 function updateBook(book: Book | OldBook): Book {
@@ -152,7 +189,8 @@ export function restoreLibraries(saved: Library[]) {
     libraries: saved.map(library => ({
       ...library,
       ownerId: library.ownerId ?? OWN_ID,
-      editorIds: library.editorIds ?? [],
+      editors: library.editors ?? [],
+      requests: library.requests ?? [],
       shelves: library.shelves.map(shelf => ({ ...shelf, books: shelf.books.map(updateBook) })),
     })),
     active: { libraryId: saved[0]?.id ?? '' },
@@ -161,7 +199,7 @@ export function restoreLibraries(saved: Library[]) {
 
 /** Creates the libraries that every user starts with. */
 export function createFirstLibraries() {
-  const libraries = FIRST_LIBRARIES.map(newLibrary);
+  const libraries = FIRST_LIBRARIES.map(({ name, purpose }) => ({ ...newLibrary(name), purpose }));
   store.set({ libraries, active: { libraryId: libraries[0].id } });
 }
 
@@ -189,7 +227,8 @@ export function visitLibrary(library: Library) {
 
   changeState({
     libraries: [...libraries.filter(({ id }) => id !== visitedId), library],
-    visitedId: library.id,
+    // Otherwise, the changes of an editor would not be saved.
+    visitedId: canEdit(library) ? undefined : library.id,
     active: { libraryId: library.id },
   });
 }
@@ -202,6 +241,37 @@ export function keepVisitedLibrary() {
 
   changeState({ visitedId: undefined });
   publishActivity(`has added ${library.name} library${getByline(library)} to their libraries`);
+}
+
+/** Deletes a library of the user with all of its books, or takes one of someone else out of theirs. */
+export function removeLibrary(id: string) {
+  const { libraries, active } = store.get();
+  const index = libraries.findIndex(library => library.id === id);
+  if (index === -1) return;
+
+  const others = libraries.filter(library => library.id !== id);
+  const next = others[Math.max(0, index - 1)];
+  changeState({ libraries: others, active: active.libraryId === id ? { libraryId: next?.id ?? '' } : active });
+}
+
+/** Renames a library of the user. Does nothing without a name. */
+export function renameLibrary(id: string, name: string) {
+  changeLibrary(id, library => (isOwn(library) && name.trim() ? { ...library, name: name.trim() } : library));
+}
+
+/** The library that was for this purpose before no longer is. */
+export function designateLibrary(id: string, purpose: LibraryPurpose) {
+  changeState({
+    libraries: store.get().libraries.map(library => {
+      if (library.id === id) return { ...library, purpose };
+      return library.purpose === purpose ? { ...library, purpose: undefined } : library;
+    }),
+  });
+}
+
+/** Takes over the rights from the database. */
+export function setLibraryRights(id: string, { editors, requests }: LibraryRights) {
+  changeLibrary(id, library => ({ ...library, editors, requests }));
 }
 
 export function setActiveLibrary(id: string) {

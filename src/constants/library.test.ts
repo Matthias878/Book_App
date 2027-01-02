@@ -247,16 +247,16 @@ test('the library of someone else can only be changed by its editors', () => {
   toggleShelf(library.id, library.shelves[0].id);
   assert.equal(getLibrary().shelves[0].open, false);
 
-  restoreLibraries([{ ...library, editorIds: ['me'] }]);
+  restoreLibraries([{ ...library, editors: [{ id: 'me', handle: 'me' }] }]);
   addBook(library.id, BOOK);
   assert.equal(countBooks(getLibrary()), countBooks(library) + 1);
 });
 
 test('libraries that were saved without an owner belong to the user', () => {
-  const { ownerId, editorIds, ...saved } = getLibrary();
+  const { ownerId, editors, requests, ...saved } = getLibrary();
   restoreLibraries([saved as Library]);
 
-  assert.deepEqual(getLibrary(), { ...saved, ownerId, editorIds });
+  assert.deepEqual(getLibrary(), { ...saved, ownerId, editors, requests });
   assert.ok(canEdit(getLibrary()));
 });
 
