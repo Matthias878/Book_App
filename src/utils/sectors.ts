@@ -32,30 +32,38 @@ export function getClosestSector<S extends Sector>(sectors: S[], { x, y }: Point
   return sectors.reduce((closest, sector) => (distanceTo(sector) < distanceTo(closest) ? sector : closest));
 }
 
-/** The first and the last direction of a sector in degrees. It reaches halfway to the ones next to it. */
+/** The first and the last direction of a sector in degrees. It reaches halfway to the ones next to it, or all around. */
 export type Span = { start: number; end: number };
 
 export function getSectorSpan<S extends Sector>(sectors: S[], sector: S): Span {
   const middle = SECTOR_ANGLES[sector];
   const others = sectors.filter(other => other !== sector).map(other => SECTOR_ANGLES[other]);
-  const clockwise = Math.min(...others.map(other => (other - middle + 360) % 360));
-  const counterclockwise = Math.min(...others.map(other => (middle - other + 360) % 360));
+  const clockwise = Math.min(360, ...others.map(other => (other - middle + 360) % 360));
+  const counterclockwise = Math.min(360, ...others.map(other => (middle - other + 360) % 360));
 
   return { start: middle - counterclockwise / 2, end: middle + clockwise / 2 };
 }
 
 /** The outline of a sector between two radii as an SVG path. */
 export function getSectorPath({ start, end }: Span, innerRadius: number, outerRadius: number) {
+  // Each arc is drawn in two halves, because one alone can't go all around.
+  const middle = (start + end) / 2;
+
+  function getArc(radius: number, direction: 0 | 1, angles: number[]) {
+    return angles.map(angle => {
+      const { x, y } = getPointAt(angle, radius);
+      return `A ${radius} ${radius} 0 0 ${direction} ${x} ${y}`;
+    });
+  }
+
   const outerStart = getPointAt(start, outerRadius);
-  const outerEnd = getPointAt(end, outerRadius);
   const innerEnd = getPointAt(end, innerRadius);
-  const innerStart = getPointAt(start, innerRadius);
 
   return [
     `M ${outerStart.x} ${outerStart.y}`,
-    `A ${outerRadius} ${outerRadius} 0 0 1 ${outerEnd.x} ${outerEnd.y}`,
+    ...getArc(outerRadius, 1, [middle, end]),
     `L ${innerEnd.x} ${innerEnd.y}`,
-    `A ${innerRadius} ${innerRadius} 0 0 0 ${innerStart.x} ${innerStart.y}`,
+    ...getArc(innerRadius, 0, [middle, start]),
     'Z',
   ].join(' ');
 }

@@ -9,6 +9,7 @@ import {
   createFirstLibraries,
   getKeptLibraries,
   getLibraryState,
+  removeLibrary,
   replaceLibraries,
   subscribeLibraries,
 } from '../constants/library.ts';
@@ -47,16 +48,23 @@ function enqueue(task: () => Promise<void>): Promise<void> {
 
 /** Sends what changed on this device. */
 async function push({ accountId, rows }: Synced) {
-  const local = toRows(getKeptLibraries());
+  let local = toRows(getKeptLibraries());
   const changes = getChanges(rows, local);
   if (!hasChanges(changes)) return;
 
   try {
     await saveLibraryChanges(changes);
   } catch {
-    // Another device may have removed the shelf of a changed book, so it has to come back first.
     // Without internet, this fails, too, and the changes stay for the next time.
-    await saveLibraryChanges(getRepair(changes, local, toRows(await loadLibraries())));
+    const remote = toRows(await loadLibraries());
+
+    // The owner of an added library may have deleted it. Then nothing in it can be saved anymore.
+    const lost = rows.added_libraries.filter(({ id }) => !remote.added_libraries.some(row => row.id === id));
+    lost.forEach(({ id }) => removeLibrary(id));
+    local = toRows(getKeptLibraries());
+
+    // Another device may have removed the shelf of a changed book, so it has to come back first.
+    await saveLibraryChanges(getRepair(getChanges(rows, local), local, remote));
   }
   setSynced({ accountId, rows: local });
 }

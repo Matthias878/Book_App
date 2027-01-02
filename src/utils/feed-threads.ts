@@ -26,3 +26,8 @@ export function getThreads(posts: Post[], answered?: Post): FeedThread[] {
     };
   });
 }
+
+/** Whether the post or any answer below it fits. */
+export function threadFits({ post, answers }: FeedThread, fits: (post: Post) => boolean): boolean {
+  return fits(post) || answers.some(answer => threadFits(answer, fits));
+}

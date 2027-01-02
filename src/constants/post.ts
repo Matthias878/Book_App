@@ -1,4 +1,11 @@
 // path: src/constants/post.ts
+/** What a post points to with an @, or what an activity is about. */
+export type Mentions = {
+  handles?: string[];
+  libraryIds?: string[];
+  workIds?: string[];
+};
+
 export type Post = {
   id: string;
   authorName: string;
@@ -12,6 +19,7 @@ export type Post = {
   answerTo?: string;
   /** The book an activity is about. */
   bookId?: string;
+  mentions?: Mentions;
   /** How many people like the post, the user included. */
   likeCount: number;
   /** Whether the user likes the post. */

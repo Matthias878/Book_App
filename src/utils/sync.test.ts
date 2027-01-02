@@ -12,6 +12,7 @@ import {
   deleteShelf,
   getLibraryState,
   keepVisitedLibrary,
+  removeLibrary,
   reorderLibraries,
   replaceLibraries,
   visitLibrary,
@@ -53,7 +54,7 @@ function createNamedWork(title: string): Work {
 
 function createRemote(name: string, titles: string[]): Library {
   const books = titles.map(title => ({ id: `${name}-${title}`, work: createNamedWork(title) }));
-  return { id: name, name, ownerId: ACCOUNT.id, editorIds: [], shelves: [{ id: name, name: 'Shelf 1', open: true, books }] };
+  return { id: name, name, ownerId: ACCOUNT.id, editors: [], requests: [], shelves: [{ id: name, name: 'Shelf 1', open: true, books }] };
 }
 
 function getLibraries() {
@@ -237,4 +238,51 @@ test('what was added before the login joins the account', async () => {
   await syncAccount();
 
   assert.deepEqual(sent, ['POST added_libraries Ben-Wishes']);
+});
+
+/** A library of Ben that the user can edit. */
+function createShared(): Library {
+  return { ...createExampleLibrary('Ben', 'Wishes'), editors: [{ id: ACCOUNT.id, handle: ACCOUNT.handle }] };
+}
+
+test('an editor saves what is in a library of someone else, and only their own place for it', async () => {
+  remote = [createRemote('Alexandria', ['Emma']), createShared()];
+  await syncAccount();
+  assert.deepEqual(sent, []);
+
+  addBook('Ben-Wishes', DUNE);
+  reorderLibraries(getLibraries().toReversed());
+  await syncAccount();
+  assert.deepEqual(sent, [
+    'POST works Dune',
+    'POST editions Dune',
+    'POST libraries Alexandria',
+    'POST added_libraries Ben-Wishes',
+    'POST shelf_books Dune',
+  ]);
+});
+
+test('an editor who no longer wants a library leaves it as it is for the others', async () => {
+  remote = [createRemote('Alexandria', ['Emma']), createShared()];
+  await syncAccount();
+  removeLibrary('Ben-Wishes');
+  await syncAccount();
+
+  assert.deepEqual(sent, ['DELETE added_libraries']);
+});
+
+test('a library of someone else that was deleted does not stop the sync', async () => {
+  remote = [createRemote('Alexandria', ['Emma']), createShared()];
+  await syncAccount();
+
+  addBook('Ben-Wishes', DUNE);
+  addBook('Alexandria', { work: createNamedWork('Emil') });
+  remote = [remote[0]];
+  onRequest = request => {
+    if (request.includes('shelf_books Emil Dune')) return Response.json({ message: 'No library' }, { status: 403 });
+  };
+  await syncAccount();
+
+  assert.deepEqual(getLibraries().map(({ id }) => id), ['Alexandria']);
+  assert.equal(sent.at(-1), 'POST shelf_books Emil');
 });
