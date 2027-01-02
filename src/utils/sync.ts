@@ -110,6 +110,9 @@ async function join(accountId: string) {
   // Those of another account stay with it. Empty ones only come from the greeting, so an account that has some needs no more.
   const added = getSynced() ? [] : getKeptLibraries().filter(library => (
     !remote.some(({ id }) => id === library.id) && (!remote.length || countBooks(library) > 0)
+  )).map(library => (
+    // There is only one library for each purpose, and the account already has it.
+    remote.some(({ purpose }) => purpose === library.purpose) ? { ...library, purpose: undefined } : library
   ));
   if (getSynced()) setReadingDays([]);
 

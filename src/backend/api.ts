@@ -228,7 +228,7 @@ function toUser(data: Omit<User, 'readingDays'> & { readingDays: string[] }): Us
   return { ...data, libraries: data.libraries.map(toLibrary), readingDays: data.readingDays.map(fromDayKey) };
 }
 
-/** So far, only the example users and authors can be seen by others. */
+/** Of a real user, others only see the libraries they marked as personal and wishlist, and only with an account. */
 export async function getUser(handle: string): Promise<User> {
   const { data, error } = await supabase.rpc('get_user', { wanted: handle });
   check(error);
@@ -242,6 +242,12 @@ export async function getAuthor(name: string): Promise<User> {
   check(error);
   if (!data) throw new Error(`${name} has no profile yet`);
   return toUser(data);
+}
+
+/** Adds someone as a friend or removes them. The libraries they marked join those of the user, or leave them. */
+export async function sendFriend(handle: string, friend: boolean): Promise<void> {
+  const { error } = await supabase.rpc(friend ? 'add_friend' : 'remove_friend', { wanted: handle });
+  check(error);
 }
 
 // --------------------------------------------------
