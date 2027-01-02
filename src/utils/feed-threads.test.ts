@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { EXAMPLE_POST } from './example-post.ts';
-import { getThreads, type FeedThread } from './feed-threads.ts';
+import { getThreads, threadFits, type FeedThread } from './feed-threads.ts';
 
 /** `3` and `5` answer `2`, which answers `1`. */
 const POSTS = [
@@ -37,4 +37,10 @@ test('a hidden post keeps its place, but has no answers and does not count', () 
   assert.equal(show(getThreads(hide('2'))), '4:0 1:0(2:0)');
   assert.equal(show(getThreads(hide('3'))), '4:0 1:2(2:1(5:0 3:0))');
   assert.equal(show(getThreads(hide('1'))), '4:0 1:0');
+});
+
+test('a post fits if one of its answers does', () => {
+  const [four, one] = getThreads(POSTS);
+  assert.equal(threadFits(one, ({ id }) => id === '5'), true);
+  assert.equal(threadFits(four, ({ id }) => id === '5'), false);
 });

@@ -46,7 +46,22 @@ test('sectors reach halfway to the ones next to them', () => {
   assert.deepEqual(getSectorSpan(['up', 'right', 'downRight', 'downLeft', 'left'], 'downRight'), { start: 22.5, end: 90 });
 });
 
-test('the outline of a sector goes from its first to its last angle and back', () => {
-  const path = getSectorPath({ start: -90, end: 90 }, 10, 20).replace(/-?\d+\.\d+(e-\d+)?/g, number => `${Math.round(+number)}`);
-  assert.equal(path.replaceAll('-0', '0'), 'M 0 -20 A 20 20 0 0 1 0 20 L 0 10 A 10 10 0 0 0 0 -10 Z');
+test('a single sector takes up the whole circle', () => {
+  assert.equal(getClosestSector(['up'], { x: 1, y: 40 }), 'up');
+  assert.deepEqual(getSectorSpan(['up'], 'up'), { start: -270, end: 90 });
+});
+
+test('the outline of a sector goes from its first to its last angle and back, each in two halves', () => {
+  const show = (...args: Parameters<typeof getSectorPath>) => getSectorPath(...args)
+    .replace(/-?\d+\.\d+(e-\d+)?/g, number => `${Math.round(+number)}`)
+    .replaceAll('-0', '0');
+
+  assert.equal(
+    show({ start: -90, end: 90 }, 10, 20),
+    'M 0 -20 A 20 20 0 0 1 20 0 A 20 20 0 0 1 0 20 L 0 10 A 10 10 0 0 0 10 0 A 10 10 0 0 0 0 -10 Z',
+  );
+  assert.equal(
+    show({ start: -270, end: 90 }, 10, 20),
+    'M 0 20 A 20 20 0 0 1 0 -20 A 20 20 0 0 1 0 20 L 0 10 A 10 10 0 0 0 0 -10 A 10 10 0 0 0 0 10 Z',
+  );
 });

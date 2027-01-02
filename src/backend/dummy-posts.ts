@@ -1,8 +1,37 @@
 // path: src/backend/dummy-posts.ts
 import type { Post } from '@/constants/post';
 
-/** Newest first, answers included. */
+/** Newest first, answers included. What they mention belongs to the example users in the database. */
 export const dummyPosts: Post[] = [
+  {
+    id: '8',
+    authorName: 'Anna',
+    authorHandle: 'anna_reads',
+    authorReadingNow: true,
+    text: 'What should I read next, @Hyperion or @Norwegian Wood?',
+    createdAt: '2026-12-25T18:20:00.000Z',
+    mentions: { workIds: ['work-8', 'work-5'] },
+    likeCount: 2,
+    liked: false,
+    hiddenCount: 0,
+    hidden: false,
+    reactions: { '📚': 1 },
+    ownReactions: [],
+  },
+  {
+    id: '7',
+    authorName: 'Clara',
+    authorHandle: 'clara_b',
+    text: '@ben_and_coffee Have you seen @Wishes by Anna? Let us give her one of those for her birthday!',
+    createdAt: '2026-12-25T09:15:00.000Z',
+    mentions: { handles: ['ben_and_coffee'], libraryIds: ['anna_reads-Wishes'] },
+    likeCount: 1,
+    liked: false,
+    hiddenCount: 0,
+    hidden: false,
+    reactions: { '🎉': 1 },
+    ownReactions: [],
+  },
   {
     id: '6',
     authorName: 'Ben',

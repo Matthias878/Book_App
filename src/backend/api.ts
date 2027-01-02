@@ -3,10 +3,11 @@
 // Everything is in Supabase, except for the posts, which are still dummies.
 import type { Book } from '@/constants/book';
 import type { Editor, Library, LibraryRights } from '@/constants/library';
-import type { Post } from '@/constants/post';
+import type { Mentions, Post } from '@/constants/post';
 import type { CatalogueEntry, Work } from '@/constants/work';
 import type { EditionRow, LibraryChanges, WorkRow } from '@/utils/library-rows';
 import {
+  findHandles,
   getAccount,
   getProfile,
   OWN_ID,
@@ -286,13 +287,14 @@ export async function getActivities(): Promise<Post[]> {
 }
 
 /** Creates a post, or an answer to the post with the id answerTo. It still has to be sent. */
-export function createPost(text: string, answerTo?: string): Post {
+export function createPost(text: string, answerTo?: string, mentions?: Mentions): Post {
   return {
     id: createId('post'),
     authorName: getProfile().name,
     text,
     createdAt: new Date().toISOString(),
     answerTo,
+    mentions: { ...mentions, handles: findHandles(text) },
     likeCount: 0,
     liked: false,
     hiddenCount: 0,
@@ -320,10 +322,10 @@ export async function sendReaction(id: string, emoji: string, reacted: boolean):
 }
 
 /** Publishes a post about something the user did, e.g. "has started to read Dune by Frank Herbert". */
-export function publishActivity(action: string, bookId?: string) {
+export function publishActivity(action: string, mentions?: Mentions, bookId?: string) {
   const { name } = getProfile();
   const activity = {
-    ...createPost(`${name} ${action}`),
+    ...createPost(`${name} ${action}`, undefined, mentions),
     authorName: name + ACTIVITY_SUFFIX,
     bookId,
   };

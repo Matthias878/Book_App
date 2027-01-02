@@ -14,10 +14,14 @@ import {
   createNextShelf,
   deleteBook,
   deleteShelf,
+  designateLibrary,
   findBookPlace,
+  getEditors,
   getLibraryState,
   keepVisitedLibrary,
   moveBook,
+  removeLibrary,
+  renameLibrary,
   renameShelf,
   reorderBooks,
   reorderLibraries,
@@ -293,6 +297,59 @@ test('the library of someone else can only be changed by its editors', () => {
   restoreLibraries([{ ...library, editors: [{ id: 'me', handle: 'me' }] }]);
   addBook(library.id, BOOK);
   assert.equal(countBooks(getLibrary()), countBooks(library) + 1);
+});
+
+test('a library that the user can edit is kept, because its changes have to be saved', () => {
+  visitLibrary({ ...createExampleLibrary('Dora', 'Personal'), editors: [{ id: 'me', handle: 'me' }] });
+  assert.equal(getLibraryState().visitedId, undefined);
+});
+
+test('the editors start with the owner, and the user has their current handle', () => {
+  const library = { ...createExampleLibrary('Anna', 'Personal'), editors: [{ id: 'me', handle: 'old' }] };
+  const profile = { name: 'Ben', handle: 'new' };
+
+  assert.deepEqual(getEditors(library, profile).map(({ handle }) => handle), ['anna', 'new']);
+  assert.deepEqual(getEditors(getLibrary(), profile).map(({ handle }) => handle), ['new']);
+  // As it was saved by older versions of the app.
+  assert.deepEqual(getEditors({ ...library, ownerHandle: undefined }, profile).map(({ handle }) => handle), ['new']);
+});
+
+test('after a library was removed, the one before it is selected', () => {
+  createFirstLibraries();
+  const [personal, wishes, borrowed] = getLibraryState().libraries;
+
+  removeLibrary(borrowed.id);
+  assert.equal(getLibrary(), personal);
+
+  setActiveLibrary(wishes.id);
+  removeLibrary(wishes.id);
+  assert.equal(getLibrary(), personal);
+
+  removeLibrary(personal.id);
+  assert.deepEqual(getLibraryState().libraries.map(({ name }) => name), ['Sold']);
+  assert.equal(getLibrary().name, 'Sold');
+});
+
+test('only the owner can rename a library, and it always has a name', () => {
+  renameLibrary(getLibrary().id, ' Alexandria ');
+  renameLibrary(getLibrary().id, ' ');
+  assert.equal(getLibrary().name, 'Alexandria');
+
+  visitLibrary({ ...createExampleLibrary('Emil', 'Personal'), editors: [{ id: 'me', handle: 'me' }] });
+  renameLibrary(getLibrary().id, 'Mine');
+  assert.equal(getLibrary().name, 'Personal');
+});
+
+test('there is only one library for each purpose', () => {
+  createFirstLibraries();
+  const purposes = () => getLibraryState().libraries.map(({ purpose }) => purpose);
+  assert.deepEqual(purposes(), ['personal', 'wishlist', undefined, undefined]);
+
+  designateLibrary(getLibraryState().libraries[2].id, 'wishlist');
+  assert.deepEqual(purposes(), ['personal', undefined, 'wishlist', undefined]);
+
+  designateLibrary(getLibraryState().libraries[2].id, 'personal');
+  assert.deepEqual(purposes(), [undefined, undefined, 'personal', undefined]);
 });
 
 test('libraries that were saved without an owner belong to the user', () => {

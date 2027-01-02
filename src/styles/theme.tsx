@@ -793,6 +793,11 @@ export const feedStyles = StyleSheet.create({
     paddingBottom: lineWidth + 2 * postButtonHalf,
   },
 
+  // Leaves as much room for the line of the first post as the top of the list.
+  header: {
+    paddingBottom: Spacing.four + lineWidth + postButtonHalf,
+  },
+
   // Its button lies above the line of the first post.
   newPost: {
     zIndex: 1,
@@ -1266,6 +1271,48 @@ export const profileStyles = StyleSheet.create({
     padding: Spacing.two,
     borderRadius: Radius.small,
     backgroundColor: Colors.backgroundShifted,
+  },
+});
+
+// ============================================================
+// LIBRARY PAGE
+// ============================================================
+
+export const libraryStyles = StyleSheet.create({
+  // Above the feed, which has less space at its sides than the text on this page.
+  header: {
+    gap: Spacing.three,
+    marginHorizontal: -homeStyles.bookList.paddingHorizontal,
+  },
+
+  section: {
+    marginHorizontal: Spacing.three,
+  },
+
+  // Looks like the name it replaces.
+  nameInput: {
+    ...themedTextStyles.subtitle,
+    padding: 0,
+    color: Colors.text,
+  },
+
+  // Can be scrolled up to the edges of the screen.
+  editors: {
+    gap: Spacing.two,
+    paddingHorizontal: Spacing.three,
+  },
+
+  editor: {
+    ...row,
+    paddingHorizontal: Spacing.three,
+  },
+
+  handleInput: {
+    ...themedTextStyles.smallBold,
+    minWidth: 120,
+    height: '100%',
+    padding: 0,
+    color: Colors.text,
   },
 });
 

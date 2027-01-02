@@ -48,7 +48,7 @@ import {
   Appstyles as styles,
   ThemedText,
 } from '@/styles/theme';
-import { getThreads, type FeedThread } from '@/utils/feed-threads';
+import { getThreads, threadFits, type FeedThread } from '@/utils/feed-threads';
 import type { Point } from '@/utils/honeycomb';
 import type { PostMark } from '@/utils/post-marks';
 
@@ -61,6 +61,12 @@ type PostListProps = {
   ref?: Ref<PostListHandle>;
   /** All posts and answers, newest first. */
   posts: Post[];
+  /** Chooses the posts that are shown, together with everything below them. A fitting answer shows its post, too. */
+  fits?: (post: Post) => boolean;
+  /** Scrolls along above the posts. */
+  header?: ReactNode;
+  /** Takes the place of the posts while there are none. */
+  emptyText: string;
   /** Without `answerTo`, it is a new post. */
   onWrite: (text: string, answerTo?: string) => void;
   onRefresh: () => void;
@@ -436,6 +442,9 @@ function PostThread({ thread: { post, answered, answers, answerCount } }: { thre
 export function PostList({
   ref,
   posts,
+  fits,
+  header,
+  emptyText,
   onWrite,
   onRefresh,
   onMark,
@@ -456,7 +465,7 @@ export function PostList({
     onKeyboardHidden: () => setDraft(null),
   });
 
-  const threads = getThreads(posts);
+  const threads = getThreads(posts).filter(thread => !fits || threadFits(thread, fits));
 
   function write() {
     listRef.current?.scrollToOffset({ offset: 0 });
@@ -548,14 +557,19 @@ export function PostList({
             }}
             // Otherwise the first tap on a button would only close the keyboard.
             keyboardShouldPersistTaps="handled"
-            ListHeaderComponent={writesPost ? renderDraft() : undefined}
+            ListHeaderComponent={(
+              <>
+                {header && <View style={feedStyles.header}>{header}</View>}
+                {writesPost && renderDraft()}
+              </>
+            )}
             ListHeaderComponentStyle={feedStyles.newPost}
             style={styles.fill}
             contentContainerStyle={[homeStyles.bookList, feedStyles.list]}
             showsVerticalScrollIndicator={false}
             ListEmptyComponent={(
               <ThemedText type="small" themeColor="textSecondary" style={homeStyles.listEmpty}>
-                No posts yet
+                {emptyText}
               </ThemedText>
             )}
           />

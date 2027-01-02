@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 
-import { getAccount, getProfile, toHandle } from '../constants/account.ts';
+import { findHandles, getAccount, getProfile, toHandle } from '../constants/account.ts';
 import { createExampleLibrary } from '../utils/example-library.ts';
 import {
   getAuthor,
@@ -51,4 +51,8 @@ test('an author who is not in the database has no profile', async t => {
 test('a handle only has small letters, numbers and underscores', () => {
   assert.equal(toHandle('@Anna B_42!'), 'annab_42');
   assert.equal(toHandle('Zoë Weiß'), 'zoeweiss');
+});
+
+test('a text mentions the handles after each @', () => {
+  assert.deepEqual(findHandles('@ben_and_coffee, ask @Anna! Not me@home.'), ['ben_and_coffee', 'anna']);
 });

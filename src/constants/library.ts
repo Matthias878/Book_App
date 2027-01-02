@@ -4,7 +4,7 @@ import type { IconName } from '@/utils/search-icons';
 import { publishActivity } from '../backend/api.ts';
 import { createId } from '../utils/create-id.ts';
 import { createStore } from '../utils/store.ts';
-import { getProfile, OWN_ID } from './account.ts';
+import { OWN_ID, type Profile } from './account.ts';
 import { getTitle, type Book, type BookStatus, type NewBook } from './book.ts';
 import { createEdition, createWork } from './work.ts';
 
@@ -136,10 +136,10 @@ export function canEdit(library: Library) {
   return isOwn(library) || library.editors.some(({ id }) => id === OWN_ID);
 }
 
-/** Everyone who can change what is in a library, its owner first. */
-export function getEditors({ ownerId, ownerHandle = '', editors }: Library): Editor[] {
+/** Everyone who can change what is in a library, its owner first. The user has the handle of their profile. */
+export function getEditors({ ownerId, ownerHandle = '', editors }: Library, profile: Profile): Editor[] {
   return [{ id: ownerId, handle: ownerHandle }, ...editors]
-    .map(editor => (editor.id === OWN_ID ? { ...editor, handle: getProfile().handle } : editor))
+    .map(editor => (editor.id === OWN_ID ? { ...editor, handle: profile.handle } : editor))
     // A library that was saved before it had the handle of its owner doesn't know it.
     .filter(({ handle }) => handle);
 }
@@ -214,7 +214,7 @@ export function createLibrary(name: string, shelves?: Shelf[]) {
     libraries: [...store.get().libraries, library],
     active: { libraryId: library.id },
   });
-  publishActivity(`has established the library ${name}`);
+  publishActivity(`has established the library ${name}`, { libraryIds: [library.id] });
 }
 
 /** Selects a library of someone else. Unless the user added it before, it is only there for a visit, as the last one. */
@@ -243,7 +243,10 @@ export function keepVisitedLibrary() {
   if (!library) return;
 
   changeState({ visitedId: undefined });
-  publishActivity(`has added ${library.name} library${getByline(library)} to their libraries`);
+  publishActivity(
+    `has added ${library.name} library${getByline(library)} to their libraries`,
+    { libraryIds: [library.id] },
+  );
 }
 
 /** Deletes a library of the user with all of its books, or takes one of someone else out of theirs. */
@@ -402,7 +405,11 @@ function unshelveBook(library: Library, bookId: string): Library {
 export function addBook(libraryId: string, book: NewBook) {
   editLibrary(libraryId, library => {
     const added = { ...book, id: createId('book') };
-    publishActivity(`has added ${getTitle(book)} by ${book.work.author} to ${library.name} library`, added.id);
+    publishActivity(
+      `has added ${getTitle(book)} by ${book.work.author} to ${library.name} library`,
+      { libraryIds: [library.id], workIds: [book.work.id] },
+      added.id,
+    );
 
     return shelveBook(library, added);
   });
@@ -488,5 +495,9 @@ export function setBookStatus(bookId: string, status: BookStatus) {
       })),
     })),
   });
-  publishActivity(`${STATUS_ACTIVITIES[status]} ${getTitle(changed)} by ${changed.work.author}`, bookId);
+  publishActivity(
+    `${STATUS_ACTIVITIES[status]} ${getTitle(changed)} by ${changed.work.author}`,
+    { workIds: [changed.work.id] },
+    bookId,
+  );
 }
