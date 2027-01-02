@@ -15,6 +15,7 @@ import { CoverRow } from '@/components/CoverRow';
 import { MonthDots } from '@/components/MonthDots';
 import { LibrarySelector } from '@/components/UI/library_selector';
 import { getProfile, OWN_ID, subscribeAccount, type User } from '@/constants/account';
+import { getStatus } from '@/constants/book';
 import {
   getAllBooks,
   getLibraryState,
@@ -104,6 +105,8 @@ function ProfileView({ user, onOpenLibrary, own = false }: ProfileViewProps) {
   const [following, setFollowing] = useState(false);
   const books = getAllBooks(user.libraries);
   const recentBooks = [...new Set(user.recentBookIds)].flatMap(id => books.find(book => book.id === id) ?? []);
+  // Books of others can have no status for another reason, e.g. because the author has written them.
+  const willReads = books.filter(book => (own ? getStatus(book) : book.status) === 'to-read');
   const nameColor = !following && styles.onSelected;
 
   return (
@@ -162,7 +165,7 @@ function ProfileView({ user, onOpenLibrary, own = false }: ProfileViewProps) {
           <CoverRow title="Top-Picks! & 5 star reviews" books={[]} />
           <CoverRow title="¡Reading!" books={books.filter(book => book.status === 'reading')} />
           <CoverRow title="¡Recents!" books={recentBooks} />
-          <CoverRow title="¡Will-Reads!" books={books.filter(book => book.status === 'to-read')} />
+          <CoverRow title="¡Will-Reads!" books={willReads} />
 
           <Button
             quiet

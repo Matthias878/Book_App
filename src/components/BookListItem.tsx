@@ -22,7 +22,7 @@ import {
   type StatusPickerController,
 } from '@/components/UI/BookStatusPicker';
 import { FontIcon } from '@/components/UI/font_icon';
-import { getTitle, type Book } from '@/constants/book';
+import { getStatus, getTitle, type Book } from '@/constants/book';
 import {
   canEdit,
   canRenameShelf,
@@ -88,7 +88,7 @@ function BookListItem({ book, editable, hidden, controller, onDelete }: BookList
         <View style={(jiggling || !editable) && styles.noTouches}>
           <BookStatusIndicator
             bookId={book.id}
-            status={book.status ?? 'to-read'}
+            status={getStatus(book)}
             hidden={hidden}
             controller={controller}
             onChange={status => setBookStatus(book.id, status)}

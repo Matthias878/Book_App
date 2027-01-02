@@ -14,8 +14,9 @@ const STATUSES: Record<string, BookStatus> = {
   'read': 'sharable',
 };
 
-/** Turns "currently-reading" into "Currently reading". */
+/** Turns "currently-reading" into "Currently reading". Only "to-read" has another name in the app. */
 function toShelfName(shelf: string) {
+  if (shelf === 'to-read') return 'Will-read';
   return (shelf.charAt(0).toUpperCase() + shelf.slice(1)).replace(/-/g, ' ');
 }
 
