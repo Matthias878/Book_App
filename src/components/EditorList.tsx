@@ -32,8 +32,10 @@ export function EditorList({ library, profile, onError }: EditorListProps) {
   const editable = canEdit(library);
   const [adding, setAdding] = useState(false);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
-  // Moving the list sideways doesn't open the sidebar of the feed.
-  const scrolling = useNativeGesture({ block: use(OuterSwipes) });
+  const [width, setWidth] = useState(0);
+  const [contentWidth, setContentWidth] = useState(0);
+  // While not all of them fit, moving them sideways doesn't open the sidebar of the feed.
+  const scrolling = useNativeGesture({ enabled: contentWidth > width, block: use(OuterSwipes) });
 
   return (
     <GestureDetector gesture={scrolling}>
@@ -42,8 +44,12 @@ export function EditorList({ library, profile, onError }: EditorListProps) {
         horizontal
         showsHorizontalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
-        // The input is at the end.
-        onContentSizeChange={() => adding && scrollRef.current?.scrollToEnd()}
+        onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}
+        onContentSizeChange={contentWidth => {
+          setContentWidth(contentWidth);
+          // The input is at the end.
+          if (adding) scrollRef.current?.scrollToEnd();
+        }}
         contentContainerStyle={libraryStyles.editors}
       >
         {getEditors(library, profile).map(editor => (
