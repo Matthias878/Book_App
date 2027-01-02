@@ -1,7 +1,7 @@
 // path: src/app/profile_screen.tsx
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import NotebookPen from 'lucide-react-native/icons/notebook-pen';
 import Pen from 'lucide-react-native/icons/pen';
-import Settings from 'lucide-react-native/icons/settings';
 import UserRound from 'lucide-react-native/icons/user-round';
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
@@ -27,6 +27,7 @@ import {
 import type { Post } from '@/constants/post';
 import { getReadingDays, subscribeReadingDays } from '@/constants/reading-days';
 import { Colors, profileStyles, Sizes, Appstyles as styles, ThemedText } from '@/styles/theme';
+import { toDayKey } from '@/utils/month';
 
 export default function ProfileScreen() {
   /** Someone else is found by their handle, an author by their name. Without both, it is the user's own profile. */
@@ -61,7 +62,6 @@ function OwnProfile() {
 
   return (
     <ProfileView
-      // The screen is dark while the user reads, so they never see themselves reading.
       user={{ ...profile, readingNow: false, libraries, readingDays, recentBookIds }}
       onOpenLibrary={openLibrary}
       own
@@ -121,23 +121,26 @@ function ProfileView({ user, onOpenLibrary, own = false }: ProfileViewProps) {
             <View style={profileStyles.picture}>
               <UserRound size={Sizes.pictureIcon} color={Colors.text} strokeWidth={1.25} />
 
-              <View
-                accessible
-                accessibilityLabel={user.readingNow ? 'Reading right now' : 'Not reading right now'}
-                style={[profileStyles.readingDot, user.readingNow && profileStyles.readingDotActive]}
-              />
-
-              {own && <PictureButtons />}
+              {own ? <PictureButtons /> : (
+                <View
+                  accessible
+                  accessibilityLabel={user.readingNow ? 'Reading right now' : 'Not reading right now'}
+                  style={[profileStyles.readingDot, user.readingNow && profileStyles.readingDotActive]}
+                />
+              )}
             </View>
 
-            <MonthDots activeDates={user.readingDays} />
+            <MonthDots
+              activeDates={user.readingDays}
+              onPress={own ? month => router.push({ pathname: '/journal_pages/calendar', params: { month } }) : undefined}
+            />
           </View>
 
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Follow ${user.name}`}
+            accessibilityLabel={own ? 'Settings' : `Follow ${user.name}`}
             accessibilityState={{ selected: following }}
-            onPress={() => setFollowing(!following)}
+            onPress={own ? () => router.push('/profile_pages/settings') : () => setFollowing(!following)}
             style={[
               styles.button,
               styles.row,
@@ -194,14 +197,15 @@ function PictureButtons() {
         <Pen size={Sizes.postIcon} color={Colors.text} />
       </Pressable>
 
+      {/* Takes the place of the dot that shows others whether the user is reading. They never see it themselves. */}
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Settings"
+        accessibilityLabel="Today's journal"
         hitSlop={12}
-        onPress={() => router.push('/profile_pages/settings')}
-        style={({ pressed }) => [profileStyles.settingsButton, pressed && styles.buttonPressed]}
+        onPress={() => router.push({ pathname: '/journal_pages/day', params: { day: toDayKey(new Date()) } })}
+        style={({ pressed }) => [profileStyles.journalButton, pressed && styles.buttonPressed]}
       >
-        <Settings size={Sizes.postIcon} color={Colors.text} />
+        <NotebookPen size={Sizes.postIcon} color={Colors.background} />
       </Pressable>
     </>
   );

@@ -29,3 +29,20 @@ export function fromDayKey(key: string) {
   const [year, month, day] = key.split('-').map(Number);
   return new Date(year, month - 1, day);
 }
+
+/** The day that lies this many days after the given one. Both are like in toDayKey. */
+export function addDays(key: string, count: number) {
+  const date = fromDayKey(key);
+  return toDayKey(new Date(date.getFullYear(), date.getMonth(), date.getDate() + count));
+}
+
+/** E.g. "Thursday, December 24, 2026". */
+export function formatDay(key: string) {
+  return fromDayKey(key).toLocaleDateString('en', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+/** The same, but shorter for the last two days. */
+export function getDayName(key: string, today = toDayKey(new Date())) {
+  if (key === today) return 'Today';
+  return key === addDays(today, -1) ? 'Yesterday' : formatDay(key);
+}

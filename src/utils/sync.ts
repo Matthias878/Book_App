@@ -1,9 +1,17 @@
 // path: src/utils/sync.ts
-// Keeps the libraries and reading days of this device and those of the account the same.
+// Keeps the libraries, the journal and the reading days of this device and those of the account the same.
 // Everything works on the device first, also without internet, and is sent as soon as possible.
 import type { Library } from '@/constants/library';
-import { loadLibraries, logOut, restoreSession, saveLibraryChanges, syncReadingDays } from '../backend/api.ts';
+import {
+  loadJournal,
+  loadLibraries,
+  logOut,
+  restoreSession,
+  saveLibraryChanges,
+  syncReadingDays,
+} from '../backend/api.ts';
 import { DEFAULT_GUEST, getAccount, OWN_ID, setGuest } from '../constants/account.ts';
+import { getJournal, setJournal, subscribeJournal, withEntries } from '../constants/journal.ts';
 import {
   countBooks,
   createFirstLibraries,
@@ -22,7 +30,7 @@ const SEND_DELAY_MS = 1500;
 
 export type Synced = { accountId: string; rows: LibraryRows };
 
-/** What the account and this device agreed on last. Is null as long as the libraries belong to no account. */
+/** What the account and this device agreed on last. Is null as long as what is on this device belongs to no account. */
 const store = createStore<Synced | null>(null);
 
 export const getSynced = store.get;
@@ -43,12 +51,22 @@ function enqueue(task: () => Promise<void>): Promise<void> {
 }
 
 // --------------------------------------------------
-// Libraries
+// Libraries and journal
 // --------------------------------------------------
+
+/** Everything on this device that belongs into the account. */
+function getLocalRows() {
+  return toRows(getKeptLibraries(), getJournal());
+}
+
+async function loadRemote() {
+  const [libraries, journal] = await Promise.all([loadLibraries(), loadJournal()]);
+  return { libraries, journal };
+}
 
 /** Sends what changed on this device. */
 async function push({ accountId, rows }: Synced) {
-  let local = toRows(getKeptLibraries());
+  let local = getLocalRows();
   const changes = getChanges(rows, local);
   if (!hasChanges(changes)) return;
 
@@ -56,12 +74,13 @@ async function push({ accountId, rows }: Synced) {
     await saveLibraryChanges(changes);
   } catch {
     // Without internet, this fails, too, and the changes stay for the next time.
-    const remote = toRows(await loadLibraries());
+    const { libraries, journal } = await loadRemote();
+    const remote = toRows(libraries, journal);
 
     // The owner of an added library may have deleted it. Then nothing in it can be saved anymore.
     const lost = rows.added_libraries.filter(({ id }) => !remote.added_libraries.some(row => row.id === id));
     lost.forEach(({ id }) => removeLibrary(id));
-    local = toRows(getKeptLibraries());
+    local = getLocalRows();
 
     // Another device may have removed the shelf of a changed book, so it has to come back first.
     await saveLibraryChanges(getRepair(getChanges(rows, local), local, remote));
@@ -84,9 +103,9 @@ function show(kept: Library[]) {
   replaceLibraries(merged, added ? undefined : libraries.find(({ id }) => id === visitedId));
 }
 
-/** The first time with an account on this device: the libraries that are already here join those of the account. */
+/** The first time with an account on this device: what is already here joins what is in the account. */
 async function join(accountId: string) {
-  const remote = await loadLibraries();
+  const { libraries: remote, journal } = await loadRemote();
 
   // Those of another account stay with it. Empty ones only come from the greeting, so an account that has some needs no more.
   const added = getSynced() ? [] : getKeptLibraries().filter(library => (
@@ -94,20 +113,22 @@ async function join(accountId: string) {
   ));
   if (getSynced()) setReadingDays([]);
 
-  setSynced({ accountId, rows: toRows(remote) });
+  setJournal(getSynced() ? journal : withEntries(getJournal(), journal));
+  setSynced({ accountId, rows: toRows(remote, journal) });
   show([...remote, ...added]);
   if (!getKeptLibraries().some(library => library.ownerId === OWN_ID)) createFirstLibraries();
 }
 
 /** Takes over what other devices changed. */
 async function pull() {
-  const remote = await loadLibraries();
+  const { libraries, journal } = await loadRemote();
   const synced = getSynced();
   // What was changed in the meantime has to be sent first, which happens on its own.
-  if (!synced || hasChanges(getChanges(synced.rows, toRows(getKeptLibraries())))) return;
+  if (!synced || hasChanges(getChanges(synced.rows, getLocalRows()))) return;
 
-  show(remote);
-  setSynced({ ...synced, rows: toRows(getKeptLibraries()) });
+  show(libraries);
+  setJournal(journal);
+  setSynced({ ...synced, rows: getLocalRows() });
 }
 
 // --------------------------------------------------
@@ -140,7 +161,7 @@ export function syncAccount() {
   });
 }
 
-/** Logs out. The libraries stay in the account and leave this device. Fails if they can't be saved before. */
+/** Logs out. Everything stays in the account and leaves this device. Fails if they can't be saved before. */
 export function leaveAccount() {
   return enqueue(async () => {
     await send();
@@ -150,6 +171,7 @@ export function leaveAccount() {
     setSynced(null);
     setGuest(DEFAULT_GUEST);
     setReadingDays([]);
+    setJournal([]);
     replaceLibraries([]);
   });
 }
@@ -167,7 +189,11 @@ export function startSync() {
   // Without internet, the account of the last time is still known.
   restoreSession().then(syncAccount).catch(() => {});
 
-  const subscriptions = [subscribeLibraries(sendSoon), subscribeReadingDays(() => enqueue(sendReadingDays).catch(() => {}))];
+  const subscriptions = [
+    subscribeLibraries(sendSoon),
+    subscribeJournal(sendSoon),
+    subscribeReadingDays(() => enqueue(sendReadingDays).catch(() => {})),
+  ];
 
   return () => {
     clearTimeout(timer);

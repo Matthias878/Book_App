@@ -33,7 +33,7 @@ import { PullPreview } from '@/components/PullPreview';
 import { Reactions, type ReactionPickerHandle } from '@/components/Reactions';
 import { Swipeable } from '@/components/Swipeable';
 import { QuillIcon } from '@/components/UI/quill_icon';
-import { MAX_POST_LENGTH, type Post } from '@/constants/post';
+import { MAX_POST_LENGTH, type Mentions, type Post } from '@/constants/post';
 import { useDoublePress } from '@/hooks/use-double-press';
 import { useTypingArea } from '@/hooks/use-typing-area';
 import {
@@ -52,9 +52,12 @@ import { getThreads, threadFits, type FeedThread } from '@/utils/feed-threads';
 import type { Point } from '@/utils/honeycomb';
 import type { PostMark } from '@/utils/post-marks';
 
+/** What a new post can start with. The user can still change the text. */
+export type PostStart = { text: string; mentions?: Mentions };
+
 export type PostListHandle = {
   /** Starts a new post at the top of the list. */
-  write: () => void;
+  write: (start?: PostStart) => void;
 };
 
 type PostListProps = {
@@ -68,7 +71,7 @@ type PostListProps = {
   /** Takes the place of the posts while there are none. */
   emptyText: string;
   /** Without `answerTo`, it is a new post. */
-  onWrite: (text: string, answerTo?: string) => void;
+  onWrite: (text: string, answerTo?: string, mentions?: Mentions) => void;
   onRefresh: () => void;
   onMark: (id: string, mark: PostMark, marked: boolean) => void;
   /** Adds a reaction of the user, or takes it back if there already is one with this emoji. */
@@ -277,11 +280,14 @@ function PostCard({
 type DraftProps = {
   /** The post that is answered, if any. */
   answered?: Post;
+  startText?: string;
   onSend: (text: string) => void;
 };
 
-function Draft({ answered, onSend }: DraftProps) {
-  const [text, setText] = useState('');
+function Draft({ answered, startText = '', onSend }: DraftProps) {
+  const [text, setText] = useState(startText);
+  /** Puts the cursor behind the given text. From then on, the input moves it on its own. */
+  const [cursor, setCursor] = useState(startText ? { start: startText.length, end: startText.length } : undefined);
 
   const kind = getKind(answered);
   const nested = kind === 'nested';
@@ -301,6 +307,10 @@ function Draft({ answered, onSend }: DraftProps) {
           <TextInput
             value={text}
             onChangeText={setText}
+            selection={cursor}
+            onSelectionChange={({ nativeEvent: { selection } }) => {
+              if (cursor && selection.end >= cursor.end) setCursor(undefined);
+            }}
             placeholder={answered ? 'Your answer' : "What's happening?"}
             placeholderTextColor={Colors.textSecondary}
             maxLength={MAX_POST_LENGTH}
@@ -346,7 +356,7 @@ type PostListState = {
   /** The post that was tapped last. Its answers stay rendered next to the screen, so that it opens at once. */
   preparedId?: string;
   /** What is being written: an answer, or a new post at the top. */
-  draft: { answerTo?: string } | null;
+  draft: { answerTo?: string; start?: PostStart } | null;
   renderDraft: (answered?: Post) => ReactNode;
 } & Omit<PostCardProps, keyof FeedThread | 'open' | 'answering'>;
 
@@ -461,15 +471,15 @@ export function PostList({
   const scrollOffset = useRef(0);
   const { areaRef, inputRef, showInput } = useTypingArea<ComponentRef<typeof View>>({
     scrollBy: distance => listRef.current?.scrollToOffset({ offset: scrollOffset.current + distance }),
-    // This discards the draft.
-    onKeyboardHidden: () => setDraft(null),
+    // This discards the draft, except for one that came with a text: the keyboard of the screen before may still close.
+    onKeyboardHidden: () => setDraft(draft => (draft?.start ? draft : null)),
   });
 
   const threads = getThreads(posts).filter(thread => !fits || threadFits(thread, fits));
 
-  function write() {
+  function write(start?: PostStart) {
     listRef.current?.scrollToOffset({ offset: 0 });
-    setDraft({});
+    setDraft({ start });
   }
 
   useImperativeHandle(ref, () => ({ write }));
@@ -511,8 +521,9 @@ export function PostList({
       <View ref={inputRef} onLayout={showInput}>
         <Draft
           answered={answered}
+          startText={draft?.start?.text}
           onSend={text => {
-            onWrite(text, answered?.id);
+            onWrite(text, answered?.id, draft?.start?.mentions);
             setDraft(null);
           }}
         />

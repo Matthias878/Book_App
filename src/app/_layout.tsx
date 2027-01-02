@@ -7,6 +7,7 @@ import { useEffect, useRef } from 'react';
 import { View } from 'react-native';
 
 import { ReadingMode } from '@/components/ReadingMode';
+import { getLibraryState } from '@/constants/library';
 import { useReadingMode } from '@/hooks/use-reading-mode';
 import { useSync } from '@/hooks/use-sync';
 import { useTilt } from '@/hooks/use-tilt';
@@ -46,6 +47,12 @@ export default function RootLayout() {
 
   useSync();
 
+  function handleReadingEnd() {
+    end();
+    // Before the greeting, there are no books yet.
+    if (pathname !== '/journal_pages/record' && getLibraryState().libraries.length) router.push('/journal_pages/record');
+  }
+
   // Only a text that appears after its font was loaded is shown in it.
   const [fontLoaded, fontError] = useFonts({ [ICON_FONT]: require('lucide-static/font/lucide.ttf') });
   const ready = fontLoaded || !!fontError;
@@ -75,7 +82,7 @@ export default function RootLayout() {
             autoHideHomeIndicator: reading,
           }}
         />
-        <ReadingMode phase={phase} onDark={start} onEnd={end} />
+        <ReadingMode phase={phase} onDark={start} onEnd={handleReadingEnd} />
       </View>
     </ThemeProvider>
   );

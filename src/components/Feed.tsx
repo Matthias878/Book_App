@@ -12,7 +12,7 @@ import { PostList, type PostListHandle } from '@/components/PostCard';
 import { ProfileGestures } from '@/components/ProfileGestures';
 import { ReactionPicker, type ReactionPickerHandle } from '@/components/Reactions';
 import { Sidebar, SidebarSwipe, useSidebar } from '@/components/Sidebar';
-import type { Post } from '@/constants/post';
+import type { Mentions, Post } from '@/constants/post';
 import { Appstyles as styles } from '@/styles/theme';
 import type { FeedFilter } from '@/utils/feed-filters';
 import { changeMark, type PostMark } from '@/utils/post-marks';
@@ -58,8 +58,8 @@ export function Feed({ ref, filter, header, children }: FeedProps) {
       .catch(() => Alert.alert('Could not load posts'));
   }
 
-  function handleWrite(text: string, answerTo?: string) {
-    const post = createPost(text, answerTo, answerTo ? undefined : filter?.mentions);
+  function handleWrite(text: string, answerTo?: string, mentions?: Mentions) {
+    const post = createPost(text, answerTo, answerTo ? undefined : { ...filter?.mentions, ...mentions });
 
     // Shown at once, because sending takes a moment. If it fails, it is taken back, like everything below.
     changePosts(posts => [post, ...posts]);

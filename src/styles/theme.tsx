@@ -1165,20 +1165,27 @@ const daySize = 24;
 /** Share of a day on each side of its dot. */
 const daySpace = 1 / 5;
 const dayMargin = Math.round(daySize * daySpace);
+/** Both for a calendar whose days can be tapped. */
+const largeDaySize = 64;
+const largeDaySpace = 1 / 10;
 /** A month has up to six lines. */
 const monthHeight = 6 * daySize;
 
 const coverWidth = 96;
 
 /** Seven days fit next to each other on every screen: they get smaller where there is less room. */
-export function daySizes(roomWidth: number) {
+export function daySizes(roomWidth: number, large = false) {
+  const maxSize = large ? largeDaySize : daySize;
+  const space = large ? largeDaySpace : daySpace;
   // Only whole numbers, as the last day of a line would move to the next one if the sum was a tiny bit too large.
-  const size = Math.min(daySize, Math.floor(roomWidth / 7));
-  const margin = Math.round(size * daySpace);
+  const size = Math.min(maxSize, Math.floor(roomWidth / 7));
+  const margin = Math.round(size * space);
 
   return {
     line: { width: 7 * size },
     day: { ...square(size - 2 * margin), margin },
+    // Always as high as the longest month and its name, so that nothing below moves.
+    month: { minHeight: 6 * maxSize + Spacing.one + themedTextStyles.small.lineHeight },
   };
 }
 
@@ -1203,13 +1210,7 @@ export const profileStyles = StyleSheet.create({
     backgroundColor: Colors.backgroundShifted,
   },
 
-  // They fill the corners that the round picture leaves free.
-  settingsButton: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-  },
-
+  // Fills a corner that the round picture leaves free, like the journal below it.
   editPictureButton: {
     position: 'absolute',
     top: 0,
@@ -1230,6 +1231,17 @@ export const profileStyles = StyleSheet.create({
     backgroundColor: ExtraColors.readingNow,
   },
 
+  // The dot on the own profile. It has room for an icon.
+  journalButton: {
+    ...centered,
+    ...square(30),
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    borderRadius: Radius.round,
+    backgroundColor: Colors.textSecondary,
+  },
+
   // Cuts off the month while it is swiped out. The space around the outer dots lies outside of the layout.
   monthArea: {
     flex: 1,
@@ -1237,11 +1249,9 @@ export const profileStyles = StyleSheet.create({
     overflow: 'hidden',
   },
 
-  // Always as high as the longest month and its name, so that nothing below moves.
   month: {
     alignItems: 'center',
     gap: Spacing.one,
-    minHeight: monthHeight + Spacing.one + themedTextStyles.small.lineHeight,
   },
 
   days: {
@@ -1250,6 +1260,7 @@ export const profileStyles = StyleSheet.create({
   },
 
   day: {
+    ...centered,
     borderRadius: Radius.round,
     backgroundColor: Colors.textSecondary,
   },
@@ -1276,6 +1287,192 @@ export const profileStyles = StyleSheet.create({
     padding: Spacing.two,
     borderRadius: Radius.small,
     backgroundColor: Colors.backgroundShifted,
+  },
+});
+
+// ============================================================
+// SLIDER
+// ============================================================
+
+const thumbSize = 18;
+const trackHeight = 4;
+
+export const sliderStyles = StyleSheet.create({
+  slider: {
+    ...row,
+    flex: 1,
+  },
+
+  // High enough for a finger.
+  room: {
+    flex: 1,
+    height: Sizes.buttonHeight,
+    justifyContent: 'center',
+  },
+
+  track: {
+    height: trackHeight,
+    borderRadius: Radius.round,
+    backgroundColor: Colors.backgroundShifted,
+    overflow: 'hidden',
+  },
+
+  filled: {
+    height: trackHeight,
+    backgroundColor: Colors.text,
+  },
+
+  // Its middle lies on the value.
+  thumb: {
+    ...square(thumbSize),
+    position: 'absolute',
+    marginLeft: -thumbSize / 2,
+    borderRadius: Radius.round,
+    backgroundColor: Colors.text,
+  },
+});
+
+// ============================================================
+// JOURNAL
+// ============================================================
+
+export const JournalDesign = {
+  /** As many as the largest number of pages has. */
+  digits: 5,
+} as const;
+
+/** The text of a book in a list starts here, as seen from the edge of the screen. */
+const bookTextLeft = homeStyles.bookList.paddingHorizontal + homeStyles.bookRow.paddingHorizontal + pageLineWidth + row.gap;
+
+/** What stays in sight of a book that has slid to the left: a part of its text and its pages. */
+const slidBook = { textLeft: Spacing.twoAndHalf, textWidth: 72 } as const;
+const slidBookWidth = slidBook.textLeft + slidBook.textWidth + row.gap + pagesWidth + homeStyles.bookRow.paddingHorizontal;
+
+/** As wide as the depth of a book, so that the slider is gone behind the book when the notes lie next to it. */
+const activityGap = depth.x;
+
+/** As much of the notes can be seen next to the slider, so that one knows they are there. */
+const notesPeek = Spacing.twoAndHalf;
+
+/** Where everything lies in a line of the journal on a screen this wide. */
+export function getJournalLine(width: number) {
+  const room = width - slidBookWidth;
+  const sliderWidth = room - activityGap - notesPeek;
+  const notesWidth = room - Spacing.three;
+
+  return {
+    bookSlide: room - homeStyles.bookList.paddingHorizontal,
+    textSlide: bookTextLeft - slidBook.textLeft,
+    slider: { width: sliderWidth },
+    notes: { width: notesWidth },
+    // Otherwise it would only be as wide as the screen, and Android ignores touches outside of it.
+    activity: { width: sliderWidth + activityGap + notesWidth },
+    /** How far the line slides to show the whole book, then the slider and then the notes, which start off screen. */
+    stops: [0, room, room + sliderWidth + activityGap],
+  };
+}
+
+export const journalStyles = StyleSheet.create({
+  // The plus button floats above its end.
+  list: {
+    gap: Spacing.three,
+    paddingTop: Spacing.three,
+    paddingBottom: homeStyles.bookList.paddingBottom,
+  },
+
+  question: {
+    paddingHorizontal: Spacing.three,
+  },
+
+  // In a pile, like in a library. All of it can be touched, also between the slider and the notes.
+  line: {
+    ...homeStyles.bookInPile,
+    pointerEvents: 'auto',
+  },
+
+  // As wide as the books in a library.
+  book: {
+    marginHorizontal: homeStyles.bookList.paddingHorizontal,
+  },
+
+  // Cuts off what does not fit on the book while it slides.
+  bookText: {
+    ...homeStyles.bookText,
+    overflow: 'hidden',
+  },
+
+  slidBookText: {
+    width: slidBook.textWidth,
+  },
+
+  // Between the lines above and below the book.
+  activity: {
+    ...row,
+    gap: activityGap,
+    position: 'absolute',
+    top: depth.y + lineWidth,
+    left: '100%',
+    height: Sizes.bookHeight,
+  },
+
+  numbers: {
+    gap: Spacing.half,
+  },
+
+  numberLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.half,
+  },
+
+  number: {
+    ...themedTextStyles.small,
+    width: 38,
+    padding: 0,
+    borderRadius: Spacing.one,
+    color: Colors.text,
+    backgroundColor: Colors.backgroundShifted,
+    textAlign: 'center',
+  },
+
+  // As wide as the numbers that can be changed.
+  fixedNumber: {
+    width: 38,
+    textAlign: 'center',
+  },
+
+  // Its text can be scrolled, so that every line is as high as a book.
+  note: {
+    height: Sizes.bookHeight - 2 * Spacing.half,
+    paddingHorizontal: Spacing.twoAndHalf,
+    paddingVertical: Spacing.one,
+    borderRadius: Radius.small,
+    color: Colors.text,
+    backgroundColor: Colors.backgroundShifted,
+    fontSize: FontSizes.small,
+    textAlignVertical: 'top',
+  },
+
+  // Below the title of its book.
+  recordedNote: {
+    marginTop: Spacing.two,
+    marginLeft: bookTextLeft - homeStyles.bookList.paddingHorizontal,
+    marginRight: homeStyles.bookRow.paddingHorizontal,
+  },
+
+  recordButton: {
+    marginHorizontal: Spacing.three,
+    marginVertical: Spacing.two,
+  },
+
+  dayHeader: {
+    minHeight: Sizes.buttonHeight,
+    paddingHorizontal: Spacing.three,
+  },
+
+  calendar: {
+    justifyContent: 'center',
+    paddingHorizontal: Spacing.three,
   },
 });
 

@@ -59,7 +59,7 @@ test('works and editions of the catalogue are used, also for another edition of 
 
   assert.deepEqual(show(), [['Read', ['dune', 'ace'], ['dune', 'b-dune'], ['children', 'heyne'], ['d', 'd'], ['d', 'e-d']]]);
   // The database only accepts an edition together with its own work.
-  const { editions, shelf_books: books } = toRows([findOwnLibrary('Goodreads')!]);
+  const { editions, shelf_books: books } = toRows([findOwnLibrary('Goodreads')!], []);
   assert.ok(books.every(book => editions.some(({ id, work_id: workId }) => id === book.edition_id && workId === book.work_id)));
 });
 
