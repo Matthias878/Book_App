@@ -1,12 +1,12 @@
 // path: src/components/Slider.tsx
 import Minus from 'lucide-react-native/icons/minus';
 import Plus from 'lucide-react-native/icons/plus';
-import { useRef, useState } from 'react';
+import { use, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { clamp } from 'react-native-reanimated';
 
-import { SWIPE_START } from '@/components/Swipeable';
+import { OuterSwipes, SWIPE_START } from '@/components/Swipeable';
 import { Colors, Sizes, sliderStyles, Appstyles as styles } from '@/styles/theme';
 
 /** How far the finger moves before the slider follows it. Less than for a swipe, as there is nothing else to do with it. */
@@ -28,6 +28,7 @@ export function Slider({ label, value, max, onChange }: SliderProps) {
 
   const pan = usePanGesture({
     runOnJS: true,
+    block: use(OuterSwipes),
     shouldCancelWhenOutside: false,
     activeOffsetX: [-SLIDE_START, SLIDE_START],
     failOffsetY: [-SWIPE_START, SWIPE_START],

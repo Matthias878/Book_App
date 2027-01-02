@@ -6,10 +6,10 @@ import { useState, useSyncExternalStore } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { BookTile } from '@/components/JournalBook';
+import { BookText } from '@/components/JournalBook';
 import { RadialMenu } from '@/components/UI/radial_menu';
 import { getJournal, getPercent, subscribeJournal } from '@/constants/journal';
-import { Colors, journalStyles, Sizes, Appstyles as styles, ThemedText } from '@/styles/theme';
+import { BookBody, Colors, homeStyles, journalStyles, Sizes, Appstyles as styles, ThemedText } from '@/styles/theme';
 import { addDays, getDayName, toDayKey } from '@/utils/month';
 
 /** What the user read on one day. */
@@ -63,17 +63,17 @@ export default function JournalDayScreen() {
               onPress={() => openRecord(entry.work.id)}
               style={({ pressed }) => [journalStyles.book, pressed && styles.buttonPressed]}
             >
-              <View>
-                <BookTile book={entry} small />
-              </View>
+              <BookBody>
+                <View style={homeStyles.bookText}>
+                  <BookText book={entry} />
+                </View>
 
-              <View style={journalStyles.activity}>
-                <ThemedText type="small" themeColor="textSecondary">
-                  {`Page ${entry.page} / ${entry.pageCount}, ${getPercent(entry)}%`}
+                <ThemedText type="small" themeColor="textSecondary" style={styles.centeredText}>
+                  {`${entry.page} / ${entry.pageCount}\n${getPercent(entry)}%`}
                 </ThemedText>
+              </BookBody>
 
-                {entry.note !== '' && <ThemedText>{entry.note}</ThemedText>}
-              </View>
+              {entry.note !== '' && <ThemedText style={journalStyles.recordedNote}>{entry.note}</ThemedText>}
             </Pressable>
           ))}
 

@@ -1332,49 +1332,82 @@ export const sliderStyles = StyleSheet.create({
 // ============================================================
 
 export const JournalDesign = {
-  /** Milliseconds a book needs to get small or large. */
-  move: 200,
   /** As many as the largest number of pages has. */
   digits: 5,
 } as const;
+
+/** The text of a book in a list starts here, as seen from the edge of the screen. */
+const bookTextLeft = homeStyles.bookList.paddingHorizontal + homeStyles.bookRow.paddingHorizontal + pageLineWidth + row.gap;
+
+/** What stays in sight of a book that has slid to the left: a part of its text and its pages. */
+const slidBook = { textLeft: Spacing.twoAndHalf, textWidth: 72 } as const;
+const slidBookWidth = slidBook.textLeft + slidBook.textWidth + row.gap + pagesWidth + homeStyles.bookRow.paddingHorizontal;
+
+/** As wide as the depth of a book, so that the slider is gone behind the book when the notes lie next to it. */
+const activityGap = depth.x;
+
+/** As much of the notes can be seen next to the slider, so that one knows they are there. */
+const notesPeek = Spacing.twoAndHalf;
+
+/** Where everything lies in a line of the journal on a screen this wide. */
+export function getJournalLine(width: number) {
+  const room = width - slidBookWidth;
+  const sliderWidth = room - activityGap - notesPeek;
+  const notesWidth = room - Spacing.three;
+
+  return {
+    bookSlide: room - homeStyles.bookList.paddingHorizontal,
+    textSlide: bookTextLeft - slidBook.textLeft,
+    slider: { width: sliderWidth },
+    notes: { width: notesWidth },
+    // Otherwise it would only be as wide as the screen, and Android ignores touches outside of it.
+    activity: { width: sliderWidth + activityGap + notesWidth },
+    /** How far the line slides to show the whole book, then the slider and then the notes, which start off screen. */
+    stops: [0, room, room + sliderWidth + activityGap],
+  };
+}
 
 export const journalStyles = StyleSheet.create({
   // The plus button floats above its end.
   list: {
     gap: Spacing.three,
     paddingTop: Spacing.three,
-    paddingHorizontal: Spacing.three,
     paddingBottom: homeStyles.bookList.paddingBottom,
   },
 
-  // Like a book on a shelf and everything next to it.
-  book: {
-    flexDirection: 'row',
-    gap: Spacing.twoAndHalf,
-    minHeight: Sizes.bookHeight,
-  },
-
-  tile: {
-    flex: 1,
-    justifyContent: 'center',
+  question: {
     paddingHorizontal: Spacing.three,
-    borderRadius: Radius.small,
-    backgroundColor: Colors.backgroundShifted,
   },
 
-  // As high as what is next to it.
-  smallTile: {
-    width: 76,
-    paddingHorizontal: Spacing.one,
+  // In a pile, like in a library. All of it can be touched, also between the slider and the notes.
+  line: {
+    ...homeStyles.bookInPile,
+    pointerEvents: 'auto',
   },
 
-  tileSelected: {
-    backgroundColor: SelectedColors.surface,
+  // As wide as the books in a library.
+  book: {
+    marginHorizontal: homeStyles.bookList.paddingHorizontal,
   },
 
+  // Cuts off what does not fit on the book while it slides.
+  bookText: {
+    ...homeStyles.bookText,
+    overflow: 'hidden',
+  },
+
+  slidBookText: {
+    width: slidBook.textWidth,
+  },
+
+  // Between the lines above and below the book.
   activity: {
-    flex: 1,
-    gap: Spacing.one,
+    ...row,
+    gap: activityGap,
+    position: 'absolute',
+    top: depth.y + lineWidth,
+    left: '100%',
+    height: Sizes.bookHeight,
   },
 
   numbers: {
@@ -1389,7 +1422,7 @@ export const journalStyles = StyleSheet.create({
 
   number: {
     ...themedTextStyles.small,
-    width: 42,
+    width: 38,
     padding: 0,
     borderRadius: Spacing.one,
     color: Colors.text,
@@ -1399,19 +1432,27 @@ export const journalStyles = StyleSheet.create({
 
   // As wide as the numbers that can be changed.
   fixedNumber: {
-    width: 42,
+    width: 38,
     textAlign: 'center',
   },
 
-  // Grows with the text.
+  // Its text can be scrolled, so that every line is as high as a book.
   note: {
-    minHeight: Sizes.bookHeight,
-    padding: Spacing.twoAndHalf,
+    height: Sizes.bookHeight - 2 * Spacing.half,
+    paddingHorizontal: Spacing.twoAndHalf,
+    paddingVertical: Spacing.one,
     borderRadius: Radius.small,
     color: Colors.text,
     backgroundColor: Colors.backgroundShifted,
     fontSize: FontSizes.small,
     textAlignVertical: 'top',
+  },
+
+  // Below the title of its book.
+  recordedNote: {
+    marginTop: Spacing.two,
+    marginLeft: bookTextLeft - homeStyles.bookList.paddingHorizontal,
+    marginRight: homeStyles.bookRow.paddingHorizontal,
   },
 
   recordButton: {

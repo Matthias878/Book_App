@@ -92,26 +92,29 @@ export default function RecordScreen() {
               keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={false}
             >
-              <ThemedText type="subtitle" numberOfLines={3}>
+              <ThemedText type="subtitle" numberOfLines={3} style={journalStyles.question}>
                 {day === today ? 'What did you read today?' : `What did you read on ${formatDay(day)}?`}
               </ThemedText>
 
-              {entries.map(entry => (
-                <JournalBook
-                  key={entry.work.id}
-                  entry={entry}
-                  selected={selected.includes(entry)}
-                  onToggle={() => toggle(entry.work.id)}
-                  onChange={change => setChanges(changes => (
-                    { ...changes, [entry.work.id]: { ...changes[entry.work.id], ...change } }
-                  ))}
-                  onFocus={area => {
-                    inputRef.current = area;
-                    showInput();
-                  }}
-                  onLayout={showInput}
-                />
-              ))}
+              <View>
+                {entries.map((entry, index) => (
+                  // Each book hides the depth of the one below it.
+                  <View key={entry.work.id} style={{ zIndex: entries.length - index }}>
+                    <JournalBook
+                      entry={entry}
+                      selected={selected.includes(entry)}
+                      onToggle={() => toggle(entry.work.id)}
+                      onChange={change => setChanges(changes => (
+                        { ...changes, [entry.work.id]: { ...changes[entry.work.id], ...change } }
+                      ))}
+                      onFocus={area => {
+                        inputRef.current = area;
+                        showInput();
+                      }}
+                    />
+                  </View>
+                ))}
+              </View>
             </ScrollView>
           </View>
 
