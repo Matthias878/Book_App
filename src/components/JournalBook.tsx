@@ -26,6 +26,9 @@ import {
   ThemedText,
 } from '@/styles/theme';
 
+// A function of its own, as the keyboard can't be sent to the thread of the animations. There, the app would crash.
+const dismissKeyboard = () => Keyboard.dismiss();
+
 /** What is written on a book. */
 export function BookText({ book }: { book: NewBook }) {
   return (
@@ -83,7 +86,7 @@ export function JournalBook({ entry, selected, onToggle, onChange, onFocus }: Jo
     failOffsetY: [-SWIPE_START, SWIPE_START],
     // The input may slide out of sight.
     onActivate: () => {
-      scheduleOnRN(Keyboard.dismiss);
+      scheduleOnRN(dismissKeyboard);
     },
     onUpdate: ({ changeX }) => {
       offset.set(clamp(offset.get() - changeX, stops[Math.max(stop - 1, 0)], stops[Math.min(stop + 1, 2)]));
