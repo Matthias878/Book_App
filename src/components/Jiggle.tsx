@@ -6,7 +6,7 @@ import { JiggleDesign } from '@/styles/theme';
 import { USE_NATIVE_DRIVER } from '@/utils/native-driver';
 
 /** For lists that never jiggle. */
-export const STILL = {
+const STILL = {
   jiggling: false,
   /** How often the jiggling has ended. Lists start afresh then, so that nothing can stay moved or turned. */
   round: 0,
@@ -15,6 +15,9 @@ export const STILL = {
 
 /** While jiggling, items can be moved and do nothing else. Shared by all lists on a screen. */
 export const JiggleContext = createContext(STILL);
+
+/** Whether the items in this place stay still while others jiggle, because they can't be moved. */
+export const StillContext = createContext(false);
 
 // One clock turns all items, so they stay in step. It uses the animations of React Native instead of
 // Reanimated, because those turn the views directly, without a new layout for every frame.
@@ -70,12 +73,14 @@ type JiggleProps = {
 /** The part of an item that jiggles. */
 export function Jiggle({ index = 0, style, children }: JiggleProps) {
   const { jiggling } = use(JiggleContext);
+  const still = use(StillContext);
+  const turning = jiggling && !still;
 
   return (
     <Animated.View
       // Android only draws the content once and then turns the picture of it.
-      renderToHardwareTextureAndroid={jiggling}
-      style={[style, jiggling && { transform: [{ rotate: index % 2 ? TURN : TURN_BACK }] }]}
+      renderToHardwareTextureAndroid={turning}
+      style={[style, turning && { transform: [{ rotate: index % 2 ? TURN : TURN_BACK }] }]}
     >
       {children}
     </Animated.View>

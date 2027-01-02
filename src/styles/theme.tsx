@@ -611,6 +611,15 @@ export const homeStyles = StyleSheet.create({
     paddingTop: libraryBarSpace,
   },
 
+  // As large as the list in sight, but next to the screen.
+  listBeside: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    right: '100%',
+    width: '100%',
+  },
+
   listEmpty: {
     paddingHorizontal: Spacing.three,
     paddingBottom: Spacing.three,
@@ -628,6 +637,11 @@ export const homeStyles = StyleSheet.create({
     marginTop: -depth.y,
     marginBottom: -lineWidth,
     pointerEvents: 'box-none',
+  },
+
+  // Its last book hides the depth of the one below.
+  pileAbove: {
+    zIndex: 1,
   },
 
   // As high as the book, so that it can be tapped everywhere.
