@@ -13,6 +13,7 @@ import { Button } from '@/components/Button';
 import { CenteredText } from '@/components/CenteredText';
 import { CoverRow } from '@/components/CoverRow';
 import { MonthDots } from '@/components/MonthDots';
+import { Notice } from '@/components/Notice';
 import { LibrarySelector } from '@/components/UI/library_selector';
 import { getProfile, OWN_ID, subscribeAccount, type User } from '@/constants/account';
 import { getStatus } from '@/constants/book';
@@ -27,6 +28,7 @@ import {
 import type { Post } from '@/constants/post';
 import { getReadingDays, subscribeReadingDays } from '@/constants/reading-days';
 import { Colors, profileStyles, Sizes, Appstyles as styles, ThemedText } from '@/styles/theme';
+import { setFriend } from '@/utils/friends';
 import { toDayKey } from '@/utils/month';
 
 export default function ProfileScreen() {
@@ -62,7 +64,8 @@ function OwnProfile() {
 
   return (
     <ProfileView
-      user={{ ...profile, readingNow: false, libraries, readingDays, recentBookIds }}
+      user={{ ...profile, friend: false, readingNow: false, libraries, readingDays, recentBookIds }}
+      onPressName={() => router.push('/profile_pages/settings')}
       onOpenLibrary={openLibrary}
       own
     />
@@ -73,6 +76,9 @@ function OwnProfile() {
 function OtherProfile({ name, load }: { name: string; load: (name: string) => Promise<User> }) {
   const [user, setUser] = useState<User | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+  /** Is empty most of the time. */
+  const [notice, setNotice] = useState('');
 
   useEffect(() => {
     load(name)
@@ -85,7 +91,30 @@ function OtherProfile({ name, load }: { name: string; load: (name: string) => Pr
     router.dismissTo('/library_screen');
   }
 
-  if (user) return <ProfileView user={user} onOpenLibrary={openLibrary} />;
+  /** Shows the change right away, and takes it back if it can't be saved. */
+  async function toggleFriend(user: User) {
+    if (sending) return;
+
+    const friend = !user.friend;
+    setUser({ ...user, friend });
+    setSending(true);
+    try {
+      await setFriend(user.handle, friend);
+    } catch (error) {
+      setUser(user);
+      setNotice((error as Error).message);
+    }
+    setSending(false);
+  }
+
+  if (user) {
+    return (
+      <>
+        <ProfileView user={user} onPressName={() => toggleFriend(user)} onOpenLibrary={openLibrary} />
+        {notice !== '' && <Notice text={notice} onEnd={() => setNotice('')} />}
+      </>
+    );
+  }
 
   return (
     <CenteredText type="small" themeColor="textSecondary">
@@ -96,18 +125,18 @@ function OtherProfile({ name, load }: { name: string; load: (name: string) => Pr
 
 type ProfileViewProps = {
   user: User;
+  onPressName: () => void;
   onOpenLibrary: (library: Library) => void;
   /** Whether the user can change it. */
   own?: boolean;
 };
 
-function ProfileView({ user, onOpenLibrary, own = false }: ProfileViewProps) {
-  const [following, setFollowing] = useState(false);
+function ProfileView({ user, onPressName, onOpenLibrary, own = false }: ProfileViewProps) {
   const books = getAllBooks(user.libraries);
   const recentBooks = [...new Set(user.recentBookIds)].flatMap(id => books.find(book => book.id === id) ?? []);
   // Books of others can have no status for another reason, e.g. because the author has written them.
   const willReads = books.filter(book => (own ? getStatus(book) : book.status) === 'to-read');
-  const nameColor = !following && styles.onSelected;
+  const nameColor = !user.friend && styles.onSelected;
 
   return (
     <GestureHandlerRootView style={styles.screen}>
@@ -138,14 +167,14 @@ function ProfileView({ user, onOpenLibrary, own = false }: ProfileViewProps) {
 
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={own ? 'Settings' : `Follow ${user.name}`}
-            accessibilityState={{ selected: following }}
-            onPress={own ? () => router.push('/profile_pages/settings') : () => setFollowing(!following)}
+            accessibilityLabel={own ? 'Settings' : `Add ${user.name} as a friend`}
+            accessibilityState={{ selected: user.friend }}
+            onPress={onPressName}
             style={[
               styles.button,
               styles.row,
               profileStyles.section,
-              following && styles.quietButton,
+              user.friend && styles.quietButton,
             ]}
           >
             {/* Both sides are equally wide, so the line between them is always in the middle. */}

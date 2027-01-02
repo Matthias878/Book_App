@@ -8,14 +8,15 @@ export function useSubmit() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function submit(send: () => Promise<void>) {
+  /** The screen can also do something else than close. */
+  async function submit(send: () => Promise<void>, leave = router.back) {
     setLoading(true);
     setError(null);
 
     try {
       await send();
       // The user may have left the screen in the meantime.
-      if (navigation.isFocused()) router.back();
+      if (navigation.isFocused()) leave();
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Something went wrong');
       setLoading(false);

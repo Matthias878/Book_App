@@ -34,7 +34,7 @@ test('a wrong password does not log in', async t => {
 });
 
 test('the profile of someone else shows their libraries and reading days', async t => {
-  const user = { name: 'Anna', handle: 'anna', readingNow: true, recentBookIds: ['Anna-Personal-book'] };
+  const user = { name: 'Anna', handle: 'anna', friend: false, readingNow: true, recentBookIds: ['Anna-Personal-book'] };
   const libraries = [createExampleLibrary('Anna', 'Personal')];
   answerNext(t, 200, { ...user, libraries, readingDays: ['2026-12-31'] });
   assert.deepEqual(await getUser('anna'), { ...user, libraries, readingDays: [new Date(2026, 11, 31)] });

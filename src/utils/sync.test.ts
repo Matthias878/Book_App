@@ -115,6 +115,20 @@ test('on a new device, the empty libraries make room for those of the account', 
   assert.deepEqual(sent, []);
 });
 
+test('an account that has a personal library keeps it when the one of the device joins', async () => {
+  remote = [{ ...createRemote('Alexandria', ['Emma']), purpose: 'personal' }];
+  createFirstLibraries();
+  addBook(getLibraries()[0].id, DUNE);
+  // Ends before the libraries of the account are loaded again, which the fake backend doesn't have.
+  let loads = 0;
+  onRequest = request => {
+    if (request === 'load' && ++loads === 2) throw new Error('No internet');
+  };
+  await assert.rejects(syncAccount());
+
+  assert.deepEqual(getLibraries().map(({ name, purpose }) => [name, purpose]), [['Alexandria', 'personal'], ['Personal', undefined]]);
+});
+
 test('only what changed is sent', async () => {
   remote = [createRemote('Alexandria', ['Emma'])];
   await syncAccount();

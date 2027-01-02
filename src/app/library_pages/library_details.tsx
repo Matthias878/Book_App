@@ -144,6 +144,12 @@ export default function LibraryDetailsScreen() {
               />
             );
           })}
+
+          {isOwn(library) && library.purpose && (
+            <ThemedText type="small" themeColor="textSecondary" style={libraryStyles.section}>
+              Everyone with an account can see it, and it is among the libraries of everyone who added you as a friend.
+            </ThemedText>
+          )}
         </View>
       )}
     >

@@ -11,6 +11,8 @@ export type Profile = {
 
 /** Everything a profile shows. */
 export type User = Profile & {
+  /** Whether the user of this device added them as a friend. */
+  friend: boolean;
   /** Whether they are in the reading mode. */
   readingNow: boolean;
   libraries: Library[];
