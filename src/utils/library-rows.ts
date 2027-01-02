@@ -1,8 +1,10 @@
 // path: src/utils/library-rows.ts
-// Turns libraries into the rows of the database, to find out what has to be saved.
+// Turns the libraries and the journal into the rows of the database, to find out what has to be saved.
 import type { BookStatus } from '@/constants/book';
+import type { JournalEntry } from '@/constants/journal';
 import type { Library, LibraryPurpose } from '@/constants/library';
 import type { Edition, Work } from '@/constants/work';
+import { getEntryId } from '../constants/journal.ts';
 import { canEdit, getAllBooks, isOwn } from '../constants/library.ts';
 
 export type WorkRow = {
@@ -42,22 +44,33 @@ type ShelfBookRow = {
   position: number;
 };
 
+type JournalRow = {
+  id: string;
+  day: string;
+  work_id: string;
+  edition_id: string | null;
+  page: number;
+  page_count: number;
+  note: string;
+};
+
 /** By the name of their table. */
 export type LibraryRows = {
-  /** Only those that stand on a shelf, the same goes for the editions. */
+  /** Only those that stand on a shelf or are in the journal, the same goes for the editions. */
   works: WorkRow[];
   editions: EditionRow[];
   libraries: LibraryRow[];
   added_libraries: AddedLibraryRow[];
   shelves: ShelfRow[];
   shelf_books: ShelfBookRow[];
+  journal_entries: JournalRow[];
 };
 
 export type LibraryChanges = {
   /** New rows and those that are different. */
   changed: LibraryRows;
   /** Their ids. What lies in a removed row is removed with it and not listed. Works and editions always stay. */
-  removed: Record<'libraries' | 'added_libraries' | 'shelves' | 'shelf_books', string[]>;
+  removed: Record<Exclude<keyof LibraryRows, 'works' | 'editions'>, string[]>;
 };
 
 /** Keeps one row for each id. */
@@ -95,11 +108,11 @@ export function toEditionRow(work: Work, edition: Edition): EditionRow {
   };
 }
 
-/** The rows of the libraries. Their owner and whether a shelf is open are not in them. */
-export function toRows(libraries: Library[]): LibraryRows {
+/** The owners of the libraries and whether a shelf is open are not in the rows. */
+export function toRows(libraries: Library[], journal: JournalEntry[]): LibraryRows {
   // What is in the others is up to their owners.
   const editable = libraries.filter(canEdit);
-  const books = getAllBooks(editable);
+  const books = [...journal, ...getAllBooks(editable)];
 
   const places = libraries.map((library, position) => ({
     library,
@@ -127,6 +140,15 @@ export function toRows(libraries: Library[]): LibraryRows {
       status: book.status ?? null,
       position,
     }))),
+    journal_entries: journal.map(entry => ({
+      id: getEntryId(entry),
+      day: entry.day,
+      work_id: entry.work.id,
+      edition_id: entry.edition?.id ?? null,
+      page: entry.page,
+      page_count: entry.pageCount,
+      note: entry.note,
+    })),
   };
 }
 
@@ -155,6 +177,7 @@ export function getChanges(before: LibraryRows, after: LibraryRows): LibraryChan
       added_libraries: findChanged(before.added_libraries, after.added_libraries),
       shelves: findChanged(before.shelves, after.shelves),
       shelf_books: findChanged(before.shelf_books, after.shelf_books),
+      journal_entries: findChanged(before.journal_entries, after.journal_entries),
     },
     removed: {
       libraries,
@@ -164,6 +187,7 @@ export function getChanges(before: LibraryRows, after: LibraryRows): LibraryChan
         !libraries.includes(library) && !addedLibraries.includes(library)
       ))),
       shelf_books: getIds(findRemoved(before.shelf_books, after.shelf_books).filter(row => !shelves.includes(row.shelf_id))),
+      journal_entries: getIds(findRemoved(before.journal_entries, after.journal_entries)),
     },
   };
 }
@@ -183,8 +207,9 @@ export function getRepair({ changed }: LibraryChanges, local: LibraryRows, remot
       added_libraries: findNeeded(changed.added_libraries, local.added_libraries, remote.added_libraries),
       shelves: findNeeded(changed.shelves, local.shelves, remote.shelves),
       shelf_books: findNeeded(changed.shelf_books, local.shelf_books, remote.shelf_books),
+      journal_entries: findNeeded(changed.journal_entries, local.journal_entries, remote.journal_entries),
     },
-    removed: { libraries: [], added_libraries: [], shelves: [], shelf_books: [] },
+    removed: { libraries: [], added_libraries: [], shelves: [], shelf_books: [], journal_entries: [] },
   };
 }
 

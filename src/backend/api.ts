@@ -2,6 +2,7 @@
 // The only file that talks to the backend. Books that it doesn't have are looked up in sources/.
 // Everything is in Supabase, except for the posts, which are still dummies.
 import type { Book } from '@/constants/book';
+import type { JournalEntry } from '@/constants/journal';
 import type { Editor, Library, LibraryRights } from '@/constants/library';
 import type { Mentions, Post } from '@/constants/post';
 import type { CatalogueEntry, Work } from '@/constants/work';
@@ -125,8 +126,11 @@ export async function saveProfile(profile: Profile): Promise<void> {
 }
 
 // --------------------------------------------------
-// Libraries and reading days
+// Libraries, journal and reading days
 // --------------------------------------------------
+
+/** A row needs the one it lies in, so the tables are saved in this order. The catalogue comes before them. */
+const SAVED_TABLES = ['libraries', 'added_libraries', 'shelves', 'shelf_books', 'journal_entries'] as const;
 
 const toOwnId = (id: string) => (id === getAccount()?.id ? OWN_ID : id);
 
@@ -157,15 +161,22 @@ export async function loadLibraries(): Promise<Library[]> {
   return (data as Library[]).map(toLibrary);
 }
 
+/** Returns everything the user wrote into their journal. */
+export async function loadJournal(): Promise<JournalEntry[]> {
+  const { data, error } = await supabase.rpc('get_journal');
+  check(error);
+  return data;
+}
+
 /** If it fails, a part may be saved already. Saving the same changes again is fine. */
 export async function saveLibraryChanges({ changed, removed }: LibraryChanges): Promise<void> {
   await addToCatalogue(changed);
-  // A row needs the one it lies in, and a book may leave a shelf that is about to be removed.
-  for (const table of ['libraries', 'added_libraries', 'shelves', 'shelf_books'] as const) {
+  // A book may leave a shelf that is about to be removed.
+  for (const table of SAVED_TABLES) {
     const rows: object[] = changed[table];
     if (rows.length) check((await supabase.from(table).upsert(rows)).error);
   }
-  for (const table of ['libraries', 'added_libraries', 'shelves', 'shelf_books'] as const) {
+  for (const table of SAVED_TABLES) {
     if (removed[table].length) check((await supabase.from(table).delete().in('id', removed[table])).error);
   }
 }

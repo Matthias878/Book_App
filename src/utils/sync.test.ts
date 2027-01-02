@@ -2,9 +2,11 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
+import type { JournalEntry } from '@/constants/journal';
 import type { Library } from '@/constants/library';
 import type { Work } from '@/constants/work';
 import { getAccount, setAccount } from '../constants/account.ts';
+import { getJournal, removeEntry, setJournal } from '../constants/journal.ts';
 import {
   addBook,
   createFirstLibraries,
@@ -27,6 +29,7 @@ const DUNE = { work: createNamedWork('Dune'), edition: { ...createEdition('97804
 
 /** What the account has. The fake backend returns it, but doesn't change it. */
 let remote: Library[];
+let remoteJournal: JournalEntry[];
 /** What was sent, e.g. "POST works Dune" or "DELETE shelves". */
 let sent: string[];
 /** Is called before each answer. */
@@ -38,6 +41,7 @@ globalThis.fetch = async (input, init) => {
     onRequest('load');
     return Response.json(remote);
   }
+  if (table === 'get_journal') return Response.json(remoteJournal);
   if (init?.method === 'GET' || table === 'logout') return Response.json([]);
 
   const rows = init?.body ? JSON.parse(String(init.body)) : [];
@@ -57,6 +61,10 @@ function createRemote(name: string, titles: string[]): Library {
   return { id: name, name, ownerId: ACCOUNT.id, editors: [], requests: [], shelves: [{ id: name, name: 'Shelf 1', open: true, books }] };
 }
 
+function createEntry(title: string, page: number): JournalEntry {
+  return { day: '2027-01-02', work: createNamedWork(title), page, pageCount: 250, note: '' };
+}
+
 function getLibraries() {
   return getLibraryState().libraries;
 }
@@ -68,9 +76,11 @@ function show() {
 
 beforeEach(() => {
   remote = [];
+  remoteJournal = [];
   sent = [];
   onRequest = () => {};
   setSynced(null);
+  setJournal([]);
   replaceLibraries([]);
   setAccount(ACCOUNT);
 });
@@ -184,11 +194,12 @@ test('without internet, nobody can log out and lose changes', async () => {
 
 test('after logging out, nothing of the account is left, and it is not mixed with the next one', async () => {
   remote = [createRemote('Alexandria', ['Emma'])];
+  remoteJournal = [createEntry('Emma', 10)];
   await syncAccount();
   await leaveAccount();
 
   assert.equal(getAccount(), null);
-  assert.deepEqual([getLibraries(), getReadingDays()], [[], []]);
+  assert.deepEqual([getLibraries(), getReadingDays(), getJournal()], [[], [], []]);
 });
 
 test('an added library of someone else belongs to the account, a visited one does not', async () => {
@@ -285,4 +296,32 @@ test('a library of someone else that was deleted does not stop the sync', async 
 
   assert.deepEqual(getLibraries().map(({ id }) => id), ['Alexandria']);
   assert.equal(sent.at(-1), 'POST shelf_books Emil');
+});
+
+test('the journal joins the account, which keeps its own entry for the same book and day', async () => {
+  remote = [createRemote('Alexandria', ['Emma'])];
+  remoteJournal = [createEntry('Emma', 90)];
+  setJournal([createEntry('Emma', 10), createEntry('Dune', 20)]);
+  // Ends before the journal of the account is loaded again, which the fake backend doesn't change.
+  let loads = 0;
+  onRequest = request => {
+    if (request === 'load' && ++loads === 2) throw new Error('No internet');
+  };
+  await assert.rejects(syncAccount());
+
+  // Dune stands on no shelf, so only the journal brings it into the catalogue.
+  assert.deepEqual(sent, ['POST works Dune', 'POST journal_entries Dune']);
+  assert.deepEqual(getJournal().map(({ work, page }) => [work.id, page]), [['Emma', 90], ['Dune', 20]]);
+});
+
+test('a changed entry is sent again, and a removed one is deleted', async () => {
+  remote = [createRemote('Alexandria', ['Emma', 'Dune'])];
+  remoteJournal = [createEntry('Emma', 90), createEntry('Dune', 20)];
+  await syncAccount();
+  assert.deepEqual(sent, []);
+
+  removeEntry(createEntry('Emma', 90));
+  setJournal(getJournal().map(entry => ({ ...entry, page: 30 })));
+  await syncAccount();
+  assert.deepEqual(sent, ['POST journal_entries Dune', 'DELETE journal_entries']);
 });

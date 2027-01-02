@@ -24,6 +24,12 @@ export function getStatus({ status }: Pick<Book, 'status'>): BookStatus {
   return status ?? 'to-read';
 }
 
+/** Keeps the first book of each work. */
+export function toUniqueWorks<Item extends NewBook>(books: Item[]) {
+  const ids = new Set<string>();
+  return books.filter(({ work }) => !ids.has(work.id) && ids.add(work.id));
+}
+
 /** The title in the language of the edition, or else in that of the app. If it isn't known, the original one. */
 export function getTitle({ work, edition }: Pick<Book, 'work' | 'edition'>) {
   return work.translatedTitles[edition?.language ?? LANGUAGE] ?? work.originalTitle;

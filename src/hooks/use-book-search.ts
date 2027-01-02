@@ -1,7 +1,7 @@
 // path: src/hooks/use-book-search.ts
 import { useEffect, useState } from 'react';
 
-import type { NewBook } from '@/constants/book';
+import { toUniqueWorks, type NewBook } from '@/constants/book';
 import { searchCatalogue, searchSources } from '@/utils/search-books';
 
 /** How long the typing has to pause before the search starts. */
@@ -16,12 +16,6 @@ const SOURCES_MIN_LENGTH = 3;
 type Result = { text: string; books: NewBook[]; done?: boolean; failed?: boolean };
 
 const wait = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
-
-/** Keeps the books in their order and adds those that are not among them. */
-function addMissing(books: NewBook[], found: NewBook[]) {
-  const ids = new Set(books.map(({ work }) => work.id));
-  return [...books, ...found.filter(({ work }) => !ids.has(work.id))];
-}
 
 /** Searches the catalogue whenever the text changes, then the other sources, unless the catalogue has exactly this book. */
 export function useBookSearch(text: string) {
@@ -47,7 +41,7 @@ export function useBookSearch(text: string) {
       await pause;
       if (signal.aborted) return;
 
-      await searchSources(text, found => setResult({ text, books: addMissing(books, found) }), signal);
+      await searchSources(text, found => setResult({ text, books: toUniqueWorks([...books, ...found]) }), signal);
       if (!signal.aborted) setResult(result => result && { ...result, done: true });
     }
 

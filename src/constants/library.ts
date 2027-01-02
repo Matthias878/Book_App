@@ -3,10 +3,11 @@ import type { IconName } from '@/utils/search-icons';
 // Not with '@/', because the tests run without the alias.
 import { publishActivity } from '../backend/api.ts';
 import { createId } from '../utils/create-id.ts';
+import { isSameWork } from '../utils/find-work.ts';
 import { createStore } from '../utils/store.ts';
 import { OWN_ID, type Profile } from './account.ts';
-import { getTitle, type Book, type BookStatus, type NewBook } from './book.ts';
-import { createEdition, createWork } from './work.ts';
+import { getTitle, toUniqueWorks, type Book, type BookStatus, type NewBook } from './book.ts';
+import { createEdition, createWork, type Work } from './work.ts';
 
 // --------------------------------------------------
 // Types
@@ -158,6 +159,22 @@ export function getByline({ ownerName }: Library) {
 /** The books of all libraries, in the order they are shown. */
 export function getAllBooks(libraries: Library[]) {
   return libraries.flatMap(library => library.shelves).flatMap(shelf => shelf.books);
+}
+
+/** The books in the user's own libraries. */
+export function getOwnBooks(libraries: Library[]) {
+  return getAllBooks(libraries.filter(isOwn));
+}
+
+/** What the user is reading, each work once. */
+export function getReadingBooks(libraries: Library[]) {
+  return toUniqueWorks(getOwnBooks(libraries).filter(({ status }) => status === 'reading'));
+}
+
+/** The user's own copy of a work. If there are several, it is the one they are reading. */
+export function findOwnBook(work: Work) {
+  const copies = getOwnBooks(store.get().libraries).filter(book => isSameWork(book.work, work));
+  return copies.find(({ status }) => status === 'reading') ?? copies[0];
 }
 
 export function countBooks(library: Library) {
@@ -500,4 +517,16 @@ export function setBookStatus(bookId: string, status: BookStatus) {
     { workIds: [changed.work.id] },
     bookId,
   );
+}
+
+/** Marks a book as being read and returns it. If the user doesn't have it yet, it joins their personal library first. */
+export function startReading(book: NewBook) {
+  if (!findOwnBook(book.work)) {
+    const own = store.get().libraries.filter(isOwn);
+    addBook((own.find(({ purpose }) => purpose === 'personal') ?? own[0]).id, book);
+  }
+
+  const copy = findOwnBook(book.work);
+  setBookStatus(copy.id, 'reading');
+  return copy;
 }

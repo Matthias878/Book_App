@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { addMonths, fromDayKey, getMonthDays, toDayKey } from './month.ts';
+import { addDays, addMonths, fromDayKey, getDayName, getMonthDays, toDayKey } from './month.ts';
 
 test('the next month starts on its first day, also in another year', () => {
   assert.deepEqual(addMonths(new Date(2026, 11, 31), 1), new Date(2027, 0, 1));
@@ -36,4 +36,17 @@ test('a day stays the same when it is saved', () => {
 
   assert.equal(toDayKey(lateEvening), '2026-01-05');
   assert.deepEqual(fromDayKey('2026-01-05'), new Date(2026, 0, 5));
+});
+
+test('the days go on over the end of a year, and when the clocks change', () => {
+  assert.equal(addDays('2026-12-31', 1), '2027-01-01');
+  assert.equal(addDays('2027-01-01', -1), '2026-12-31');
+  assert.deepEqual([addDays('2027-03-28', 1), addDays('2027-03-29', -1)], ['2027-03-29', '2027-03-28']);
+});
+
+test('only the last two days have a name', () => {
+  const show = (day: string) => getDayName(day, '2027-01-01');
+
+  assert.deepEqual([show('2027-01-01'), show('2026-12-31')], ['Today', 'Yesterday']);
+  assert.equal(show('2026-12-24'), 'Thursday, December 24, 2026');
 });

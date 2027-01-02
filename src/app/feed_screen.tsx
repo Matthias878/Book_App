@@ -1,6 +1,6 @@
 // path: src/app/feed_screen.tsx
-import { router } from 'expo-router';
-import { useRef } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useEffectEvent, useRef } from 'react';
 
 import { Feed } from '@/components/Feed';
 import type { PostListHandle } from '@/components/PostCard';
@@ -19,7 +19,17 @@ const MENU_PAGES = {
 } as const;
 
 export default function FeedScreen() {
+  // Route: /feed_screen?draft=<text of a post that the user can finish, optional>&workIds=<what it is about, with commas>
+  const { draft, workIds } = useLocalSearchParams<{ draft?: string; workIds?: string }>();
   const postList = useRef<PostListHandle>(null);
+
+  const startPost = useEffectEvent((text: string) => {
+    postList.current?.write({ text, mentions: { workIds: workIds?.split(',') } });
+  });
+
+  useEffect(() => {
+    if (draft) startPost(draft);
+  }, [draft]);
 
   return (
     <Feed ref={postList}>
