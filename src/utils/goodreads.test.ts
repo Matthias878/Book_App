@@ -46,6 +46,14 @@ test('what is missing or can not be saved is left out', () => {
   assert.deepEqual(Object.entries(book.edition).filter(([, value]) => value), [['id', 'goodreads-1381'], ['format', 'ebook']]);
 });
 
+test('the shelf "to-read" gets the name that the app has for it', () => {
+  const [book] = parseGoodreads(`${COLUMNS}
+1381,The Odyssey,Homer,"Homer, Homer",,"=""""","=""""",0,3.8,,Kindle Edition,,,-700,,2024/01/05,,,to-read,,,,0,0
+`);
+
+  assert.deepEqual([book.shelf, book.status], ['Will-read', 'to-read']);
+});
+
 test('a file that is not from Goodreads is not imported', () => {
   assert.throws(() => parseGoodreads('Name,Price\nBread,2\n'), /not the library/);
   assert.throws(() => parseGoodreads(COLUMNS), /not the library/);

@@ -35,7 +35,7 @@ type ViewRef = ComponentRef<typeof View>;
 const BOOK_STATUSES: BookStatus[] = ['to-read', 'reading', 'sharable'];
 
 const STATUS_LABELS: Record<BookStatus, string> = {
-  'to-read': 'To read',
+  'to-read': 'Will-read',
   'reading': 'Reading',
   'sharable': 'Sharable',
 };

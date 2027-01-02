@@ -77,7 +77,7 @@ export const DEFAULT_SHELF_ICON: IconName = 'library';
 
 /** What the feed says when a book gets this status, followed by the book. */
 const STATUS_ACTIVITIES: Record<BookStatus, string> = {
-  'to-read': 'wants to read',
+  'to-read': 'will read',
   'reading': 'has started to read',
   'sharable': 'is ready to share',
 };

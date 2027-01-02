@@ -37,9 +37,9 @@ beforeEach(() => {
 
 test('the books get a library with their shelves, which is a single activity', async () => {
   const before = (await getPosts()).length;
-  await importBooks('Goodreads', [createImported('a', 'Dune'), createImported('b', 'Heretics', 'To read'), createImported('c', 'Children')]);
+  await importBooks('Goodreads', [createImported('a', 'Dune'), createImported('b', 'Heretics', 'Will-read'), createImported('c', 'Children')]);
 
-  assert.deepEqual(show(), [['Read', ['a', 'a'], ['c', 'c']], ['To read', ['b', 'b']]]);
+  assert.deepEqual(show(), [['Read', ['a', 'a'], ['c', 'c']], ['Will-read', ['b', 'b']]]);
   assert.equal(getLibraryState().active.libraryId, findOwnLibrary('Goodreads')?.id);
   assert.deepEqual((await getPosts()).slice(0, -before).map(({ text }) => text), ['Me has established the library Goodreads']);
 });

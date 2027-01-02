@@ -9,6 +9,7 @@ export type Book = {
   work: Work;
   /** Is missing if nobody said which one it is. */
   edition?: Edition;
+  /** Is missing until the user picks one, see getStatus. */
   status?: BookStatus;
 };
 
@@ -17,6 +18,11 @@ export type NewBook = Omit<Book, 'id'>;
 
 /** The language of the app. */
 const LANGUAGE = 'en';
+
+/** A book that nobody picked a status for will be read. */
+export function getStatus({ status }: Pick<Book, 'status'>): BookStatus {
+  return status ?? 'to-read';
+}
 
 /** The title in the language of the edition, or else in that of the app. If it isn't known, the original one. */
 export function getTitle({ work, edition }: Pick<Book, 'work' | 'edition'>) {
