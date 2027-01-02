@@ -1,19 +1,17 @@
 // path: src/utils/drag-edge.ts
-/** How close the finger has to be to a side of the screen. */
-const EDGE_WIDTH = 36;
-/** How far it has to be pulled there. Otherwise, holding an item close to the side would be enough. */
+/** How far a finger has to be pulled to an edge. Otherwise, holding an item close to it would be enough. */
 const MIN_PULL = 20;
 
-/** Where a finger is, and how far it has been to the left and right. */
-export type Reach = { x: number; min: number; max: number };
+/** Where a finger is in one direction, and the lowest and highest place where it has been. */
+export type Reach = { at: number; min: number; max: number };
 
-export function continueReach(reach: Reach | null, x: number): Reach {
-  return { x, min: Math.min(x, reach?.min ?? x), max: Math.max(x, reach?.max ?? x) };
+export function continueReach(reach: Reach | null, at: number): Reach {
+  return { at, min: Math.min(at, reach?.min ?? at), max: Math.max(at, reach?.max ?? at) };
 }
 
-/** The side of the screen that a finger was pulled to: left (-1), right (1) or none (0). */
-export function getPulledEdge({ x, min, max }: Reach, width: number) {
-  if (x < EDGE_WIDTH && max - x > MIN_PULL) return -1;
-  if (x > width - EDGE_WIDTH && x - min > MIN_PULL) return 1;
+/** Whether a finger was pulled before the start (-1), past the end (1) or neither (0). */
+export function getPulledEdge({ at, min, max }: Reach, start: number, end: number) {
+  if (at < start && max - at > MIN_PULL) return -1;
+  if (at > end && at - min > MIN_PULL) return 1;
   return 0;
 }

@@ -8,6 +8,7 @@ import type { AnimatedRef } from 'react-native-reanimated';
 import Sortable, { useIsInPortalOutlet, type SortableGridProps } from 'react-native-sortables';
 
 import { JiggleContext } from '@/components/Jiggle';
+import type { Point } from '@/utils/honeycomb';
 
 // How long to hold an item: once to start jiggling, then to pick up the next one.
 const START_JIGGLE_MS = 500;
@@ -20,13 +21,13 @@ type ReorderableProps<T> = {
   /** Receives all items in their new order. Without it, nothing can be moved. */
   onReorder?: (ordered: T[]) => void;
   onDragStart?: (item: T) => void;
-  /** Receives how far the finger is from the left side of the screen. */
-  onDragMove?: (x: number) => void;
-  /** The scroll view around the list, which scrolls along when dragging to its edge. */
+  /** Receives where the finger is on the screen. */
+  onDragMove?: (finger: Point) => void;
+  /** The scroll view around the list. It scrolls along when dragging to its edge, unless the list is `leavable`. */
   scrollRef: AnimatedRef<Animated.ScrollView>;
   /** Lays the items out in a row of this height instead of a column. */
   rowHeight?: number;
-  /** Lets items be dragged out of the list. */
+  /** Lets items be dragged out of the list. Whoever uses it has to scroll, as far as they can be dragged. */
   leavable?: boolean;
   /** Only the part of an item inside `Sortable.Handle` can be held. */
   customHandle?: boolean;
@@ -101,7 +102,7 @@ export function Reorderable<T extends { id: string }>({
         startJiggling();
         onDragStart?.(data[fromIndex]);
       }}
-      onDragMove={onDragMove && (({ touchData }) => onDragMove(touchData.absoluteX))}
+      onDragMove={onDragMove && (({ touchData }) => onDragMove({ x: touchData.absoluteX, y: touchData.absoluteY }))}
       onDragEnd={({ data: ordered }) => onReorder?.(ordered)}
       sortEnabled={!!onReorder}
       dragActivationDelay={jiggling ? PICK_UP_MS : START_JIGGLE_MS}
@@ -110,6 +111,8 @@ export function Reorderable<T extends { id: string }>({
       stackingOrder={stackingOrder}
       {...(entering && { itemEntering: entering })}
       {...(exiting !== undefined && { itemExiting: exiting })}
+      // By itself, it only scrolls to the ends of this list. It still has to notice when the scroll view does.
+      {...(leavable && { autoScrollMaxVelocity: 0 })}
       overDrag={leavable ? 'both' : 'none'}
       enableActiveItemSnap={false}
       // Smaller when it can be dropped elsewhere, so that the place below it stays visible.

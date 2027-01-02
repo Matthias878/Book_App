@@ -97,8 +97,8 @@ export default function LibraryScreen() {
             <SafeAreaView style={styles.fill} edges={['top']}>
               {/* The selector is placed inside this view, because it would ignore the padding of the safe area. */}
               <KeyboardAvoidingView behavior="padding" style={styles.fill}>
-                {/* Around all lists, so that books can be dragged from one to another. */}
-                <Sortable.MultiZoneProvider>
+                {/* Shows what is dragged above all lists, so that books can get from one to another. */}
+                <Sortable.PortalProvider>
                   <Swipeable
                     onSwipeLeft={!drag && !isLast ? () => stepActiveLibrary(1) : undefined}
                     onSwipeRight={!drag && !isFirst ? () => stepActiveLibrary(-1) : undefined}
@@ -108,12 +108,12 @@ export default function LibraryScreen() {
                     {listedLibraries.map(library => (
                       <View key={library.id} style={library.id === shownId ? styles.fill : homeStyles.listBeside}>
                         <StillContext value={!canEdit(library)}>
-                          <BookList library={library} moves={moves} />
+                          <BookList library={library} moves={moves} inSight={library.id === shownId} />
                         </StillContext>
                       </View>
                     ))}
                   </Swipeable>
-                </Sortable.MultiZoneProvider>
+                </Sortable.PortalProvider>
 
                 <View style={homeStyles.libraryContainer}>
                   <LibrarySelector

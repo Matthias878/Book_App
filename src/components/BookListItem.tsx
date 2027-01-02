@@ -1,7 +1,7 @@
 // path: src/components/BookListItem.tsx
 import { router } from 'expo-router';
 import type { ComponentRef, ReactNode, Ref } from 'react';
-import { use, useEffectEvent, useLayoutEffect, useState } from 'react';
+import { use, useEffect, useEffectEvent, useLayoutEffect, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import type Animated from 'react-native-reanimated';
 import { FadeIn, useAnimatedRef, useScrollOffset } from 'react-native-reanimated';
@@ -9,6 +9,7 @@ import Sortable, { useIsInPortalOutlet } from 'react-native-sortables';
 
 import { AuthorLinks } from '@/components/AuthorLinks';
 import { BouncyScrollView } from '@/components/BouncyScrollView';
+import { DropZone } from '@/components/DropZone';
 import { Jiggle, JiggleContext, StillContext } from '@/components/Jiggle';
 import { PullPreview } from '@/components/PullPreview';
 import { Reorderable } from '@/components/Reorderable';
@@ -41,6 +42,11 @@ import { useDoublePress } from '@/hooks/use-double-press';
 import { useTypingArea } from '@/hooks/use-typing-area';
 import { BookBody, homeStyles, Line, Appstyles as styles, ThemedText } from '@/styles/theme';
 import type { IconName } from '@/utils/search-icons';
+
+// While a book is held at the top or bottom, the list scrolls this far with each step.
+const SCROLL_STEP = 150;
+// A little longer than it takes Android to scroll there.
+const SCROLL_STEP_MS = 300;
 
 // A new shelf appears after the shelves below have made room for it.
 const NEW_SHELF = FadeIn.delay(250).duration(200);
@@ -248,9 +254,11 @@ type BookListProps = {
   library: Library;
   /** Moves books within this library and to others. */
   moves: BookMoves;
+  /** Is false while only a dragged book keeps the list. */
+  inSight: boolean;
 };
 
-export function BookList({ library, moves }: BookListProps) {
+export function BookList({ library, moves, inSight }: BookListProps) {
   const editable = canEdit(library);
   const statusPicker = useBookStatusPicker();
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
@@ -258,26 +266,41 @@ export function BookList({ library, moves }: BookListProps) {
   /** The shelf whose name is being edited. */
   const [editedId, setEditedId] = useState<string | null>(null);
   const scrollOffset = useScrollOffset(scrollRef);
+  const scrollBy = (distance: number) => scrollRef.current?.scrollTo({ y: scrollOffset.get() + distance });
   const { areaRef, inputRef, showInput } = useTypingArea<ComponentRef<typeof TextInput>>({
-    scrollBy: distance => scrollRef.current?.scrollTo({ y: scrollOffset.get() + distance }),
+    scrollBy,
     onKeyboardHidden: () => setEditedId(null),
   });
 
   const { drag, strayId } = moves;
+  const scrollDirection = inSight ? moves.scrollDirection : 0;
+  const scrollStep = useEffectEvent(() => scrollBy(scrollDirection * SCROLL_STEP));
+
+  useEffect(() => {
+    if (scrollDirection === 0) return;
+
+    const timer = setInterval(() => scrollStep(), SCROLL_STEP_MS);
+    return () => clearInterval(timer);
+  }, [scrollDirection]);
+
   const overShelf = library.shelves.find(({ id }) => id === drag?.overId)
-    // A book from another library is put there if it is next to all shelves.
+    // A book from another library is put there if it is below all shelves.
     ?? (drag?.from.libraryId === library.id ? undefined : findStandardShelf(library));
 
   /** Wraps a shelf so that books can be dropped on it. */
   function renderDropZone(shelfId: string, children: ReactNode) {
     return (
-      <Sortable.BaseZone
-        onItemEnter={() => moves.enterShelf(shelfId)}
-        onItemLeave={() => moves.leaveShelf(shelfId)}
+      <DropZone
+        id={shelfId}
+        enabled={inSight}
+        fingerY={moves.fingerY}
+        scrollOffset={scrollOffset}
+        onEnter={moves.enterShelf}
+        onLeave={moves.leaveShelf}
         style={drag && overShelf?.id === shelfId && drag.from.shelfId !== shelfId && homeStyles.dropTarget}
       >
         {children}
-      </Sortable.BaseZone>
+      </DropZone>
     );
   }
 
