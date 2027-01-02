@@ -519,12 +519,9 @@ export function setBookStatus(bookId: string, status: BookStatus) {
   );
 }
 
-/** Marks a book as being read and returns it. If the user doesn't have it yet, it joins their personal library first. */
+/** Marks a book as being read and returns it. If the user doesn't have it yet, it joins their first library before. */
 export function startReading(book: NewBook) {
-  if (!findOwnBook(book.work)) {
-    const own = store.get().libraries.filter(isOwn);
-    addBook((own.find(({ purpose }) => purpose === 'personal') ?? own[0]).id, book);
-  }
+  if (!findOwnBook(book.work)) addBook(store.get().libraries.filter(isOwn)[0].id, book);
 
   const copy = findOwnBook(book.work);
   setBookStatus(copy.id, 'reading');

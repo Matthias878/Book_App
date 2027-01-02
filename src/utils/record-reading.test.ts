@@ -6,7 +6,6 @@ import { getJournal, setJournal, type JournalEntry } from '../constants/journal.
 import {
   addBook,
   createFirstLibraries,
-  designateLibrary,
   getLibraryState,
   getReadingBooks,
   startReading,
@@ -38,11 +37,10 @@ beforeEach(() => {
   setReadingDays([]);
 });
 
-test('a book the user does not have joins their personal library', () => {
-  designateLibrary(getLibraryState().libraries[2].id, 'personal');
+test('a book the user does not have joins their first library', () => {
   startReading(DUNE);
 
-  assert.deepEqual(show(), [['Borrowed', 'Dune: reading']]);
+  assert.deepEqual(show(), [['Personal', 'Dune: reading']]);
 });
 
 test('a book the user has is only marked, also if the search has found it with another id', () => {
